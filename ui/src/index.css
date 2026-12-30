@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+
 /* Self-hosted fonts (SIL Open Font License), never loaded from a CDN. */
 @import "@fontsource-variable/figtree";
 @import "@fontsource-variable/bricolage-grotesque";
@@ -9,12 +10,12 @@
 :root {
   --background: #f2f5f6;
   --foreground: #10262f;
-  --card: #ffffff;
+  --card: #fff;
   --card-foreground: #10262f;
-  --popover: #ffffff;
+  --popover: #fff;
   --popover-foreground: #10262f;
   --primary: #0d5777;
-  --primary-foreground: #ffffff;
+  --primary-foreground: #fff;
   --secondary: #e3ecef;
   --secondary-foreground: #0a3445;
   --muted: #e8eef0;
@@ -37,12 +38,14 @@
   --sidebar-primary: #e9b23c;
   --sidebar-primary-foreground: #0a3445;
   --sidebar-accent: #14506a;
-  --sidebar-accent-foreground: #ffffff;
+  --sidebar-accent-foreground: #fff;
   --sidebar-border: #1d5067;
   --sidebar-ring: #e9b23c;
+
   /* Links and highlights on the page background. */
   --card-header-color: #0d5777;
   --card-header-color-hover: #0a4662;
+
   /* The hero keeps its colours in both themes. */
   --hero: #0d5777;
   --hero-deep: #0a4662;
@@ -69,7 +72,7 @@
   --muted: #1a3541;
   --muted-foreground: #a3b8c0;
   --accent: #1f4352;
-  --accent-foreground: #ffffff;
+  --accent-foreground: #fff;
   --destructive: #f2966b;
   --destructive-foreground: #f2966b;
   --border: #26444f;
@@ -85,7 +88,7 @@
   --sidebar-primary: #e9b23c;
   --sidebar-primary-foreground: #0a3445;
   --sidebar-accent: #17394a;
-  --sidebar-accent-foreground: #ffffff;
+  --sidebar-accent-foreground: #fff;
   --sidebar-border: #1b3642;
   --sidebar-ring: #e9b23c;
   --card-header-color: #8ccbe2;
@@ -151,14 +154,17 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   html,
   body,
   body {
     overflow: hidden;
   }
+
   body {
     @apply bg-background text-foreground font-sans;
   }
+
   h1,
   h2,
   h3 {

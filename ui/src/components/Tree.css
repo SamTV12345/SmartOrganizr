@@ -127,7 +127,6 @@
     padding-left: 0.35rem;
 }
 
-
 /* Phones: less indent, and long titles wrap instead of being cut off. */
 @media (max-width: 40rem) {
     .tree-row {

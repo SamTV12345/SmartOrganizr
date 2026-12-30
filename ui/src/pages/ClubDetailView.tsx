@@ -4,25 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { $api, http as axios } from "@/src/api/client";
 import {
-    BarChart3,
-    CalendarDays,
-    CalendarOff,
-    ChevronLeft,
     Download,
-    FolderKanban,
-    LayoutDashboard,
-    Library,
-    ListMusic,
     MessagesSquare,
-    Package,
     PencilLine,
-    Settings,
     Trash2,
     Upload,
-    UserRoundCog,
     UserRoundPlus,
-    Users2,
-    Vote,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
