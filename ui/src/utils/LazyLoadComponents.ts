@@ -23,3 +23,11 @@ export const ConcertViewLazyLoad = lazy(()=>import('../pages/ConcertView').then(
 export const ImportExportViewLazyLoad = lazy(()=>import('../pages/ImportExportView').then(module=> {
     return{default:module["ImportExportView"]}
 }))
+
+export const HelpViewLazyLoad = lazy(()=>import('../pages/HelpView').then(module=> {
+    return{default:module["HelpView"]}
+}))
+
+export const InstrumentHelpViewLazyLoad = lazy(()=>import('../pages/InstrumentHelpView').then(module=> {
+    return{default:module["InstrumentHelpView"]}
+}))

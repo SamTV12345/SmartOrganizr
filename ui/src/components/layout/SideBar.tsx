@@ -71,6 +71,14 @@ const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => {
                         translationkey={t("inventory.title")}
                         icon={<i className="fa-solid fa-clipboard-check" />}
                     />
+
+                    <SidebarHeading>{t("help.title")}</SidebarHeading>
+                    <SideBarItem
+                        onNavigate={onNavigate}
+                        highlightPath={"/help"}
+                        translationkey={t("help.instruments")}
+                        icon={<i className="fa-solid fa-circle-question" />}
+                    />
                 </ul>
             </div>
         </div>

@@ -764,5 +764,89 @@
     "failed": "Erinnern fehlgeschlagen",
     "toast": "Bitte antworte noch: {{summary}}",
     "answer": "Jetzt antworten"
+  },
+  "help": {
+    "title": "Hilfe",
+    "instruments": "Instrumente",
+    "instrumentsHint": "Griff- und Trillertabellen für die Instrumente im Blasorchester.",
+    "woodwind": "Holzbläser",
+    "brass": "Blechbläser",
+    "back": "Alle Instrumente",
+    "notFound": "Dieses Instrument gibt es nicht.",
+    "fingerings": "Grifftabelle",
+    "trills": "Trillertabelle",
+    "semitone": "Halbton",
+    "wholeTone": "Ganzton",
+    "alternate": "Hilfsgriff {{number}}",
+    "open": "offen",
+    "fingerHint": "1–3 linke Hand, 4–6 rechte Hand. Ausgefüllt = gedrückt. D = Daumen, li = links, S = Seitenklappe, Tr = Trillerklappe, Hf = Handflächenklappe, Üb = Überblasklappe.",
+    "valveHint": "Ausgefüllt = gedrückt.",
+    "slideHint": "Ausgefüllt = Position des Zuges.",
+    "trillHint": "Orange = Triller mit diesem Finger, dunkel = liegen lassen.",
+    "change": "Wechsel zwischen beiden Normalgriffen",
+    "lip": "Lippentriller mit diesem Griff",
+    "trillWith": "Triller mit {{keys}}",
+    "instrument": {
+      "flute": {
+        "name": "Querflöte",
+        "info": "in C"
+      },
+      "piccolo": {
+        "name": "Piccoloflöte",
+        "info": "klingt eine Oktave höher als notiert"
+      },
+      "oboe": {
+        "name": "Oboe",
+        "info": "in C, Conservatoire-System"
+      },
+      "clarinet-german": {
+        "name": "Klarinette (deutsches System)",
+        "info": "Oehler-Griffweise, gilt für B-, A- und Es-Klarinette"
+      },
+      "clarinet-boehm": {
+        "name": "Klarinette (Böhm-System)",
+        "info": "Gilt für B-, A- und Es-Klarinette"
+      },
+      "saxophone": {
+        "name": "Saxophon",
+        "info": "Gilt für Sopran, Alt, Tenor und Bariton"
+      },
+      "bassoon": {
+        "name": "Fagott",
+        "info": "in C, Heckel-System"
+      },
+      "trumpet": {
+        "name": "Trompete / Flügelhorn",
+        "info": "Notiert, in B; ebenso Kornett"
+      },
+      "horn": {
+        "name": "Waldhorn",
+        "info": "Doppelhorn F/B, notiert in F; D = Daumenventil (B-Seite)"
+      },
+      "euphonium-treble": {
+        "name": "Tenorhorn / Bariton (Violinschlüssel)",
+        "info": "Notiert in B; mit drei Ventilen gelten die Griffe ohne 4"
+      },
+      "euphonium-bass": {
+        "name": "Euphonium / Bariton (Bassschlüssel)",
+        "info": "Klingend notiert; mit drei Ventilen gelten die Griffe ohne 4"
+      },
+      "trombone": {
+        "name": "Posaune",
+        "info": "Zugposaune in B, klingend notiert; QV = Quartventil"
+      },
+      "tuba-bb": {
+        "name": "B-Tuba",
+        "info": "Klingend notiert, vier Ventile"
+      },
+      "tuba-eb": {
+        "name": "Es-Tuba",
+        "info": "Klingend notiert, vier Ventile"
+      },
+      "tuba-f": {
+        "name": "F-Tuba",
+        "info": "Klingend notiert, vier Ventile"
+      }
+    }
   }
 }
