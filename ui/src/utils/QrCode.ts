@@ -46,7 +46,7 @@ export const printQrCode = (dataUrl: string, caption: string): boolean => {
     return true;
 };
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
     value.replace(/[&<>"']/g, (char) => {
         switch (char) {
             case "&":

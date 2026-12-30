@@ -366,6 +366,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Post("/:clubId/events/:eventId/substitutes/:requestId/mail", controllers.MailSubstituteLink)
 		r.Post("/:clubId/events/:eventId/substitutes/:requestId/revoke", controllers.RevokeSubstituteRequest)
 		r.Delete("/:clubId/events/:eventId/substitutes/:requestId", controllers.DeleteSubstituteRequest)
+		r.Get("/:clubId/events/:eventId/program/gema", controllers.GetClubEventGemaWorkList)
 		r.Get("/:clubId/reminder-settings", controllers.GetClubReminderSettings)
 		r.Put("/:clubId/reminder-settings", controllers.UpdateClubReminderSettings)
 		r.Post("/:clubId/events/:eventId/remind", controllers.RemindOpenResponses)

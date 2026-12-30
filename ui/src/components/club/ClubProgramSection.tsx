@@ -11,8 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { ChevronDown, ChevronUp, ListMusic, Play, Plus, Trash2 } from "lucide-react"
+import { ChevronDown, ChevronUp, ListMusic, Play, Plus, ScrollText, Trash2 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
+import { GemaExportDialog } from "@/src/components/club/GemaExportDialog"
 import type { ClubEventModel } from "@/src/models/ClubEvent"
 
 // ponytail: labels are inline German. This section has few strings and the e2e
@@ -100,6 +102,8 @@ type NoteOption = { id: string; name: string }
 const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const { t } = useTranslation()
+  const [gemaOpen, setGemaOpen] = useState(false)
   const [entries, setEntries] = useState<Entry[]>([])
   const [selectedNote, setSelectedNote] = useState<string>("")
   const [selectedScore, setSelectedScore] = useState<string>("")
@@ -187,15 +191,31 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
 
   return (
     <div className="space-y-3" data-testid="program-editor">
-      {(program?.length ?? 0) > 0 && (
-        <Button
-          size="sm"
-          onClick={() => navigate(`/play/event/${clubId}/${eventId}`)}
-          data-testid="program-play"
-        >
-          <Play className="size-4" />
-          Programm spielen
-        </Button>
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        {(program?.length ?? 0) > 0 && (
+          <Button
+            size="sm"
+            onClick={() => navigate(`/play/event/${clubId}/${eventId}`)}
+            data-testid="program-play"
+          >
+            <Play className="size-4" />
+            Programm spielen
+          </Button>
+        )}
+        {canManage && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setGemaOpen(true)}
+            data-testid="program-gema"
+          >
+            <ScrollText className="size-4" />
+            {t("gema.open")}
+          </Button>
+        )}
+      </div>
+      {gemaOpen && (
+        <GemaExportDialog clubId={clubId} eventId={eventId} onClose={() => setGemaOpen(false)} />
       )}
       {entries.length === 0 && (
         <p className="text-muted-foreground text-sm" data-testid="program-empty">

@@ -1210,6 +1210,64 @@ definitions:
     - description
     - name
     type: object
+  dto.GemaWorkDto:
+    properties:
+      arranger:
+        type: string
+      composer:
+        type: string
+      durationMinutes:
+        type: integer
+      entryId:
+        type: string
+      missing:
+        items:
+          enum:
+          - composer
+          - arranger
+          - duration
+          type: string
+        type: array
+      position:
+        description: 1-based
+        type: integer
+      source:
+        enum:
+        - score
+        - note
+        - none
+        type: string
+      title:
+        type: string
+    required:
+    - entryId
+    - missing
+    - position
+    - source
+    - title
+    type: object
+  dto.GemaWorkListDto:
+    properties:
+      clubName:
+        type: string
+      date:
+        description: RFC3339
+        type: string
+      eventName:
+        type: string
+      location:
+        type: string
+      works:
+        items:
+          $ref: '#/definitions/dto.GemaWorkDto'
+        type: array
+    required:
+    - clubName
+    - date
+    - eventName
+    - location
+    - works
+    type: object
   dto.IcalSyncDto:
     properties:
       id:
@@ -3262,6 +3320,29 @@ paths:
               $ref: '#/definitions/dto.ClubEventProgramEntryDto'
             type: array
       summary: Replace the whole ordered program of a club event
+      tags:
+      - club-event-program
+  /v1/clubs/{clubId}/events/{eventId}/program/gema:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.GemaWorkListDto'
+      summary: Get the event program as a work list for a GEMA report (manager only)
       tags:
       - club-event-program
   /v1/clubs/{clubId}/events/{eventId}/program/playlist:

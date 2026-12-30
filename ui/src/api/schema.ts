@@ -1683,6 +1683,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/events/{eventId}/program/gema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the event program as a work list for a GEMA report (manager only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.GemaWorkListDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/events/{eventId}/program/playlist": {
         parameters: {
             query?: never;
@@ -6872,6 +6913,26 @@ export interface components {
             description: string;
             name: string;
             parentId?: string;
+        };
+        "dto.GemaWorkDto": {
+            arranger?: string;
+            composer?: string;
+            durationMinutes?: number;
+            entryId: string;
+            missing: ("composer" | "arranger" | "duration")[];
+            /** @description 1-based */
+            position: number;
+            /** @enum {string} */
+            source: "score" | "note" | "none";
+            title: string;
+        };
+        "dto.GemaWorkListDto": {
+            clubName: string;
+            /** @description RFC3339 */
+            date: string;
+            eventName: string;
+            location: string;
+            works: components["schemas"]["dto.GemaWorkDto"][];
         };
         "dto.IcalSyncDto": {
             id: string;
