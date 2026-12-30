@@ -288,6 +288,25 @@ type ClubPollVote struct {
 	CreatedAt time.Time
 }
 
+type ClubRehearsalHint struct {
+	ID        string
+	EventID   string
+	ScoreID   sql.NullString
+	Title     string
+	SectionFk sql.NullString
+	BarFrom   sql.NullInt32
+	BarTo     sql.NullInt32
+	HintText  string
+	Position  int32
+	CreatedAt time.Time
+}
+
+type ClubRehearsalHintPracticed struct {
+	HintID      string
+	UserID      string
+	PracticedAt time.Time
+}
+
 type ClubReminderSetting struct {
 	ClubID      string
 	HoursBefore int32

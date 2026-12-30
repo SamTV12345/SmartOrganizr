@@ -1300,6 +1300,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the practice hints of a club event for the caller */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.RehearsalHintDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a practice hint (manager only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.RehearsalHintUpsertDto"];
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.RehearsalHintDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder the practice hints (manager only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Payload */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.RehearsalHintOrderDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.RehearsalHintDto"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit a practice hint (manager only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Hint ID */
+                    hintId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.RehearsalHintUpsertDto"];
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.RehearsalHintDto"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Delete a practice hint (manager only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Hint ID */
+                    hintId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}/practiced": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear the caller's own private "practiced" tick */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Hint ID */
+                    hintId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Payload */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.RehearsalHintPracticedDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/events/{eventId}/reinstate": {
         parameters: {
             query?: never;
@@ -5977,6 +6203,42 @@ export interface components {
             pinned?: boolean;
             title?: string;
         };
+        "dto.RehearsalHintDto": {
+            barFrom?: number;
+            barTo?: number;
+            /** @description ForMe is true for hints without a section and for the caller's own section. */
+            forMe: boolean;
+            id: string;
+            /** @description PartID is the caller's part in the archive; only set without PlayStart. */
+            partId?: string;
+            /**
+             * @description PlayStart is the 1-based place of the piece in the event's playlist; set
+             *     when the play mode has something to show for the caller.
+             */
+            playStart?: number;
+            position: number;
+            /** @description Practiced is the caller's own, private tick. */
+            practiced: boolean;
+            scoreId?: string;
+            sectionId?: string;
+            sectionName?: string;
+            text: string;
+            title: string;
+        };
+        "dto.RehearsalHintOrderDto": {
+            ids: string[];
+        };
+        "dto.RehearsalHintPracticedDto": {
+            practiced: boolean;
+        };
+        "dto.RehearsalHintUpsertDto": {
+            barFrom?: number;
+            barTo?: number;
+            scoreId?: string;
+            sectionId?: string;
+            text?: string;
+            title?: string;
+        };
         "dto.SectionAttendanceDto": {
             attendedTotal?: number;
             attendedWindow?: number;
@@ -6184,6 +6446,12 @@ export interface components {
         "dto.ClubEventUpsertDto": {
             content: {
                 "application/json": components["schemas"]["dto.ClubEventUpsertDto"];
+            };
+        };
+        /** @description Payload */
+        "dto.RehearsalHintUpsertDto": {
+            content: {
+                "application/json": components["schemas"]["dto.RehearsalHintUpsertDto"];
             };
         };
         /** @description Post payload */

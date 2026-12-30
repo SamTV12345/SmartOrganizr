@@ -1158,6 +1158,281 @@
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "List the practice hints of a club event for the caller",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RehearsalHintDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Add a practice hint (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RehearsalHintUpsertDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RehearsalHintDto"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/order": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Reorder the practice hints (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RehearsalHintOrderDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RehearsalHintDto"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Edit a practice hint (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hint ID",
+                        "name": "hintId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RehearsalHintUpsertDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RehearsalHintDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Delete a practice hint (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hint ID",
+                        "name": "hintId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}/practiced": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Set or clear the caller's own private \"practiced\" tick",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hint ID",
+                        "name": "hintId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RehearsalHintPracticedDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/reinstate": {
             "post": {
                 "tags": [
@@ -6748,6 +7023,110 @@
                 },
                 "pinned": {
                     "type": "boolean"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.RehearsalHintDto": {
+            "type": "object",
+            "required": [
+                "forMe",
+                "id",
+                "position",
+                "practiced",
+                "text",
+                "title"
+            ],
+            "properties": {
+                "barFrom": {
+                    "type": "integer"
+                },
+                "barTo": {
+                    "type": "integer"
+                },
+                "forMe": {
+                    "description": "ForMe is true for hints without a section and for the caller's own section.",
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "partId": {
+                    "description": "PartID is the caller's part in the archive; only set without PlayStart.",
+                    "type": "string"
+                },
+                "playStart": {
+                    "description": "PlayStart is the 1-based place of the piece in the event's playlist; set\nwhen the play mode has something to show for the caller.",
+                    "type": "integer"
+                },
+                "position": {
+                    "type": "integer"
+                },
+                "practiced": {
+                    "description": "Practiced is the caller's own, private tick.",
+                    "type": "boolean"
+                },
+                "scoreId": {
+                    "type": "string"
+                },
+                "sectionId": {
+                    "type": "string"
+                },
+                "sectionName": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.RehearsalHintOrderDto": {
+            "type": "object",
+            "required": [
+                "ids"
+            ],
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "dto.RehearsalHintPracticedDto": {
+            "type": "object",
+            "required": [
+                "practiced"
+            ],
+            "properties": {
+                "practiced": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "dto.RehearsalHintUpsertDto": {
+            "type": "object",
+            "properties": {
+                "barFrom": {
+                    "type": "integer"
+                },
+                "barTo": {
+                    "type": "integer"
+                },
+                "scoreId": {
+                    "type": "string"
+                },
+                "sectionId": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
                 },
                 "title": {
                     "type": "string"

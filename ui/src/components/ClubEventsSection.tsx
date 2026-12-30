@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ClubEventResponseControls } from "@/src/components/ClubEventResponseControls"
 import type { ClubEventModel } from "@/src/models/ClubEvent"
 import { useDateFormat } from "@/src/hooks/useDateFormat"
+import { RehearsalPrepToggle } from "@/src/components/club/RehearsalPrepSection"
 
 export const ClubEventsSection = () => {
   const { t } = useTranslation()
@@ -48,6 +49,7 @@ export const ClubEventsSection = () => {
               ✅ {event.yesCount} · 🤔 {event.maybeCount} · ❌ {event.noCount} · ❔ {event.undecidedCount}
             </p>
             <ClubEventResponseControls event={event} />
+            <RehearsalPrepToggle clubId={event.clubId} eventId={event.id} />
           </CardContent>
         </Card>
       ))}
