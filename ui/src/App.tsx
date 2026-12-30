@@ -10,7 +10,7 @@ import React, {SuspenseProps} from 'react';
 import {
     AuthorLazyLoad,
     ConcertViewLazyLoad,
-    FolderViewLazyLoad, ImportExportViewLazyLoad,
+    FolderViewLazyLoad, HelpViewLazyLoad, ImportExportViewLazyLoad, InstrumentHelpViewLazyLoad,
     SearchElementViewLazyLoad
 } from "./utils/LazyLoadComponents";
 import WelcomePage from "./pages/WelcomePage";
@@ -79,6 +79,8 @@ function App() {
                   <Route path="/myDates" element={<EventView/>}/>
                   <Route path="/inventory" element={<InventoryView/>}/>
                   <Route path="/myMessages" element={<MyMessagesView/>}/>
+                  <Route path="/help" element={<Suspense><HelpViewLazyLoad/></Suspense>}/>
+                  <Route path="/help/instruments/:instrumentId" element={<Suspense><InstrumentHelpViewLazyLoad/></Suspense>}/>
                   <Route path="/createClub" element={<Suspense><ClubView/></Suspense>} />
                   <Route path="/clubs/:clubId" element={<Suspense><ClubDetailView/></Suspense>} />
                   <Route path={"/noteManagement/authors"} element={

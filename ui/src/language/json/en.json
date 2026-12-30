@@ -764,5 +764,89 @@
     "failed": "Reminding failed",
     "toast": "Please still answer: {{summary}}",
     "answer": "Answer now"
+  },
+  "help": {
+    "title": "Help",
+    "instruments": "Instruments",
+    "instrumentsHint": "Fingering and trill charts for the instruments of the wind band.",
+    "woodwind": "Woodwind",
+    "brass": "Brass",
+    "back": "All instruments",
+    "notFound": "There is no such instrument.",
+    "fingerings": "Fingering chart",
+    "trills": "Trill chart",
+    "semitone": "Semitone",
+    "wholeTone": "Whole tone",
+    "alternate": "Alternate {{number}}",
+    "open": "open",
+    "fingerHint": "1–3 left hand, 4–6 right hand. Filled = pressed. Th = thumb, lh = left hand, S = side key, Tr = trill key, Reg = register key.",
+    "valveHint": "Filled = pressed.",
+    "slideHint": "Filled = slide position.",
+    "trillHint": "Orange = trill with this finger, dark = keep down.",
+    "change": "Alternate between both regular fingerings",
+    "lip": "Lip trill on this fingering",
+    "trillWith": "Trill with {{keys}}",
+    "instrument": {
+      "flute": {
+        "name": "Flute",
+        "info": "in C"
+      },
+      "piccolo": {
+        "name": "Piccolo",
+        "info": "sounds an octave above written pitch"
+      },
+      "oboe": {
+        "name": "Oboe",
+        "info": "in C, conservatoire system"
+      },
+      "clarinet-german": {
+        "name": "Clarinet (German system)",
+        "info": "Oehler fingering, for B♭, A and E♭ clarinet"
+      },
+      "clarinet-boehm": {
+        "name": "Clarinet (Boehm system)",
+        "info": "For B♭, A and E♭ clarinet"
+      },
+      "saxophone": {
+        "name": "Saxophone",
+        "info": "For soprano, alto, tenor and baritone"
+      },
+      "bassoon": {
+        "name": "Bassoon",
+        "info": "in C, Heckel system"
+      },
+      "trumpet": {
+        "name": "Trumpet / Flugelhorn",
+        "info": "Written pitch, in B♭; also cornet"
+      },
+      "horn": {
+        "name": "French horn",
+        "info": "F/B♭ double horn, written in F; Th = thumb valve (B♭ side)"
+      },
+      "euphonium-treble": {
+        "name": "Tenor horn / Baritone (treble clef)",
+        "info": "Written in B♭; with three valves use the fingerings without 4"
+      },
+      "euphonium-bass": {
+        "name": "Euphonium / Baritone (bass clef)",
+        "info": "Concert pitch; with three valves use the fingerings without 4"
+      },
+      "trombone": {
+        "name": "Trombone",
+        "info": "B♭ slide trombone, concert pitch; F = F attachment"
+      },
+      "tuba-bb": {
+        "name": "B♭ tuba",
+        "info": "Concert pitch, four valves"
+      },
+      "tuba-eb": {
+        "name": "E♭ tuba",
+        "info": "Concert pitch, four valves"
+      },
+      "tuba-f": {
+        "name": "F tuba",
+        "info": "Concert pitch, four valves"
+      }
+    }
   }
 }
