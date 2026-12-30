@@ -1035,6 +1035,267 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the club's equipment with open loans (manager only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ClubEquipmentDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an item to the club's equipment (manager only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.ClubEquipmentUpsertDto"];
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ClubEquipmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/equipment/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List what the caller has borrowed from the club */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.MyClubEquipmentLoanDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/equipment/{equipmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update or retire an item (manager only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Equipment ID */
+                    equipmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.ClubEquipmentUpsertDto"];
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ClubEquipmentDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/equipment/{equipmentId}/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List an item's loan history (manager only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Equipment ID */
+                    equipmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ClubEquipmentLoanDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Lend an item (manager only); 409 if it is already on loan or retired */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Equipment ID */
+                    equipmentId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Loan */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ClubEquipmentLendDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ClubEquipmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/equipment/{equipmentId}/loans/{loanId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the return of an item (manager only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Equipment ID */
+                    equipmentId: string;
+                    /** @description Loan ID */
+                    loanId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Return */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ClubEquipmentReturnDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ClubEquipmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/events": {
         parameters: {
             query?: never;
@@ -6219,6 +6480,50 @@ export interface components {
             reason_visibility: string;
             street: string;
         };
+        "dto.ClubEquipmentDto": {
+            conditionNote?: string;
+            currentLoan?: components["schemas"]["dto.ClubEquipmentLoanDto"];
+            id?: string;
+            inventoryNumber?: string;
+            /** @enum {string} */
+            kind?: "INSTRUMENT" | "UNIFORM" | "OTHER";
+            manufacturer?: string;
+            name?: string;
+            nextMaintenance?: string;
+            retired?: boolean;
+            serialNumber?: string;
+            size?: string;
+        };
+        "dto.ClubEquipmentLendDto": {
+            borrowerName?: string;
+            dueOn?: string;
+            lentOn: string;
+            note?: string;
+            userId?: string;
+        };
+        "dto.ClubEquipmentLoanDto": {
+            borrowerName?: string;
+            dueOn?: string;
+            id?: string;
+            lentOn?: string;
+            note?: string;
+            returnedOn?: string;
+        };
+        "dto.ClubEquipmentReturnDto": {
+            returnedOn: string;
+        };
+        "dto.ClubEquipmentUpsertDto": {
+            conditionNote?: string;
+            inventoryNumber?: string;
+            /** @enum {string} */
+            kind: "INSTRUMENT" | "UNIFORM" | "OTHER";
+            manufacturer?: string;
+            name: string;
+            nextMaintenance?: string;
+            retired?: boolean;
+            serialNumber?: string;
+            size?: string;
+        };
         "dto.ClubEventDto": {
             cancelled?: boolean;
             clubId?: string;
@@ -6640,6 +6945,19 @@ export interface components {
             sectionName?: string;
             userId?: string;
         };
+        "dto.MyClubEquipmentLoanDto": {
+            dueOn?: string;
+            id?: string;
+            inventoryNumber?: string;
+            /** @enum {string} */
+            kind?: "INSTRUMENT" | "UNIFORM" | "OTHER";
+            lentOn?: string;
+            manufacturer?: string;
+            name?: string;
+            returnedOn?: string;
+            serialNumber?: string;
+            size?: string;
+        };
         "dto.Note": {
             arranger?: components["schemas"]["dto.Author"];
             author: components["schemas"]["dto.Author"];
@@ -7023,6 +7341,12 @@ export interface components {
         "dto.ClubScorePostDto": {
             content: {
                 "application/json": components["schemas"]["dto.ClubScorePostDto"];
+            };
+        };
+        /** @description Item */
+        "dto.ClubEquipmentUpsertDto": {
+            content: {
+                "application/json": components["schemas"]["dto.ClubEquipmentUpsertDto"];
             };
         };
         /** @description Event payload */

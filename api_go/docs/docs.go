@@ -856,6 +856,290 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/equipment": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "List the club's equipment with open loans (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.ClubEquipmentDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "Add an item to the club's equipment (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Item",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentUpsertDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/equipment/mine": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "List what the caller has borrowed from the club",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.MyClubEquipmentLoanDto"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/equipment/{equipmentId}": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "Update or retire an item (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment ID",
+                        "name": "equipmentId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Item",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentUpsertDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/equipment/{equipmentId}/loans": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "List an item's loan history (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment ID",
+                        "name": "equipmentId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.ClubEquipmentLoanDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "Lend an item (manager only); 409 if it is already on loan or retired",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment ID",
+                        "name": "equipmentId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Loan",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentLendDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/equipment/{equipmentId}/loans/{loanId}/return": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "Record the return of an item (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment ID",
+                        "name": "equipmentId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Loan ID",
+                        "name": "loanId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Return",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentReturnDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentDto"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events": {
             "get": {
                 "produces": [
@@ -5894,6 +6178,147 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ClubEquipmentDto": {
+            "type": "object",
+            "properties": {
+                "conditionNote": {
+                    "type": "string"
+                },
+                "currentLoan": {
+                    "$ref": "#/definitions/dto.ClubEquipmentLoanDto"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "inventoryNumber": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "INSTRUMENT",
+                        "UNIFORM",
+                        "OTHER"
+                    ]
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "nextMaintenance": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "serialNumber": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ClubEquipmentLendDto": {
+            "type": "object",
+            "required": [
+                "lentOn"
+            ],
+            "properties": {
+                "borrowerName": {
+                    "type": "string"
+                },
+                "dueOn": {
+                    "type": "string"
+                },
+                "lentOn": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ClubEquipmentLoanDto": {
+            "type": "object",
+            "properties": {
+                "borrowerName": {
+                    "type": "string"
+                },
+                "dueOn": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lentOn": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "returnedOn": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ClubEquipmentReturnDto": {
+            "type": "object",
+            "required": [
+                "returnedOn"
+            ],
+            "properties": {
+                "returnedOn": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ClubEquipmentUpsertDto": {
+            "type": "object",
+            "required": [
+                "kind",
+                "name"
+            ],
+            "properties": {
+                "conditionNote": {
+                    "type": "string"
+                },
+                "inventoryNumber": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "INSTRUMENT",
+                        "UNIFORM",
+                        "OTHER"
+                    ]
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "nextMaintenance": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "serialNumber": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.ClubEventDto": {
             "type": "object",
             "properties": {
@@ -7261,6 +7686,46 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.MyClubEquipmentLoanDto": {
+            "type": "object",
+            "properties": {
+                "dueOn": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "inventoryNumber": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "INSTRUMENT",
+                        "UNIFORM",
+                        "OTHER"
+                    ]
+                },
+                "lentOn": {
+                    "type": "string"
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "returnedOn": {
+                    "type": "string"
+                },
+                "serialNumber": {
+                    "type": "string"
+                },
+                "size": {
                     "type": "string"
                 }
             }

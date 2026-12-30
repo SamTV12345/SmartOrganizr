@@ -49,6 +49,9 @@ export type ClubSection = Schemas["dto.ClubSectionDto"];
 export type EventLineup = Schemas["dto.EventLineupDto"];
 export type LineupSection = Schemas["dto.LineupSectionDto"];
 export type LineupMember = Schemas["dto.LineupMemberDto"];
+export type ClubEquipment = Schemas["dto.ClubEquipmentDto"];
+export type ClubEquipmentKind = Schemas["dto.ClubEquipmentUpsertDto"]["kind"];
+export type ClubEquipmentLoan = Schemas["dto.ClubEquipmentLoanDto"];
 
 export type IdentifyCandidate = Schemas["service.IdentifyCandidate"];
 export type SweepReport = Schemas["service.SweepReport"];

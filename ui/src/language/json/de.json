@@ -1,4 +1,76 @@
 {
+  "equipment": {
+    "title": "Vereinsinventar",
+    "hint": "Instrumente, Uniformen und anderes Vereinseigentum. Mitglieder sehen nur, was sie selbst ausgeliehen haben.",
+    "add": "Gegenstand hinzufügen",
+    "edit": "Bearbeiten",
+    "loading": "Inventar wird geladen …",
+    "loadFailed": "Das Inventar konnte nicht geladen werden.",
+    "empty": "Noch nichts erfasst.",
+    "noMatch": "Nichts gefunden.",
+    "search": "Name, Nummer, Person",
+    "kindFilter": "Art",
+    "allKinds": "Alle Arten",
+    "kind": {
+      "INSTRUMENT": "Instrument",
+      "UNIFORM": "Uniform",
+      "OTHER": "Sonstiges"
+    },
+    "status": {
+      "all": "Gesamt",
+      "available": "Verfügbar",
+      "lent": "Verliehen",
+      "overdue": "Überfällig",
+      "maintenance": "Wartung fällig",
+      "retired": "Ausgemustert"
+    },
+    "field": {
+      "kind": "Art",
+      "name": "Bezeichnung",
+      "manufacturer": "Hersteller / Modell",
+      "serialNumber": "Seriennummer",
+      "inventoryNumber": "Inventarnummer",
+      "size": "Größe",
+      "conditionNote": "Zustand / Notiz",
+      "nextMaintenance": "Nächste Wartung",
+      "retired": "Ausgemustert",
+      "retiredOnLoan": "Erst nach der Rückgabe möglich."
+    },
+    "serial": "SN {{- value}}",
+    "sizeValue": "Größe {{- value}}",
+    "maintenanceOn": "Wartung: {{- date}}",
+    "loan": {
+      "lend": "Verleihen",
+      "return": "Zurücknehmen",
+      "borrower": "Ausgeliehen von",
+      "choose": "Bitte wählen",
+      "otherPerson": "Andere Person …",
+      "borrowerName": "Name der Person",
+      "lentOn": "Ausgeliehen am",
+      "dueOn": "Geplante Rückgabe",
+      "returnedOn": "Zurück am",
+      "note": "Notiz",
+      "history": "Ausleihen",
+      "never": "Noch nie verliehen.",
+      "open": "offen",
+      "current": "{{- name}}, seit {{- from}}",
+      "since": "Seit {{- from}}",
+      "until": "Rückgabe bis {{- date}}",
+      "period": "{{- from}} – {{- to}}"
+    },
+    "mine": {
+      "title": "Deine Ausleihen",
+      "hint": "Das hast du dir vom Verein ausgeliehen.",
+      "empty": "Du hast nichts vom Verein ausgeliehen."
+    },
+    "error": {
+      "generic": "Das hat nicht geklappt. Prüfe deine Eingaben und versuche es noch einmal.",
+      "numberTaken": "Diese Inventarnummer ist schon vergeben.",
+      "onLoan": "Der Gegenstand ist gerade verliehen.",
+      "retired": "Der Gegenstand ist ausgemustert.",
+      "alreadyReturned": "Der Gegenstand wurde schon zurückgegeben."
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "events": "Anstehende Termine",

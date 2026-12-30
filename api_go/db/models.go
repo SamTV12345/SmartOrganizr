@@ -178,6 +178,34 @@ type ClubChatRead struct {
 	LastReadAt time.Time
 }
 
+type ClubEquipment struct {
+	ID              string
+	ClubID          string
+	Kind            string
+	Name            string
+	Manufacturer    sql.NullString
+	SerialNumber    sql.NullString
+	InventoryNumber sql.NullString
+	Size            sql.NullString
+	ConditionNote   sql.NullString
+	NextMaintenance sql.NullTime
+	Retired         bool
+	CreatedAt       time.Time
+}
+
+type ClubEquipmentLoan struct {
+	ID           string
+	EquipmentID  string
+	UserID       sql.NullString
+	BorrowerName string
+	LentOn       time.Time
+	DueOn        sql.NullTime
+	ReturnedOn   sql.NullTime
+	Note         sql.NullString
+	CreatedAt    time.Time
+	OpenMarker   sql.NullInt16
+}
+
 type ClubEvent struct {
 	ID              string
 	ClubID          string

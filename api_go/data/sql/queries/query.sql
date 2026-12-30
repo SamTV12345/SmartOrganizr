@@ -1009,6 +1009,70 @@ DELETE FROM club_poll_vote WHERE poll_id = ? AND user_id = ?;
 -- name: InsertClubPollVote :exec
 INSERT IGNORE INTO club_poll_vote (poll_id, option_id, user_id) VALUES (?, ?, ?);
 
+-- ==== equipment (Vereinsinventar) ====
+
+-- name: ListClubEquipment :many
+SELECT sqlc.embed(e),
+       l.id AS loan_id, l.borrower_name, l.lent_on, l.due_on, l.note AS loan_note
+FROM club_equipment e
+         LEFT JOIN club_equipment_loan l ON l.equipment_id = e.id AND l.returned_on IS NULL
+WHERE e.club_id = ?
+ORDER BY e.retired, e.name, e.inventory_number, e.id;
+
+-- name: GetClubEquipment :one
+SELECT sqlc.embed(e),
+       l.id AS loan_id, l.borrower_name, l.lent_on, l.due_on, l.note AS loan_note
+FROM club_equipment e
+         LEFT JOIN club_equipment_loan l ON l.equipment_id = e.id AND l.returned_on IS NULL
+WHERE e.id = ? AND e.club_id = ?;
+
+-- name: CreateClubEquipment :exec
+INSERT INTO club_equipment (id, club_id, kind, name, manufacturer, serial_number, inventory_number, size,
+                            condition_note, next_maintenance, retired)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- name: UpdateClubEquipment :exec
+-- Retiring is refused by the statement itself while a loan is open, so a
+-- concurrent loan cannot slip in between a check and the update.
+UPDATE club_equipment e
+SET e.kind = ?, e.name = ?, e.manufacturer = ?, e.serial_number = ?, e.inventory_number = ?, e.size = ?,
+    e.condition_note = ?, e.next_maintenance = ?, e.retired = sqlc.arg(retired)
+WHERE e.id = sqlc.arg(id) AND e.club_id = sqlc.arg(club_id)
+  AND (sqlc.arg(retired) = 0
+    OR NOT EXISTS (SELECT 1 FROM club_equipment_loan l WHERE l.equipment_id = e.id AND l.returned_on IS NULL));
+
+-- name: CreateClubEquipmentLoan :execrows
+-- Inserts nothing when the item is retired; a second open loan violates
+-- uniq_club_equipment_open_loan.
+INSERT INTO club_equipment_loan (id, equipment_id, user_id, borrower_name, lent_on, due_on, note)
+SELECT sqlc.arg(id), e.id, sqlc.arg(user_id), sqlc.arg(borrower_name), sqlc.arg(lent_on), sqlc.arg(due_on), sqlc.arg(note)
+FROM club_equipment e
+WHERE e.id = sqlc.arg(equipment_id) AND e.club_id = sqlc.arg(club_id) AND e.retired = 0;
+
+-- name: ListClubEquipmentLoans :many
+SELECT l.id, l.borrower_name, l.lent_on, l.due_on, l.returned_on, l.note
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE l.equipment_id = ? AND e.club_id = ?
+ORDER BY l.returned_on IS NULL DESC, l.lent_on DESC, l.created_at DESC;
+
+-- name: ListMyClubEquipmentLoans :many
+SELECT l.id, l.lent_on, l.due_on, l.returned_on,
+       e.kind, e.name, e.manufacturer, e.serial_number, e.inventory_number, e.size
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE e.club_id = ? AND l.user_id = ?
+ORDER BY l.returned_on IS NULL DESC, l.lent_on DESC, l.created_at DESC;
+
+-- name: GetClubEquipmentLoan :one
+SELECT l.id, l.lent_on, l.returned_on
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE l.id = ? AND l.equipment_id = ? AND e.club_id = ?;
+
+-- name: ReturnClubEquipmentLoan :execrows
+UPDATE club_equipment_loan SET returned_on = ? WHERE id = ? AND returned_on IS NULL;
+
 -- ==== event program ====
 -- docs/superpowers/specs/2026-07-23-club-event-program-design.md
 -- A program is replaced wholesale (delete-all + re-insert ordered), so no per-row update query.
