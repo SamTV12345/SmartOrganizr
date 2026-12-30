@@ -4,6 +4,7 @@ import (
 	"api_go/db"
 	"api_go/models"
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 
@@ -24,12 +25,15 @@ func NewClubSectionService(queries *db.Queries, members ClubMemberService) ClubS
 }
 
 var ErrSectionNotFound = errors.New("section not found")
+var ErrSectionMinLineup = errors.New("minLineup must be between 1 and 999")
 var ErrSectionNameTaken = errors.New("a section with this name already exists")
 
 type ClubSection struct {
 	ID          string
 	Name        string
 	MemberCount int
+	// MinLineup is nil when the section is not part of the lineup check.
+	MinLineup *int
 }
 
 func (s *ClubSectionService) requireManager(clubID, userID string) error {
@@ -54,7 +58,7 @@ func (s *ClubSectionService) List(clubID, userID string) ([]ClubSection, error) 
 	}
 	out := make([]ClubSection, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ClubSection{ID: r.ID, Name: r.Name, MemberCount: int(r.MemberCount)})
+		out = append(out, ClubSection{ID: r.ID, Name: r.Name, MemberCount: int(r.MemberCount), MinLineup: nullIntPtr(r.MinLineup)})
 	}
 	return out, nil
 }
@@ -98,6 +102,27 @@ func (s *ClubSectionService) Rename(clubID, userID, sectionID, name string) erro
 		}
 	}
 	return nil
+}
+
+// SetMinLineup sets how many players the section needs per event; nil turns the
+// lineup check off for the section. Managers only.
+func (s *ClubSectionService) SetMinLineup(clubID, userID, sectionID string, minLineup *int) error {
+	if err := s.requireManager(clubID, userID); err != nil {
+		return err
+	}
+	value := sql.NullInt32{}
+	if minLineup != nil {
+		if *minLineup < 1 || *minLineup > 999 {
+			return ErrSectionMinLineup
+		}
+		value = sql.NullInt32{Int32: int32(*minLineup), Valid: true}
+	}
+	if _, err := s.queries.FindClubSection(s.ctx, db.FindClubSectionParams{ID: sectionID, ClubID: clubID}); err != nil {
+		return ErrSectionNotFound
+	}
+	return s.queries.UpdateClubSectionMinLineup(s.ctx, db.UpdateClubSectionMinLineupParams{
+		MinLineup: value, ID: sectionID, ClubID: clubID,
+	})
 }
 
 // Delete removes a section; members and events fall back to NULL (whole club)

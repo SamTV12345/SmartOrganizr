@@ -28,7 +28,7 @@ func mapSectionError(err error) error {
 }
 
 func sectionToDto(s service.ClubSection) dto.ClubSectionDto {
-	return dto.ClubSectionDto{ID: s.ID, Name: s.Name, MemberCount: s.MemberCount}
+	return dto.ClubSectionDto{ID: s.ID, Name: s.Name, MemberCount: s.MemberCount, MinLineup: s.MinLineup}
 }
 
 // GetClubSections godoc
@@ -89,6 +89,27 @@ func PutClubSection(c fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 	if err := clubSectionService(c).Rename(c.Params("clubId"), userID, c.Params("sectionId"), body.Name); err != nil {
+		return mapSectionError(err)
+	}
+	return c.SendStatus(fiber.StatusNoContent)
+}
+
+// PutClubSectionMinLineup godoc
+// @Summary  Set the minimum lineup of a section, null = no check (managers only)
+// @Tags     clubs
+// @Accept   json
+// @Param    clubId     path  string                       true  "Club ID"
+// @Param    sectionId  path  string                       true  "Section ID"
+// @Param    body       body  dto.ClubSectionMinLineupDto  true  "Minimum lineup"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/sections/{sectionId}/min-lineup [put]
+func PutClubSectionMinLineup(c fiber.Ctx) error {
+	userID := GetLocal[string](c, "userId")
+	var body dto.ClubSectionMinLineupDto
+	if err := c.Bind().Body(&body); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+	if err := clubSectionService(c).SetMinLineup(c.Params("clubId"), userID, c.Params("sectionId"), body.MinLineup); err != nil {
 		return mapSectionError(err)
 	}
 	return c.SendStatus(fiber.StatusNoContent)

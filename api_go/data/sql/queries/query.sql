@@ -908,12 +908,15 @@ DELETE FROM club_section WHERE id = ? AND club_id = ?;
 SELECT * FROM club_section WHERE id = ? AND club_id = ?;
 
 -- name: ListClubSections :many
-SELECT s.id, s.name, COUNT(p.user_id) AS member_count
+SELECT s.id, s.name, s.min_lineup, COUNT(p.user_id) AS member_count
 FROM club_section s
          LEFT JOIN club_participant p ON p.section_fk = s.id
 WHERE s.club_id = ?
-GROUP BY s.id, s.name
+GROUP BY s.id, s.name, s.min_lineup
 ORDER BY s.name;
+
+-- name: UpdateClubSectionMinLineup :exec
+UPDATE club_section SET min_lineup = ? WHERE id = ? AND club_id = ?;
 
 -- name: UpdateClubMemberSection :exec
 UPDATE club_participant SET section_fk = ?, section_leader = ? WHERE club_id = ? AND user_id = ?;
@@ -946,6 +949,23 @@ ORDER BY a.start_date;
 SELECT user_id FROM club_absence
 WHERE club_id = sqlc.arg(club_id)
   AND start_date <= sqlc.arg(on_date) AND end_date >= sqlc.arg(on_date);
+
+-- ==== lineup check ====
+
+-- name: ListLineupEvents :many
+SELECT id, section_fk, start_date FROM club_events
+WHERE club_id = sqlc.arg(club_id) AND cancelled = 0 AND start_date > sqlc.arg(since)
+ORDER BY start_date;
+
+-- name: ListLineupResponses :many
+SELECT r.event_id, r.user_id, r.status
+FROM club_event_response r
+JOIN club_events e ON e.id = r.event_id
+WHERE e.club_id = sqlc.arg(club_id) AND e.cancelled = 0 AND e.start_date > sqlc.arg(since);
+
+-- name: ListLineupAbsences :many
+SELECT user_id, start_date, end_date FROM club_absence
+WHERE club_id = sqlc.arg(club_id) AND end_date >= sqlc.arg(from_day);
 
 -- ==== polls ====
 
@@ -988,6 +1008,70 @@ DELETE FROM club_poll_vote WHERE poll_id = ? AND user_id = ?;
 
 -- name: InsertClubPollVote :exec
 INSERT IGNORE INTO club_poll_vote (poll_id, option_id, user_id) VALUES (?, ?, ?);
+
+-- ==== equipment (Vereinsinventar) ====
+
+-- name: ListClubEquipment :many
+SELECT sqlc.embed(e),
+       l.id AS loan_id, l.borrower_name, l.lent_on, l.due_on, l.note AS loan_note
+FROM club_equipment e
+         LEFT JOIN club_equipment_loan l ON l.equipment_id = e.id AND l.returned_on IS NULL
+WHERE e.club_id = ?
+ORDER BY e.retired, e.name, e.inventory_number, e.id;
+
+-- name: GetClubEquipment :one
+SELECT sqlc.embed(e),
+       l.id AS loan_id, l.borrower_name, l.lent_on, l.due_on, l.note AS loan_note
+FROM club_equipment e
+         LEFT JOIN club_equipment_loan l ON l.equipment_id = e.id AND l.returned_on IS NULL
+WHERE e.id = ? AND e.club_id = ?;
+
+-- name: CreateClubEquipment :exec
+INSERT INTO club_equipment (id, club_id, kind, name, manufacturer, serial_number, inventory_number, size,
+                            condition_note, next_maintenance, retired)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- name: UpdateClubEquipment :exec
+-- Retiring is refused by the statement itself while a loan is open, so a
+-- concurrent loan cannot slip in between a check and the update.
+UPDATE club_equipment e
+SET e.kind = ?, e.name = ?, e.manufacturer = ?, e.serial_number = ?, e.inventory_number = ?, e.size = ?,
+    e.condition_note = ?, e.next_maintenance = ?, e.retired = sqlc.arg(retired)
+WHERE e.id = sqlc.arg(id) AND e.club_id = sqlc.arg(club_id)
+  AND (sqlc.arg(retired) = 0
+    OR NOT EXISTS (SELECT 1 FROM club_equipment_loan l WHERE l.equipment_id = e.id AND l.returned_on IS NULL));
+
+-- name: CreateClubEquipmentLoan :execrows
+-- Inserts nothing when the item is retired; a second open loan violates
+-- uniq_club_equipment_open_loan.
+INSERT INTO club_equipment_loan (id, equipment_id, user_id, borrower_name, lent_on, due_on, note)
+SELECT sqlc.arg(id), e.id, sqlc.arg(user_id), sqlc.arg(borrower_name), sqlc.arg(lent_on), sqlc.arg(due_on), sqlc.arg(note)
+FROM club_equipment e
+WHERE e.id = sqlc.arg(equipment_id) AND e.club_id = sqlc.arg(club_id) AND e.retired = 0;
+
+-- name: ListClubEquipmentLoans :many
+SELECT l.id, l.borrower_name, l.lent_on, l.due_on, l.returned_on, l.note
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE l.equipment_id = ? AND e.club_id = ?
+ORDER BY l.returned_on IS NULL DESC, l.lent_on DESC, l.created_at DESC;
+
+-- name: ListMyClubEquipmentLoans :many
+SELECT l.id, l.lent_on, l.due_on, l.returned_on,
+       e.kind, e.name, e.manufacturer, e.serial_number, e.inventory_number, e.size
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE e.club_id = ? AND l.user_id = ?
+ORDER BY l.returned_on IS NULL DESC, l.lent_on DESC, l.created_at DESC;
+
+-- name: GetClubEquipmentLoan :one
+SELECT l.id, l.lent_on, l.returned_on
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE l.id = ? AND l.equipment_id = ? AND e.club_id = ?;
+
+-- name: ReturnClubEquipmentLoan :execrows
+UPDATE club_equipment_loan SET returned_on = ? WHERE id = ? AND returned_on IS NULL;
 
 -- ==== event program ====
 -- docs/superpowers/specs/2026-07-23-club-event-program-design.md
@@ -1157,6 +1241,18 @@ DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? AND page = ?;
 -- name: CountSheetAnnotationsForUser :one
 SELECT COUNT(*) FROM sheet_annotation WHERE user_id = ?;
 
+-- ==== metronome tempo per piece ====
+
+-- name: GetNoteTempo :one
+SELECT bpm, beats_per_bar FROM note_tempo WHERE user_id = ? AND pdf_key = ?;
+
+-- name: UpsertNoteTempo :exec
+INSERT INTO note_tempo (user_id, pdf_key, bpm, beats_per_bar) VALUES (?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE bpm = VALUES(bpm), beats_per_bar = VALUES(beats_per_bar);
+
+-- name: CountNoteTemposForUser :one
+SELECT COUNT(*) FROM note_tempo WHERE user_id = ?;
+
 -- ==== reminders for open event responses ====
 
 -- name: GetClubReminderSettings :one
@@ -1207,3 +1303,109 @@ WHERE e.id = ?
 -- name: MarkEventReminderSent :exec
 INSERT INTO club_event_reminder (event_id, user_id, sent_at) VALUES (?, ?, ?)
 ON DUPLICATE KEY UPDATE sent_at = VALUES(sent_at);
+
+
+-- ==== rehearsal preparation (practice hints per event) ====
+
+-- name: ListRehearsalHints :many
+-- "practiced" only ever reflects the requesting user.
+SELECT h.id, h.score_id, h.title, h.section_fk, sec.name AS section_name, h.bar_from, h.bar_to, h.hint_text, h.position,
+       (SELECT COUNT(*) FROM club_rehearsal_hint_practiced p WHERE p.hint_id = h.id AND p.user_id = sqlc.arg(user_id)) AS practiced
+FROM club_rehearsal_hint h
+         LEFT JOIN club_section sec ON sec.id = h.section_fk
+WHERE h.event_id = sqlc.arg(event_id)
+ORDER BY h.position, h.created_at, h.id;
+
+-- name: FindRehearsalHint :one
+SELECT id FROM club_rehearsal_hint WHERE id = ? AND event_id = ?;
+
+-- name: NextRehearsalHintPosition :one
+SELECT CAST(COALESCE(MAX(position) + 1, 0) AS SIGNED) AS next_position FROM club_rehearsal_hint WHERE event_id = ?;
+
+-- name: CreateRehearsalHint :exec
+INSERT INTO club_rehearsal_hint (id, event_id, score_id, title, section_fk, bar_from, bar_to, hint_text, position)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- name: UpdateRehearsalHint :exec
+UPDATE club_rehearsal_hint
+SET score_id = ?, title = ?, section_fk = ?, bar_from = ?, bar_to = ?, hint_text = ?
+WHERE id = ? AND event_id = ?;
+
+-- name: UpdateRehearsalHintPosition :exec
+UPDATE club_rehearsal_hint SET position = ? WHERE id = ? AND event_id = ?;
+
+-- name: DeleteRehearsalHint :execrows
+DELETE FROM club_rehearsal_hint WHERE id = ? AND event_id = ?;
+
+-- name: MarkRehearsalHintPracticed :exec
+INSERT INTO club_rehearsal_hint_practiced (hint_id, user_id) VALUES (?, ?)
+ON DUPLICATE KEY UPDATE practiced_at = practiced_at;
+
+-- name: UnmarkRehearsalHintPracticed :exec
+DELETE FROM club_rehearsal_hint_practiced WHERE hint_id = ? AND user_id = ?;
+-- ==== substitute requests ====
+
+-- name: CreateSubstituteRequest :exec
+INSERT INTO club_substitute_request (id, event_id, name, instrument, email, message, token_hash)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+-- name: AddSubstitutePart :exec
+INSERT INTO club_substitute_part (request_id, part_id) VALUES (?, ?);
+
+-- name: ListSubstituteRequests :many
+SELECT id, name, instrument, email, message, status, comment, responded_at, created_at
+FROM club_substitute_request
+WHERE event_id = ?
+ORDER BY created_at, name;
+
+-- name: ListSubstitutePartsForEvent :many
+SELECT sp.request_id, p.id, p.name, s.title AS score_title
+FROM club_substitute_part sp
+         JOIN club_substitute_request r ON r.id = sp.request_id
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE r.event_id = ?
+ORDER BY s.title, p.position, p.name;
+
+-- name: ListSubstituteParts :many
+SELECT p.id, p.name, s.title AS score_title
+FROM club_substitute_part sp
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE sp.request_id = ?
+ORDER BY s.title, p.position, p.name;
+
+-- name: GetSubstituteRequest :one
+SELECT id, name, instrument, email, message, token_hash, status
+FROM club_substitute_request
+WHERE id = ? AND event_id = ?;
+
+-- name: GetSubstituteRequestByTokenHash :one
+SELECT r.id, r.instrument, r.message, r.status, r.comment,
+       e.summary, e.location, e.start_date, e.end_date, e.cancelled, c.name AS club_name
+FROM club_substitute_request r
+         JOIN club_events e ON e.id = r.event_id
+         JOIN clubs c ON c.id = e.club_id
+WHERE r.token_hash = ? AND r.status <> 'REVOKED';
+
+-- name: AnswerSubstituteRequest :exec
+-- Matches on the token again so a link revoked or replaced meanwhile cannot answer.
+UPDATE club_substitute_request
+SET status = ?, comment = ?, responded_at = ?
+WHERE token_hash = ? AND status <> 'REVOKED';
+
+-- name: ReplaceSubstituteToken :execrows
+UPDATE club_substitute_request SET token_hash = ? WHERE id = ? AND event_id = ? AND status <> 'REVOKED';
+
+-- name: RevokeSubstituteRequest :exec
+UPDATE club_substitute_request SET status = 'REVOKED' WHERE id = ? AND event_id = ?;
+
+-- name: DeleteSubstituteRequest :execrows
+DELETE FROM club_substitute_request WHERE id = ? AND event_id = ?;
+
+-- name: GetSubstitutePartContent :one
+SELECT p.name, s.title AS score_title, p.content
+FROM club_substitute_part sp
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE sp.request_id = ? AND sp.part_id = ?;

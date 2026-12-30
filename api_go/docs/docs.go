@@ -133,6 +133,106 @@ const docTemplate = `{
                 }
             }
         },
+        "/public/substitutes/{token}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "public"
+                ],
+                "summary": "Get a substitute request by its link token",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubstitutePublicDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/public/substitutes/{token}/parts/{partId}/pdf": {
+            "get": {
+                "produces": [
+                    "application/pdf"
+                ],
+                "tags": [
+                    "public"
+                ],
+                "summary": "Download a released part after accepting the request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/public/substitutes/{token}/response": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "public"
+                ],
+                "summary": "Accept or decline a substitute request (until the event starts)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Answer",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubstituteAnswerDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubstitutePublicDto"
+                        }
+                    }
+                }
+            }
+        },
         "/public/users/{userId}/{image}.png": {
             "get": {
                 "produces": [
@@ -756,6 +856,290 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/equipment": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "List the club's equipment with open loans (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.ClubEquipmentDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "Add an item to the club's equipment (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Item",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentUpsertDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/equipment/mine": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "List what the caller has borrowed from the club",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.MyClubEquipmentLoanDto"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/equipment/{equipmentId}": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "Update or retire an item (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment ID",
+                        "name": "equipmentId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Item",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentUpsertDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/equipment/{equipmentId}/loans": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "List an item's loan history (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment ID",
+                        "name": "equipmentId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.ClubEquipmentLoanDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "Lend an item (manager only); 409 if it is already on loan or retired",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment ID",
+                        "name": "equipmentId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Loan",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentLendDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/equipment/{equipmentId}/loans/{loanId}/return": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-equipment"
+                ],
+                "summary": "Record the return of an item (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Equipment ID",
+                        "name": "equipmentId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Loan ID",
+                        "name": "loanId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Return",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentReturnDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubEquipmentDto"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events": {
             "get": {
                 "produces": [
@@ -1037,6 +1421,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/lineup": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-events"
+                ],
+                "summary": "Lineup check of one event including names (managers only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.EventLineupDto"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/program": {
             "get": {
                 "produces": [
@@ -1196,6 +1615,281 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "List the practice hints of a club event for the caller",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RehearsalHintDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Add a practice hint (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RehearsalHintUpsertDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RehearsalHintDto"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/order": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Reorder the practice hints (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RehearsalHintOrderDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RehearsalHintDto"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Edit a practice hint (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hint ID",
+                        "name": "hintId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RehearsalHintUpsertDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RehearsalHintDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Delete a practice hint (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hint ID",
+                        "name": "hintId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}/practiced": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rehearsal-prep"
+                ],
+                "summary": "Set or clear the caller's own private \"practiced\" tick",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hint ID",
+                        "name": "hintId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RehearsalHintPracticedDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/reinstate": {
             "post": {
                 "tags": [
@@ -1325,6 +2019,251 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Event ID (any occurrence of the series)",
                         "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "List the substitute requests of an event (managers only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.SubstituteRequestDto"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Ask an external musician for an event; returns the link once and sends no mail",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubstituteRequestPostDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubstituteLinkDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}": {
+            "delete": {
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Delete a request with all personal data",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/link": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Create a new link for a request; the old one stops working",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubstituteLinkDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/mail": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Mail the current link to the address stored in the request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Current token",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubstituteMailDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/revoke": {
+            "post": {
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Revoke a request; its link stops working",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Request ID",
+                        "name": "requestId",
                         "in": "path",
                         "required": true
                     }
@@ -1511,6 +2450,37 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/lineup": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-events"
+                ],
+                "summary": "Lineup check per section for all upcoming events, without names (managers only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.EventLineupDto"
+                            }
+                        }
                     }
                 }
             }
@@ -2981,6 +3951,47 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/sections/{sectionId}/min-lineup": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "clubs"
+                ],
+                "summary": "Set the minimum lineup of a section, null = no check (managers only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Section ID",
+                        "name": "sectionId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Minimum lineup",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubSectionMinLineupDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/stats/attendance": {
             "get": {
                 "produces": [
@@ -4139,6 +5150,59 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/note-tempo": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "noteTempo"
+                ],
+                "summary": "Get the caller's metronome tempo for a PDF (tempo is missing when none is saved)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "PDF key: note id or part:\u003cclub\u003e:\u003cscore\u003e:\u003cpart\u003e",
+                        "name": "key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.NoteTempoDto"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "noteTempo"
+                ],
+                "summary": "Save the caller's metronome tempo for a PDF",
+                "parameters": [
+                    {
+                        "description": "Tempo",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.NoteTempoPutDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/notifications/stream": {
             "get": {
                 "produces": [
@@ -5149,6 +6213,147 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ClubEquipmentDto": {
+            "type": "object",
+            "properties": {
+                "conditionNote": {
+                    "type": "string"
+                },
+                "currentLoan": {
+                    "$ref": "#/definitions/dto.ClubEquipmentLoanDto"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "inventoryNumber": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "INSTRUMENT",
+                        "UNIFORM",
+                        "OTHER"
+                    ]
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "nextMaintenance": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "serialNumber": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ClubEquipmentLendDto": {
+            "type": "object",
+            "required": [
+                "lentOn"
+            ],
+            "properties": {
+                "borrowerName": {
+                    "type": "string"
+                },
+                "dueOn": {
+                    "type": "string"
+                },
+                "lentOn": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ClubEquipmentLoanDto": {
+            "type": "object",
+            "properties": {
+                "borrowerName": {
+                    "type": "string"
+                },
+                "dueOn": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lentOn": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "returnedOn": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ClubEquipmentReturnDto": {
+            "type": "object",
+            "required": [
+                "returnedOn"
+            ],
+            "properties": {
+                "returnedOn": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ClubEquipmentUpsertDto": {
+            "type": "object",
+            "required": [
+                "kind",
+                "name"
+            ],
+            "properties": {
+                "conditionNote": {
+                    "type": "string"
+                },
+                "inventoryNumber": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "INSTRUMENT",
+                        "UNIFORM",
+                        "OTHER"
+                    ]
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "nextMaintenance": {
+                    "type": "string"
+                },
+                "retired": {
+                    "type": "boolean"
+                },
+                "serialNumber": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.ClubEventDto": {
             "type": "object",
             "properties": {
@@ -5993,8 +7198,21 @@ const docTemplate = `{
                 "memberCount": {
                     "type": "integer"
                 },
+                "minLineup": {
+                    "description": "MinLineup is absent when the section is not checked.",
+                    "type": "integer"
+                },
                 "name": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.ClubSectionMinLineupDto": {
+            "type": "object",
+            "properties": {
+                "minLineup": {
+                    "description": "MinLineup nil turns the check off for the section.",
+                    "type": "integer"
                 }
             }
         },
@@ -6174,6 +7392,33 @@ const docTemplate = `{
                 },
                 "userId": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.EventLineupDto": {
+            "type": "object",
+            "required": [
+                "eventId",
+                "sections",
+                "unassignedCount"
+            ],
+            "properties": {
+                "eventId": {
+                    "type": "string"
+                },
+                "namesHidden": {
+                    "description": "NamesHidden is true when the feedback visibility hides at least one member.",
+                    "type": "boolean"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LineupSectionDto"
+                    }
+                },
+                "unassignedCount": {
+                    "description": "UnassignedCount is the number of members without a section; they are not\npart of any check. Always 0 for section events.",
+                    "type": "integer"
                 }
             }
         },
@@ -6439,6 +7684,82 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.LineupMemberDto": {
+            "type": "object",
+            "required": [
+                "answer",
+                "displayName",
+                "userId"
+            ],
+            "properties": {
+                "answer": {
+                    "type": "string",
+                    "enum": [
+                        "YES",
+                        "MAYBE",
+                        "OPEN",
+                        "NO",
+                        "ABSENT"
+                    ]
+                },
+                "displayName": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.LineupSectionDto": {
+            "type": "object",
+            "required": [
+                "maybeCount",
+                "noCount",
+                "openCount",
+                "sectionId",
+                "sectionName",
+                "yesCount"
+            ],
+            "properties": {
+                "maybeCount": {
+                    "type": "integer"
+                },
+                "members": {
+                    "description": "Members is only filled for a single event, limited to the rows the\nclub's feedback visibility lets the caller see.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LineupMemberDto"
+                    }
+                },
+                "minLineup": {
+                    "type": "integer"
+                },
+                "noCount": {
+                    "description": "NoCount covers declined members and those with an absence.",
+                    "type": "integer"
+                },
+                "openCount": {
+                    "type": "integer"
+                },
+                "sectionId": {
+                    "type": "string"
+                },
+                "sectionName": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "OK",
+                        "UNSURE",
+                        "MISSING"
+                    ]
+                },
+                "yesCount": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.MappeTagResponse": {
             "type": "object",
             "properties": {
@@ -6481,6 +7802,46 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.MyClubEquipmentLoanDto": {
+            "type": "object",
+            "properties": {
+                "dueOn": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "inventoryNumber": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "INSTRUMENT",
+                        "UNIFORM",
+                        "OTHER"
+                    ]
+                },
+                "lentOn": {
+                    "type": "string"
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "returnedOn": {
+                    "type": "string"
+                },
+                "serialNumber": {
+                    "type": "string"
+                },
+                "size": {
                     "type": "string"
                 }
             }
@@ -6610,6 +7971,39 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "pdfContent": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.NoteTempoDto": {
+            "type": "object",
+            "required": [
+                "key"
+            ],
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "tempo": {
+                    "$ref": "#/definitions/dto.TempoDto"
+                }
+            }
+        },
+        "dto.NoteTempoPutDto": {
+            "type": "object",
+            "required": [
+                "beatsPerBar",
+                "bpm",
+                "key"
+            ],
+            "properties": {
+                "beatsPerBar": {
+                    "type": "integer"
+                },
+                "bpm": {
+                    "type": "integer"
+                },
+                "key": {
                     "type": "string"
                 }
             }
@@ -6787,6 +8181,110 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.RehearsalHintDto": {
+            "type": "object",
+            "required": [
+                "forMe",
+                "id",
+                "position",
+                "practiced",
+                "text",
+                "title"
+            ],
+            "properties": {
+                "barFrom": {
+                    "type": "integer"
+                },
+                "barTo": {
+                    "type": "integer"
+                },
+                "forMe": {
+                    "description": "ForMe is true for hints without a section and for the caller's own section.",
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "partId": {
+                    "description": "PartID is the caller's part in the archive; only set without PlayStart.",
+                    "type": "string"
+                },
+                "playStart": {
+                    "description": "PlayStart is the 1-based place of the piece in the event's playlist; set\nwhen the play mode has something to show for the caller.",
+                    "type": "integer"
+                },
+                "position": {
+                    "type": "integer"
+                },
+                "practiced": {
+                    "description": "Practiced is the caller's own, private tick.",
+                    "type": "boolean"
+                },
+                "scoreId": {
+                    "type": "string"
+                },
+                "sectionId": {
+                    "type": "string"
+                },
+                "sectionName": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.RehearsalHintOrderDto": {
+            "type": "object",
+            "required": [
+                "ids"
+            ],
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "dto.RehearsalHintPracticedDto": {
+            "type": "object",
+            "required": [
+                "practiced"
+            ],
+            "properties": {
+                "practiced": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "dto.RehearsalHintUpsertDto": {
+            "type": "object",
+            "properties": {
+                "barFrom": {
+                    "type": "integer"
+                },
+                "barTo": {
+                    "type": "integer"
+                },
+                "scoreId": {
+                    "type": "string"
+                },
+                "sectionId": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.SectionAttendanceDto": {
             "type": "object",
             "properties": {
@@ -6872,6 +8370,231 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.SheetAnnotationPageDto"
                     }
+                }
+            }
+        },
+        "dto.SubstituteAnswerDto": {
+            "type": "object",
+            "required": [
+                "status"
+            ],
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "YES",
+                        "NO"
+                    ]
+                }
+            }
+        },
+        "dto.SubstituteLinkDto": {
+            "type": "object",
+            "required": [
+                "requestId",
+                "token",
+                "url"
+            ],
+            "properties": {
+                "requestId": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SubstituteMailDto": {
+            "type": "object",
+            "required": [
+                "token"
+            ],
+            "properties": {
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SubstitutePartDto": {
+            "type": "object",
+            "required": [
+                "id",
+                "name",
+                "scoreTitle"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "scoreTitle": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SubstitutePublicDto": {
+            "type": "object",
+            "required": [
+                "canAnswer",
+                "cancelled",
+                "clubName",
+                "instrument",
+                "partCount",
+                "parts",
+                "startDate",
+                "status",
+                "summary"
+            ],
+            "properties": {
+                "canAnswer": {
+                    "type": "boolean"
+                },
+                "cancelled": {
+                    "type": "boolean"
+                },
+                "clubName": {
+                    "type": "string"
+                },
+                "comment": {
+                    "type": "string"
+                },
+                "endDate": {
+                    "type": "string"
+                },
+                "instrument": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "partCount": {
+                    "description": "PartCount is known before accepting, the parts themselves only afterwards.",
+                    "type": "integer"
+                },
+                "parts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SubstitutePartDto"
+                    }
+                },
+                "startDate": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "OPEN",
+                        "YES",
+                        "NO"
+                    ]
+                },
+                "summary": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SubstituteRequestDto": {
+            "type": "object",
+            "required": [
+                "createdAt",
+                "id",
+                "instrument",
+                "name",
+                "parts",
+                "status"
+            ],
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "instrument": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "parts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SubstitutePartDto"
+                    }
+                },
+                "respondedAt": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "OPEN",
+                        "YES",
+                        "NO",
+                        "REVOKED"
+                    ]
+                }
+            }
+        },
+        "dto.SubstituteRequestPostDto": {
+            "type": "object",
+            "required": [
+                "instrument",
+                "name"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "instrument": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "partIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "dto.TempoDto": {
+            "type": "object",
+            "required": [
+                "beatsPerBar",
+                "bpm"
+            ],
+            "properties": {
+                "beatsPerBar": {
+                    "type": "integer"
+                },
+                "bpm": {
+                    "type": "integer"
                 }
             }
         },

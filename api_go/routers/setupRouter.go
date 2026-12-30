@@ -165,13 +165,17 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	var inventoryService = service.NewInventoryService(queries, aiService)
 	var clubSectionService = service.NewClubSectionService(queries, clubMemberService)
 	var clubPollService = service.NewClubPollService(queries, clubMemberService)
+	var clubEquipmentService = service.NewClubEquipmentService(queries, clubMemberService)
 	var clubEventProgramService = service.NewClubEventProgramService(queries, clubMemberService)
+	var rehearsalPrepService = service.NewRehearsalPrepService(queries, clubMemberService)
 	var clubScoreService = service.NewClubScoreService(queries, clubMemberService)
 	var annotationService = service.NewAnnotationService(queries)
+	var noteTempoService = service.NewNoteTempoService(queries)
 	var reminderService = service.NewReminderService(queries, clubMemberService, &mailService, notificationHub, config.App.URL, logger)
 	// Automatic reminders for open event responses (clubs opt in; off by default).
 	reminderService.StartJob(15 * time.Minute)
 	var clubStatsService = service.NewClubStatsService(queries, clubMemberService)
+	var clubSubstituteService = service.NewClubSubstituteService(queries, clubMemberService, &mailService, config.App.URL)
 
 	noteService.FolderService = &folderService
 
@@ -206,11 +210,15 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		SetLocal[service.InventoryService](c, constants.InventoryService, inventoryService)
 		SetLocal[service.ClubSectionService](c, constants.ClubSectionService, clubSectionService)
 		SetLocal[service.ClubPollService](c, constants.ClubPollService, clubPollService)
+		SetLocal[service.ClubEquipmentService](c, constants.ClubEquipmentService, clubEquipmentService)
 		SetLocal[service.ClubEventProgramService](c, constants.ClubEventProgramService, clubEventProgramService)
+		SetLocal[service.RehearsalPrepService](c, constants.RehearsalPrepService, rehearsalPrepService)
 		SetLocal[service.ClubScoreService](c, constants.ClubScoreService, clubScoreService)
 		SetLocal[service.AnnotationService](c, constants.AnnotationService, annotationService)
+		SetLocal[service.NoteTempoService](c, constants.NoteTempoService, noteTempoService)
 		SetLocal[service.ReminderService](c, constants.ReminderService, reminderService)
 		SetLocal[service.ClubStatsService](c, constants.ClubStatsService, clubStatsService)
+		SetLocal[service.ClubSubstituteService](c, constants.ClubSubstituteService, clubSubstituteService)
 		SetLocal[string](c, constants.AppBaseURL, config.App.URL)
 
 		return c.Next()
@@ -231,6 +239,12 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	app.Get("/public/users/:userId/:image.png", controllers.GetUserImage)
 	app.Get("/api/public/invitations/:token", controllers.GetPublicClubInvitation)
 	app.Post("/api/public/invitations/:token/complete", controllers.CompletePublicClubInvitation)
+	// The link token is the only credential of these routes.
+	app.Use("/api/public/substitutes", controllers.SubstitutePrivacyHeaders)
+	app.Get("/api/public/substitutes/:token", controllers.GetPublicSubstituteRequest)
+	app.Put("/api/public/substitutes/:token/response", controllers.AnswerPublicSubstituteRequest)
+	app.Get("/api/public/substitutes/:token/parts/:partId/pdf", controllers.GetPublicSubstitutePartPDF)
+	app.Use("/ui/substitute", controllers.SubstitutePrivacyHeaders)
 
 	// Serve the React ui
 	uiFS, _ := fs.Sub(ui.Web, "dist")
@@ -299,6 +313,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Get("/:clubId/sections", controllers.GetClubSections)
 		r.Post("/:clubId/sections", controllers.PostClubSection)
 		r.Put("/:clubId/sections/:sectionId", controllers.PutClubSection)
+		r.Put("/:clubId/sections/:sectionId/min-lineup", controllers.PutClubSectionMinLineup)
 		r.Delete("/:clubId/sections/:sectionId", controllers.DeleteClubSection)
 		// "/members/me" must be registered before "/members/:memberUserId"
 		r.Delete("/:clubId/members/me", controllers.LeaveClub)
@@ -333,9 +348,24 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Put("/:clubId/events/:eventId/response", controllers.RespondToClubEvent)
 		r.Get("/:clubId/events/:eventId/attendance", controllers.GetClubEventAttendance)
 		r.Get("/:clubId/events/:eventId/availability", controllers.GetClubEventAvailability)
+		r.Get("/:clubId/lineup", controllers.ListClubLineup)
+		r.Get("/:clubId/events/:eventId/lineup", controllers.GetClubEventLineup)
 		r.Get("/:clubId/events/:eventId/program", controllers.GetClubEventProgram)
 		r.Put("/:clubId/events/:eventId/program", controllers.ReplaceClubEventProgram)
 		r.Get("/:clubId/events/:eventId/program/playlist", controllers.GetClubEventPlaylist)
+		r.Get("/:clubId/events/:eventId/rehearsal-hints", controllers.ListRehearsalHints)
+		r.Post("/:clubId/events/:eventId/rehearsal-hints", controllers.CreateRehearsalHint)
+		// "/order" must be registered before the "/:hintId" param route
+		r.Put("/:clubId/events/:eventId/rehearsal-hints/order", controllers.ReorderRehearsalHints)
+		r.Put("/:clubId/events/:eventId/rehearsal-hints/:hintId", controllers.UpdateRehearsalHint)
+		r.Delete("/:clubId/events/:eventId/rehearsal-hints/:hintId", controllers.DeleteRehearsalHint)
+		r.Put("/:clubId/events/:eventId/rehearsal-hints/:hintId/practiced", controllers.SetRehearsalHintPracticed)
+		r.Get("/:clubId/events/:eventId/substitutes", controllers.ListSubstituteRequests)
+		r.Post("/:clubId/events/:eventId/substitutes", controllers.CreateSubstituteRequest)
+		r.Post("/:clubId/events/:eventId/substitutes/:requestId/link", controllers.RenewSubstituteLink)
+		r.Post("/:clubId/events/:eventId/substitutes/:requestId/mail", controllers.MailSubstituteLink)
+		r.Post("/:clubId/events/:eventId/substitutes/:requestId/revoke", controllers.RevokeSubstituteRequest)
+		r.Delete("/:clubId/events/:eventId/substitutes/:requestId", controllers.DeleteSubstituteRequest)
 		r.Get("/:clubId/events/:eventId/program/gema", controllers.GetClubEventGemaWorkList)
 		r.Get("/:clubId/reminder-settings", controllers.GetClubReminderSettings)
 		r.Put("/:clubId/reminder-settings", controllers.UpdateClubReminderSettings)
@@ -360,6 +390,13 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Post("/:clubId/polls/:pollId/vote", controllers.VoteClubPoll)
 		r.Post("/:clubId/polls/:pollId/close", controllers.CloseClubPoll)
 		r.Delete("/:clubId/polls/:pollId", controllers.DeleteClubPoll)
+		r.Get("/:clubId/equipment", controllers.ListClubEquipment)
+		r.Post("/:clubId/equipment", controllers.CreateClubEquipment)
+		r.Get("/:clubId/equipment/mine", controllers.ListMyClubEquipment)
+		r.Put("/:clubId/equipment/:equipmentId", controllers.UpdateClubEquipment)
+		r.Get("/:clubId/equipment/:equipmentId/loans", controllers.ListClubEquipmentLoans)
+		r.Post("/:clubId/equipment/:equipmentId/loans", controllers.LendClubEquipment)
+		r.Post("/:clubId/equipment/:equipmentId/loans/:loanId/return", controllers.ReturnClubEquipment)
 		r.Get("/:clubId/stats/attendance", controllers.GetClubAttendanceStats)
 	})
 
@@ -388,6 +425,10 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	profile.Route("v1/annotations", func(r fiber.Router) {
 		r.Get("/", controllers.GetSheetAnnotations)
 		r.Put("/page", controllers.PutSheetAnnotationPage)
+	})
+	profile.Route("v1/note-tempo", func(r fiber.Router) {
+		r.Get("/", controllers.GetNoteTempo)
+		r.Put("/", controllers.PutNoteTempo)
 	})
 	profile.Route("v1/inventory", func(r fiber.Router) {
 		r.Post("/identify", controllers.PostInventoryIdentify)
