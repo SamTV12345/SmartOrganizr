@@ -33,6 +33,7 @@ import { http as axios } from "@/src/api/client"
 import { apiURL } from "@/src/Keycloak"
 import { useQuery } from "@tanstack/react-query"
 import { useDateFormat } from "@/src/hooks/useDateFormat"
+import { ClubSubstitutesPanel } from "@/src/components/club/ClubSubstitutesPanel"
 
 type Props = {
   clubId: string
@@ -488,6 +489,7 @@ export const ClubEventsManager = ({
               <ExpectedBadge clubId={clubId} eventId={event.id} />
             </p>
             <AttendanceToggle clubId={clubId} eventId={event.id} />
+            {canManage && <ClubSubstitutesPanel clubId={clubId} event={event} />}
             {canManage && !showPast && !event.cancelled && event.undecidedCount > 0 && (
               <RemindButton clubId={clubId} eventId={event.id} />
             )}

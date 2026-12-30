@@ -172,6 +172,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	// Automatic reminders for open event responses (clubs opt in; off by default).
 	reminderService.StartJob(15 * time.Minute)
 	var clubStatsService = service.NewClubStatsService(queries, clubMemberService)
+	var clubSubstituteService = service.NewClubSubstituteService(queries, clubMemberService, &mailService, config.App.URL)
 
 	noteService.FolderService = &folderService
 
@@ -211,6 +212,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		SetLocal[service.AnnotationService](c, constants.AnnotationService, annotationService)
 		SetLocal[service.ReminderService](c, constants.ReminderService, reminderService)
 		SetLocal[service.ClubStatsService](c, constants.ClubStatsService, clubStatsService)
+		SetLocal[service.ClubSubstituteService](c, constants.ClubSubstituteService, clubSubstituteService)
 		SetLocal[string](c, constants.AppBaseURL, config.App.URL)
 
 		return c.Next()
@@ -231,6 +233,12 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	app.Get("/public/users/:userId/:image.png", controllers.GetUserImage)
 	app.Get("/api/public/invitations/:token", controllers.GetPublicClubInvitation)
 	app.Post("/api/public/invitations/:token/complete", controllers.CompletePublicClubInvitation)
+	// The link token is the only credential of these routes.
+	app.Use("/api/public/substitutes", controllers.SubstitutePrivacyHeaders)
+	app.Get("/api/public/substitutes/:token", controllers.GetPublicSubstituteRequest)
+	app.Put("/api/public/substitutes/:token/response", controllers.AnswerPublicSubstituteRequest)
+	app.Get("/api/public/substitutes/:token/parts/:partId/pdf", controllers.GetPublicSubstitutePartPDF)
+	app.Use("/ui/substitute", controllers.SubstitutePrivacyHeaders)
 
 	// Serve the React ui
 	uiFS, _ := fs.Sub(ui.Web, "dist")
@@ -336,6 +344,12 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Get("/:clubId/events/:eventId/program", controllers.GetClubEventProgram)
 		r.Put("/:clubId/events/:eventId/program", controllers.ReplaceClubEventProgram)
 		r.Get("/:clubId/events/:eventId/program/playlist", controllers.GetClubEventPlaylist)
+		r.Get("/:clubId/events/:eventId/substitutes", controllers.ListSubstituteRequests)
+		r.Post("/:clubId/events/:eventId/substitutes", controllers.CreateSubstituteRequest)
+		r.Post("/:clubId/events/:eventId/substitutes/:requestId/link", controllers.RenewSubstituteLink)
+		r.Post("/:clubId/events/:eventId/substitutes/:requestId/mail", controllers.MailSubstituteLink)
+		r.Post("/:clubId/events/:eventId/substitutes/:requestId/revoke", controllers.RevokeSubstituteRequest)
+		r.Delete("/:clubId/events/:eventId/substitutes/:requestId", controllers.DeleteSubstituteRequest)
 		r.Get("/:clubId/reminder-settings", controllers.GetClubReminderSettings)
 		r.Put("/:clubId/reminder-settings", controllers.UpdateClubReminderSettings)
 		r.Post("/:clubId/events/:eventId/remind", controllers.RemindOpenResponses)

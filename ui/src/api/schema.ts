@@ -171,6 +171,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/substitutes/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a substitute request by its link token */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Link token */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.SubstitutePublicDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/substitutes/{token}/parts/{partId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a released part after accepting the request */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Link token */
+                    token: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/substitutes/{token}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Accept or decline a substitute request (until the event starts) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Link token */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            /** @description Answer */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.SubstituteAnswerDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.SubstitutePublicDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/users/{userId}/{image}.png": {
         parameters: {
             query?: never;
@@ -1467,6 +1589,248 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/substitutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the substitute requests of an event (managers only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.SubstituteRequestDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask an external musician for an event; returns the link once and sends no mail */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.SubstituteRequestPostDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.SubstituteLinkDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a request with all personal data */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Request ID */
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new link for a request; the old one stops working */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Request ID */
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.SubstituteLinkDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mail the current link to the address stored in the request */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Request ID */
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Current token */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.SubstituteMailDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a request; its link stops working */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Request ID */
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5930,6 +6294,61 @@ export interface components {
         "dto.SheetAnnotationsDto": {
             key: string;
             pages: components["schemas"]["dto.SheetAnnotationPageDto"][];
+        };
+        "dto.SubstituteAnswerDto": {
+            comment?: string;
+            /** @enum {string} */
+            status: "YES" | "NO";
+        };
+        "dto.SubstituteLinkDto": {
+            requestId: string;
+            token: string;
+            url: string;
+        };
+        "dto.SubstituteMailDto": {
+            token: string;
+        };
+        "dto.SubstitutePartDto": {
+            id: string;
+            name: string;
+            scoreTitle: string;
+        };
+        "dto.SubstitutePublicDto": {
+            canAnswer: boolean;
+            cancelled: boolean;
+            clubName: string;
+            comment?: string;
+            endDate?: string;
+            instrument: string;
+            location?: string;
+            message?: string;
+            /** @description PartCount is known before accepting, the parts themselves only afterwards. */
+            partCount: number;
+            parts: components["schemas"]["dto.SubstitutePartDto"][];
+            startDate: string;
+            /** @enum {string} */
+            status: "OPEN" | "YES" | "NO";
+            summary: string;
+        };
+        "dto.SubstituteRequestDto": {
+            comment?: string;
+            createdAt: string;
+            email?: string;
+            id: string;
+            instrument: string;
+            message?: string;
+            name: string;
+            parts: components["schemas"]["dto.SubstitutePartDto"][];
+            respondedAt?: string;
+            /** @enum {string} */
+            status: "OPEN" | "YES" | "NO" | "REVOKED";
+        };
+        "dto.SubstituteRequestPostDto": {
+            email?: string;
+            instrument: string;
+            message?: string;
+            name: string;
+            partIds?: string[];
         };
         "dto.UnreadByClubDto": {
             clubId?: string;

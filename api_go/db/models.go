@@ -325,6 +325,25 @@ type ClubSection struct {
 	Name   string
 }
 
+type ClubSubstitutePart struct {
+	RequestID string
+	PartID    string
+}
+
+type ClubSubstituteRequest struct {
+	ID          string
+	EventID     string
+	Name        string
+	Instrument  string
+	Email       sql.NullString
+	Message     sql.NullString
+	TokenHash   string
+	Status      string
+	Comment     sql.NullString
+	RespondedAt sql.NullTime
+	CreatedAt   time.Time
+}
+
 type Concert struct {
 	ID          string
 	DueDate     sql.NullTime
