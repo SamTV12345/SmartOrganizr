@@ -33,6 +33,7 @@ import { http as axios } from "@/src/api/client"
 import { apiURL } from "@/src/Keycloak"
 import { useQuery } from "@tanstack/react-query"
 import { useDateFormat } from "@/src/hooks/useDateFormat"
+import { RehearsalPrepToggle } from "@/src/components/club/RehearsalPrepSection"
 import { LineupCheck } from "@/src/components/club/LineupCheck"
 
 type Props = {
@@ -503,6 +504,7 @@ export const ClubEventsManager = ({
               <LineupCheck clubId={clubId} lineup={lineupByEvent.get(event.id)!} />
             )}
             <AttendanceToggle clubId={clubId} eventId={event.id} />
+            <RehearsalPrepToggle clubId={clubId} eventId={event.id} canManage={canManage} />
             {canManage && !showPast && !event.cancelled && event.undecidedCount > 0 && (
               <RemindButton clubId={clubId} eventId={event.id} />
             )}

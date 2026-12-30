@@ -153,6 +153,17 @@ func (q *Queries) CountFindAllNotesByCreatorWithSearch(ctx context.Context, arg 
 	return count, err
 }
 
+const countNoteTemposForUser = `-- name: CountNoteTemposForUser :one
+SELECT COUNT(*) FROM note_tempo WHERE user_id = ?
+`
+
+func (q *Queries) CountNoteTemposForUser(ctx context.Context, userID string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countNoteTemposForUser, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countSearchByFolderName = `-- name: CountSearchByFolderName :one
 SELECT COUNT(*) FROM elements WHERE name LIKE CONCAT('%', ?, '%') and type = 'folder' AND user_id_fk = ?
 `
@@ -968,6 +979,38 @@ func (q *Queries) CreatePinboardPost(ctx context.Context, arg CreatePinboardPost
 	return err
 }
 
+const createRehearsalHint = `-- name: CreateRehearsalHint :exec
+INSERT INTO club_rehearsal_hint (id, event_id, score_id, title, section_fk, bar_from, bar_to, hint_text, position)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type CreateRehearsalHintParams struct {
+	ID        string
+	EventID   string
+	ScoreID   sql.NullString
+	Title     string
+	SectionFk sql.NullString
+	BarFrom   sql.NullInt32
+	BarTo     sql.NullInt32
+	HintText  string
+	Position  int32
+}
+
+func (q *Queries) CreateRehearsalHint(ctx context.Context, arg CreateRehearsalHintParams) error {
+	_, err := q.db.ExecContext(ctx, createRehearsalHint,
+		arg.ID,
+		arg.EventID,
+		arg.ScoreID,
+		arg.Title,
+		arg.SectionFk,
+		arg.BarFrom,
+		arg.BarTo,
+		arg.HintText,
+		arg.Position,
+	)
+	return err
+}
+
 const createUser = `-- name: CreateUser :execlastid
 INSERT INTO user (id, username, side_bar_collapsed, firstname, lastname ) VALUES (?, ?, ?, ?, ?)
 `
@@ -1398,6 +1441,23 @@ UPDATE user SET profile_picture = NULL WHERE id = ?
 func (q *Queries) DeleteProfilePicture(ctx context.Context, id string) error {
 	_, err := q.db.ExecContext(ctx, deleteProfilePicture, id)
 	return err
+}
+
+const deleteRehearsalHint = `-- name: DeleteRehearsalHint :execrows
+DELETE FROM club_rehearsal_hint WHERE id = ? AND event_id = ?
+`
+
+type DeleteRehearsalHintParams struct {
+	ID      string
+	EventID string
+}
+
+func (q *Queries) DeleteRehearsalHint(ctx context.Context, arg DeleteRehearsalHintParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteRehearsalHint, arg.ID, arg.EventID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const deleteSheetAnnotation = `-- name: DeleteSheetAnnotation :exec
@@ -3290,6 +3350,22 @@ func (q *Queries) FindPendingClubInvitations(ctx context.Context, arg FindPendin
 	return items, nil
 }
 
+const findRehearsalHint = `-- name: FindRehearsalHint :one
+SELECT id FROM club_rehearsal_hint WHERE id = ? AND event_id = ?
+`
+
+type FindRehearsalHintParams struct {
+	ID      string
+	EventID string
+}
+
+func (q *Queries) FindRehearsalHint(ctx context.Context, arg FindRehearsalHintParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, findRehearsalHint, arg.ID, arg.EventID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const findUserByEmail = `-- name: FindUserByEmail :one
 SELECT id, side_bar_collapsed, username, profile_picture, email, firstname, lastname, telephonenumber, birthday, country, postalcode, city, street, ical_feed_token FROM user WHERE email = ?
 `
@@ -3729,6 +3805,29 @@ func (q *Queries) GetIndexAuthorsOnPage(ctx context.Context, name sql.NullString
 		return nil, err
 	}
 	return items, nil
+}
+
+const getNoteTempo = `-- name: GetNoteTempo :one
+
+SELECT bpm, beats_per_bar FROM note_tempo WHERE user_id = ? AND pdf_key = ?
+`
+
+type GetNoteTempoParams struct {
+	UserID string
+	PdfKey string
+}
+
+type GetNoteTempoRow struct {
+	Bpm         int32
+	BeatsPerBar int32
+}
+
+// ==== metronome tempo per piece ====
+func (q *Queries) GetNoteTempo(ctx context.Context, arg GetNoteTempoParams) (GetNoteTempoRow, error) {
+	row := q.db.QueryRowContext(ctx, getNoteTempo, arg.UserID, arg.PdfKey)
+	var i GetNoteTempoRow
+	err := row.Scan(&i.Bpm, &i.BeatsPerBar)
+	return i, err
 }
 
 const getPinboardPost = `-- name: GetPinboardPost :one
@@ -5551,6 +5650,70 @@ func (q *Queries) ListRecentPinboardPostsForUser(ctx context.Context, arg ListRe
 	return items, nil
 }
 
+const listRehearsalHints = `-- name: ListRehearsalHints :many
+
+SELECT h.id, h.score_id, h.title, h.section_fk, sec.name AS section_name, h.bar_from, h.bar_to, h.hint_text, h.position,
+       (SELECT COUNT(*) FROM club_rehearsal_hint_practiced p WHERE p.hint_id = h.id AND p.user_id = ?) AS practiced
+FROM club_rehearsal_hint h
+         LEFT JOIN club_section sec ON sec.id = h.section_fk
+WHERE h.event_id = ?
+ORDER BY h.position, h.created_at, h.id
+`
+
+type ListRehearsalHintsParams struct {
+	UserID  string
+	EventID string
+}
+
+type ListRehearsalHintsRow struct {
+	ID          string
+	ScoreID     sql.NullString
+	Title       string
+	SectionFk   sql.NullString
+	SectionName sql.NullString
+	BarFrom     sql.NullInt32
+	BarTo       sql.NullInt32
+	HintText    string
+	Position    int32
+	Practiced   int64
+}
+
+// ==== rehearsal preparation (practice hints per event) ====
+// "practiced" only ever reflects the requesting user.
+func (q *Queries) ListRehearsalHints(ctx context.Context, arg ListRehearsalHintsParams) ([]ListRehearsalHintsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listRehearsalHints, arg.UserID, arg.EventID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRehearsalHintsRow
+	for rows.Next() {
+		var i ListRehearsalHintsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ScoreID,
+			&i.Title,
+			&i.SectionFk,
+			&i.SectionName,
+			&i.BarFrom,
+			&i.BarTo,
+			&i.HintText,
+			&i.Position,
+			&i.Practiced,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSheetAnnotations = `-- name: ListSheetAnnotations :many
 
 SELECT page, data, updated_at FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? ORDER BY page
@@ -5735,6 +5898,21 @@ func (q *Queries) MarkEventReminderSent(ctx context.Context, arg MarkEventRemind
 	return err
 }
 
+const markRehearsalHintPracticed = `-- name: MarkRehearsalHintPracticed :exec
+INSERT INTO club_rehearsal_hint_practiced (hint_id, user_id) VALUES (?, ?)
+ON DUPLICATE KEY UPDATE practiced_at = practiced_at
+`
+
+type MarkRehearsalHintPracticedParams struct {
+	HintID string
+	UserID string
+}
+
+func (q *Queries) MarkRehearsalHintPracticed(ctx context.Context, arg MarkRehearsalHintPracticedParams) error {
+	_, err := q.db.ExecContext(ctx, markRehearsalHintPracticed, arg.HintID, arg.UserID)
+	return err
+}
+
 const maxInventoryNoForUser = `-- name: MaxInventoryNoForUser :one
 
 SELECT COALESCE(MAX(inventory_no), 0) FROM elements WHERE user_id_fk = ?
@@ -5860,6 +6038,17 @@ SELECT CAST(COALESCE(MAX(position) + 1, 0) AS SIGNED) AS next_position FROM club
 
 func (q *Queries) NextClubScorePartPosition(ctx context.Context, scoreID string) (int64, error) {
 	row := q.db.QueryRowContext(ctx, nextClubScorePartPosition, scoreID)
+	var next_position int64
+	err := row.Scan(&next_position)
+	return next_position, err
+}
+
+const nextRehearsalHintPosition = `-- name: NextRehearsalHintPosition :one
+SELECT CAST(COALESCE(MAX(position) + 1, 0) AS SIGNED) AS next_position FROM club_rehearsal_hint WHERE event_id = ?
+`
+
+func (q *Queries) NextRehearsalHintPosition(ctx context.Context, eventID string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, nextRehearsalHintPosition, eventID)
 	var next_position int64
 	err := row.Scan(&next_position)
 	return next_position, err
@@ -6091,6 +6280,20 @@ UPDATE ai_chat_session SET updated_at = CURRENT_TIMESTAMP WHERE id = ?
 
 func (q *Queries) TouchAiChatSession(ctx context.Context, id string) error {
 	_, err := q.db.ExecContext(ctx, touchAiChatSession, id)
+	return err
+}
+
+const unmarkRehearsalHintPracticed = `-- name: UnmarkRehearsalHintPracticed :exec
+DELETE FROM club_rehearsal_hint_practiced WHERE hint_id = ? AND user_id = ?
+`
+
+type UnmarkRehearsalHintPracticedParams struct {
+	HintID string
+	UserID string
+}
+
+func (q *Queries) UnmarkRehearsalHintPracticed(ctx context.Context, arg UnmarkRehearsalHintPracticedParams) error {
+	_, err := q.db.ExecContext(ctx, unmarkRehearsalHintPracticed, arg.HintID, arg.UserID)
 	return err
 }
 
@@ -6510,6 +6713,52 @@ func (q *Queries) UpdatePinboardPost(ctx context.Context, arg UpdatePinboardPost
 	return err
 }
 
+const updateRehearsalHint = `-- name: UpdateRehearsalHint :exec
+UPDATE club_rehearsal_hint
+SET score_id = ?, title = ?, section_fk = ?, bar_from = ?, bar_to = ?, hint_text = ?
+WHERE id = ? AND event_id = ?
+`
+
+type UpdateRehearsalHintParams struct {
+	ScoreID   sql.NullString
+	Title     string
+	SectionFk sql.NullString
+	BarFrom   sql.NullInt32
+	BarTo     sql.NullInt32
+	HintText  string
+	ID        string
+	EventID   string
+}
+
+func (q *Queries) UpdateRehearsalHint(ctx context.Context, arg UpdateRehearsalHintParams) error {
+	_, err := q.db.ExecContext(ctx, updateRehearsalHint,
+		arg.ScoreID,
+		arg.Title,
+		arg.SectionFk,
+		arg.BarFrom,
+		arg.BarTo,
+		arg.HintText,
+		arg.ID,
+		arg.EventID,
+	)
+	return err
+}
+
+const updateRehearsalHintPosition = `-- name: UpdateRehearsalHintPosition :exec
+UPDATE club_rehearsal_hint SET position = ? WHERE id = ? AND event_id = ?
+`
+
+type UpdateRehearsalHintPositionParams struct {
+	Position int32
+	ID       string
+	EventID  string
+}
+
+func (q *Queries) UpdateRehearsalHintPosition(ctx context.Context, arg UpdateRehearsalHintPositionParams) error {
+	_, err := q.db.ExecContext(ctx, updateRehearsalHintPosition, arg.Position, arg.ID, arg.EventID)
+	return err
+}
+
 const updateUser = `-- name: UpdateUser :exec
 UPDATE user SET username = ?, side_bar_collapsed = ?, email = ?, firstname = ?, lastname = ?, telephoneNumber = ?  WHERE id = ?
 `
@@ -6618,6 +6867,28 @@ type UpsertClubScorePartChoiceParams struct {
 
 func (q *Queries) UpsertClubScorePartChoice(ctx context.Context, arg UpsertClubScorePartChoiceParams) error {
 	_, err := q.db.ExecContext(ctx, upsertClubScorePartChoice, arg.ScoreID, arg.UserID, arg.PartID)
+	return err
+}
+
+const upsertNoteTempo = `-- name: UpsertNoteTempo :exec
+INSERT INTO note_tempo (user_id, pdf_key, bpm, beats_per_bar) VALUES (?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE bpm = VALUES(bpm), beats_per_bar = VALUES(beats_per_bar)
+`
+
+type UpsertNoteTempoParams struct {
+	UserID      string
+	PdfKey      string
+	Bpm         int32
+	BeatsPerBar int32
+}
+
+func (q *Queries) UpsertNoteTempo(ctx context.Context, arg UpsertNoteTempoParams) error {
+	_, err := q.db.ExecContext(ctx, upsertNoteTempo,
+		arg.UserID,
+		arg.PdfKey,
+		arg.Bpm,
+		arg.BeatsPerBar,
+	)
 	return err
 }
 
