@@ -20,6 +20,52 @@
     "openResponses": "Response pending",
     "openResponsesEmpty": "Everything answered."
   },
+  "practiceTools": {
+    "title": "Metronome and tuner",
+    "close": "Close metronome and tuner",
+    "showRunning": "Metronome running – open",
+    "metronome": {
+      "title": "Metronome",
+      "tempo": "Beats per minute",
+      "slower": "Slower",
+      "faster": "Faster",
+      "beatsPerBar": "Beats per bar",
+      "fewerBeats": "Fewer beats",
+      "moreBeats": "More beats",
+      "start": "Start",
+      "stop": "Stop",
+      "tap": "Tap",
+      "mute": "Mute sound",
+      "unavailable": "Your browser cannot play sound.",
+      "notSavable": "No tempo can be saved for this piece.",
+      "savedLocally": "Tempo only saved on this device so far. It will be sent once the server can be reached.",
+      "saveFailed": "The tempo could not be saved. The metronome keeps working."
+    },
+    "tuner": {
+      "title": "Tuner",
+      "starting": "Starting microphone …",
+      "playNote": "Play a note",
+      "denied": "No access to the microphone. Allow it for this page in your browser settings.",
+      "noMicrophone": "No microphone found.",
+      "failed": "The microphone cannot be used right now.",
+      "retry": "Try again",
+      "concertPitch": "Concert pitch A4",
+      "lowerPitch": "Lower concert pitch",
+      "higherPitch": "Raise concert pitch",
+      "transposition": "Written for",
+      "transpositions": {
+        "concert": "concert",
+        "bb": "B♭",
+        "eb": "E♭",
+        "f": "F"
+      },
+      "cents": "{{value}} cents",
+      "inTune": "in tune",
+      "flat": "flat",
+      "sharp": "sharp",
+      "privacy": "The sound stays in your browser and is not sent."
+    }
+  },
   "files": {
     "title": "Storage for documents and files.",
     "upload": "Upload file",
@@ -96,6 +142,39 @@
       "body": "Content"
     },
     "loadMore": "Show more"
+  },
+  "rehearsalPrep": {
+    "title": "Rehearsal preparation",
+    "mine": "For me",
+    "all": "All sections",
+    "empty": "No practice hints yet.",
+    "emptyMine": "No hints for you.",
+    "practiced": "{{title}}: practiced",
+    "private": "Only you can see your ticks.",
+    "bars": "Bar {{bars}}",
+    "open": "Open sheet music",
+    "openFailed": "Could not load the sheet music.",
+    "add": "Add hint",
+    "edit": "Edit hint",
+    "delete": "Delete hint",
+    "deleteConfirm": "Really delete this hint?",
+    "up": "Move up",
+    "down": "Move down",
+    "piece": "Piece",
+    "freeTitle": "Custom title",
+    "program": "Program",
+    "archive": "Sheet music archive",
+    "titlePlaceholder": "Enter a title",
+    "section": "Section",
+    "everyone": "Everyone",
+    "barFrom": "Bar from",
+    "barTo": "Bar to",
+    "barsInvalid": "Check the bars: \"from\" must be set and not be greater than \"to\".",
+    "text": "Hint",
+    "textPlaceholder": "e.g. practice the transition slowly",
+    "save": "Save",
+    "loadFailed": "Could not load the hints.",
+    "saveFailed": "Saving failed."
   },
   "absence": {
     "create": "Report absence",
@@ -823,6 +902,42 @@
     "failed": "Reminding failed",
     "toast": "Please still answer: {{summary}}",
     "answer": "Answer now"
+  },
+  "lineup": {
+    "missing": "{{section}} missing",
+    "unsure": "{{section}} unsure",
+    "ok": "Lineup complete",
+    "details": "Show lineup",
+    "hide": "Hide lineup",
+    "status": {
+      "OK": "ok",
+      "UNSURE": "unsure",
+      "MISSING": "missing"
+    },
+    "answer": {
+      "YES": "Confirmed",
+      "MAYBE": "Maybe",
+      "OPEN": "Open",
+      "NO": "Declined",
+      "ABSENT": "Absent"
+    },
+    "count": {
+      "yes": "{{count}} confirmed",
+      "maybe": "{{count}} maybe",
+      "open": "{{count}} open",
+      "no": "{{count}} declined/absent"
+    },
+    "min": "min. {{count}}",
+    "noMin": "no minimum",
+    "unassigned_one": "{{count}} member has no section and is not counted.",
+    "unassigned_other": "{{count}} members have no section and are not counted.",
+    "namesHidden": "Your club settings hide some of the responses with names from you.",
+    "loadFailed": "Could not load the lineup.",
+    "minLabel": "Minimum lineup",
+    "minFor": "Minimum lineup {{section}}",
+    "minHint": "Minimum lineup: how many confirmations the section needs per event. Empty = no check.",
+    "minInvalid": "Enter 1 to 999 or leave it empty.",
+    "saveFailed": "Could not save the minimum lineup."
   },
   "help": {
     "title": "Help",

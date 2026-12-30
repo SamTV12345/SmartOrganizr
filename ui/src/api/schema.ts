@@ -1310,6 +1310,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/events/{eventId}/lineup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lineup check of one event including names (managers only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.EventLineupDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/events/{eventId}/program": {
         parameters: {
             query?: never;
@@ -1415,6 +1456,232 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the practice hints of a club event for the caller */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.RehearsalHintDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a practice hint (manager only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.RehearsalHintUpsertDto"];
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.RehearsalHintDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder the practice hints (manager only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Payload */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.RehearsalHintOrderDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.RehearsalHintDto"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit a practice hint (manager only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Hint ID */
+                    hintId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.RehearsalHintUpsertDto"];
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.RehearsalHintDto"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Delete a practice hint (manager only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Hint ID */
+                    hintId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}/practiced": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear the caller's own private "practiced" tick */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                    /** @description Hint ID */
+                    hintId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Payload */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.RehearsalHintPracticedDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -2035,6 +2302,45 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/lineup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lineup check per section for all upcoming events, without names (managers only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.EventLineupDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3537,6 +3843,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/sections/{sectionId}/min-lineup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the minimum lineup of a section, null = no check (managers only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Section ID */
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Minimum lineup */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ClubSectionMinLineupDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/stats/attendance": {
         parameters: {
             query?: never;
@@ -4942,6 +5292,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/note-tempo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the caller's metronome tempo for a PDF (tempo is missing when none is saved) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description PDF key: note id or part:<club>:<score>:<part> */
+                    key: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.NoteTempoDto"];
+                    };
+                };
+            };
+        };
+        /** Save the caller's metronome tempo for a PDF */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Tempo */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.NoteTempoPutDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/notifications/stream": {
         parameters: {
             query?: never;
@@ -6061,7 +6473,13 @@ export interface components {
         "dto.ClubSectionDto": {
             id?: string;
             memberCount?: number;
+            /** @description MinLineup is absent when the section is not checked. */
+            minLineup?: number;
             name?: string;
+        };
+        "dto.ClubSectionMinLineupDto": {
+            /** @description MinLineup nil turns the check off for the section. */
+            minLineup?: number;
         };
         "dto.ClubSectionUpsertDto": {
             name: string;
@@ -6119,6 +6537,17 @@ export interface components {
             status?: string;
             userId?: string;
         };
+        "dto.EventLineupDto": {
+            eventId: string;
+            /** @description NamesHidden is true when the feedback visibility hides at least one member. */
+            namesHidden?: boolean;
+            sections: components["schemas"]["dto.LineupSectionDto"][];
+            /**
+             * @description UnassignedCount is the number of members without a section; they are not
+             *     part of any check. Always 0 for section events.
+             */
+            unassignedCount: number;
+        };
         "dto.Folder": {
             creationDate: string;
             creator: components["schemas"]["dto.User"];
@@ -6172,6 +6601,29 @@ export interface components {
             realm: string;
             url: string;
         };
+        "dto.LineupMemberDto": {
+            /** @enum {string} */
+            answer: "YES" | "MAYBE" | "OPEN" | "NO" | "ABSENT";
+            displayName: string;
+            userId: string;
+        };
+        "dto.LineupSectionDto": {
+            maybeCount: number;
+            /**
+             * @description Members is only filled for a single event, limited to the rows the
+             *     club's feedback visibility lets the caller see.
+             */
+            members?: components["schemas"]["dto.LineupMemberDto"][];
+            minLineup?: number;
+            /** @description NoCount covers declined members and those with an absence. */
+            noCount: number;
+            openCount: number;
+            sectionId: string;
+            sectionName: string;
+            /** @enum {string} */
+            status?: "OK" | "UNSURE" | "MISSING";
+            yesCount: number;
+        };
         "dto.MappeTagResponse": {
             tagId?: string;
             url?: string;
@@ -6224,6 +6676,15 @@ export interface components {
             parentId: string;
             pdfContent?: string;
         };
+        "dto.NoteTempoDto": {
+            key: string;
+            tempo?: components["schemas"]["dto.TempoDto"];
+        };
+        "dto.NoteTempoPutDto": {
+            beatsPerBar: number;
+            bpm: number;
+            key: string;
+        };
         "dto.OfflineDataResponse": {
             authors?: components["schemas"]["dto.Author"][];
             folders?: components["schemas"]["dto.Folder"][];
@@ -6268,6 +6729,42 @@ export interface components {
         "dto.PinboardPostUpsertDto": {
             body?: string;
             pinned?: boolean;
+            title?: string;
+        };
+        "dto.RehearsalHintDto": {
+            barFrom?: number;
+            barTo?: number;
+            /** @description ForMe is true for hints without a section and for the caller's own section. */
+            forMe: boolean;
+            id: string;
+            /** @description PartID is the caller's part in the archive; only set without PlayStart. */
+            partId?: string;
+            /**
+             * @description PlayStart is the 1-based place of the piece in the event's playlist; set
+             *     when the play mode has something to show for the caller.
+             */
+            playStart?: number;
+            position: number;
+            /** @description Practiced is the caller's own, private tick. */
+            practiced: boolean;
+            scoreId?: string;
+            sectionId?: string;
+            sectionName?: string;
+            text: string;
+            title: string;
+        };
+        "dto.RehearsalHintOrderDto": {
+            ids: string[];
+        };
+        "dto.RehearsalHintPracticedDto": {
+            practiced: boolean;
+        };
+        "dto.RehearsalHintUpsertDto": {
+            barFrom?: number;
+            barTo?: number;
+            scoreId?: string;
+            sectionId?: string;
+            text?: string;
             title?: string;
         };
         "dto.SectionAttendanceDto": {
@@ -6349,6 +6846,10 @@ export interface components {
             message?: string;
             name: string;
             partIds?: string[];
+        };
+        "dto.TempoDto": {
+            beatsPerBar: number;
+            bpm: number;
         };
         "dto.UnreadByClubDto": {
             clubId?: string;
@@ -6528,6 +7029,12 @@ export interface components {
         "dto.ClubEventUpsertDto": {
             content: {
                 "application/json": components["schemas"]["dto.ClubEventUpsertDto"];
+            };
+        };
+        /** @description Payload */
+        "dto.RehearsalHintUpsertDto": {
+            content: {
+                "application/json": components["schemas"]["dto.RehearsalHintUpsertDto"];
             };
         };
         /** @description Post payload */

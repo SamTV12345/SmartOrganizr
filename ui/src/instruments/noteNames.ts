@@ -1,6 +1,6 @@
 const DE = ["c", "cis/des", "d", "dis/es", "e", "f", "fis/ges", "g", "gis/as", "a", "ais/b", "h"];
 const EN = ["C", "C♯/D♭", "D", "D♯/E♭", "E", "F", "F♯/G♭", "G", "G♯/A♭", "A", "A♯/B♭", "B"];
-const SUPERSCRIPT = ["", "¹", "²", "³", "⁴"];
+const SUPERSCRIPT = ["", "¹", "²", "³", "⁴", "⁵"];
 const SUBSCRIPT = ["", "₁", "₂"];
 
 /** 60 -> "c¹" (German octave names) or "C4" (English). */
