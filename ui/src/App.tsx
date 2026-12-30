@@ -8,9 +8,10 @@ import {SideBar} from "./components/layout/SideBar";
 import {useTranslation} from "react-i18next";
 import React, {SuspenseProps} from 'react';
 import {
+    ScalesHelpViewLazyLoad,
     AuthorLazyLoad,
     ConcertViewLazyLoad,
-    FolderViewLazyLoad, HelpViewLazyLoad, ImportExportViewLazyLoad, InstrumentHelpViewLazyLoad, ScalesHelpViewLazyLoad,
+    FolderViewLazyLoad, HelpViewLazyLoad, ImportExportViewLazyLoad, InstrumentHelpViewLazyLoad,
     SearchElementViewLazyLoad
 } from "./utils/LazyLoadComponents";
 import WelcomePage from "./pages/WelcomePage";
@@ -77,11 +78,11 @@ function App() {
                   <Route path={"/noteManagement"} element={<MyManagement/>}/>
                   <Route path="/profile/edit" element={<ProfileEdit/>}/>
                   <Route path="/myDates" element={<EventView/>}/>
+                  <Route path="/help/scales" element={<Suspense><ScalesHelpViewLazyLoad/></Suspense>}/>
                   <Route path="/inventory" element={<InventoryView/>}/>
                   <Route path="/myMessages" element={<MyMessagesView/>}/>
                   <Route path="/help" element={<Suspense><HelpViewLazyLoad/></Suspense>}/>
                   <Route path="/help/instruments/:instrumentId" element={<Suspense><InstrumentHelpViewLazyLoad/></Suspense>}/>
-                  <Route path="/help/scales" element={<Suspense><ScalesHelpViewLazyLoad/></Suspense>}/>
                   <Route path="/createClub" element={<Suspense><ClubView/></Suspense>} />
                   <Route path="/clubs/:clubId" element={<Suspense><ClubDetailView/></Suspense>} />
                   <Route path={"/noteManagement/authors"} element={

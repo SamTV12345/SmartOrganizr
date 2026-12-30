@@ -1,5 +1,9 @@
 import {lazy} from "react";
 
+export const ScalesHelpViewLazyLoad = lazy(()=>import('../pages/ScalesHelpView').then(module=> {
+    return{default:module["ScalesHelpView"]}
+}))
+
 export const AuthorLazyLoad = lazy(()=>import('../pages/AuthorView').then(module=> {
     return{default:module["AuthorView"]}
 }))
@@ -30,8 +34,4 @@ export const HelpViewLazyLoad = lazy(()=>import('../pages/HelpView').then(module
 
 export const InstrumentHelpViewLazyLoad = lazy(()=>import('../pages/InstrumentHelpView').then(module=> {
     return{default:module["InstrumentHelpView"]}
-}))
-
-export const ScalesHelpViewLazyLoad = lazy(()=>import('../pages/ScalesHelpView').then(module=> {
-    return{default:module["ScalesHelpView"]}
 }))
