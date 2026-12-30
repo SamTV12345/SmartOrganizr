@@ -1278,6 +1278,28 @@ definitions:
     - numberOfPages
     - parentId
     type: object
+  dto.NoteTempoDto:
+    properties:
+      key:
+        type: string
+      tempo:
+        $ref: '#/definitions/dto.TempoDto'
+    required:
+    - key
+    type: object
+  dto.NoteTempoPutDto:
+    properties:
+      beatsPerBar:
+        type: integer
+      bpm:
+        type: integer
+      key:
+        type: string
+    required:
+    - beatsPerBar
+    - bpm
+    - key
+    type: object
   dto.OfflineDataResponse:
     properties:
       authors:
@@ -1450,6 +1472,16 @@ definitions:
     required:
     - key
     - pages
+    type: object
+  dto.TempoDto:
+    properties:
+      beatsPerBar:
+        type: integer
+      bpm:
+        type: integer
+    required:
+    - beatsPerBar
+    - bpm
     type: object
   dto.UnreadByClubDto:
     properties:
@@ -4474,6 +4506,41 @@ paths:
       summary: Authenticated accept of a club invitation
       tags:
       - invitations
+  /v1/note-tempo:
+    get:
+      parameters:
+      - description: 'PDF key: note id or part:<club>:<score>:<part>'
+        in: query
+        name: key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.NoteTempoDto'
+      summary: Get the caller's metronome tempo for a PDF (tempo is missing when none
+        is saved)
+      tags:
+      - noteTempo
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tempo
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.NoteTempoPutDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Save the caller's metronome tempo for a PDF
+      tags:
+      - noteTempo
   /v1/notifications/stream:
     get:
       produces:

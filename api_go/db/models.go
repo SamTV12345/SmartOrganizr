@@ -405,6 +405,14 @@ type NoteInConcert struct {
 	PlaceInConcert sql.NullInt32
 }
 
+type NoteTempo struct {
+	UserID      string
+	PdfKey      string
+	Bpm         int32
+	BeatsPerBar int32
+	UpdatedAt   time.Time
+}
+
 type SheetAnnotation struct {
 	UserID    string
 	PdfKey    string
