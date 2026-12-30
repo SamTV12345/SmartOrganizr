@@ -21,8 +21,7 @@ import { mergeUpcoming } from "@/src/utils/UpcomingEvents";
 
 const MAX_OPEN = 5;
 
-export const DashboardView: FC = () => {
-    const { t } = useTranslation();
+const useHomeEvents = () => {
     const user = useKeycloak();
     // Stable for the component lifetime: recomputing on each render would change the
     // query key every render and trigger an infinite refetch loop.
@@ -34,40 +33,35 @@ export const DashboardView: FC = () => {
         params: { query: { since } },
     });
     const clubEvents = (clubData as ClubEventModel[] | undefined) ?? [];
-    const events = mergeUpcoming(feedData as EventModel[] | undefined, clubEvents, Infinity);
+    return {
+        events: mergeUpcoming(feedData as EventModel[] | undefined, clubEvents, Infinity),
+        clubEvents,
+        loading: feedLoading || clubLoading,
+    };
+};
+
+export const DashboardView: FC = () => {
+    const { t } = useTranslation();
+    const { events, clubEvents, loading } = useHomeEvents();
     const next = events[0];
-    const nextClubEvent = next?.origin === "club" ? clubEvents.find((event) => event.id === next.id) : undefined;
+    const nextClubEvent = clubEvents.find((event) => next?.origin === "club" && event.id === next.id);
     const unanswered = clubEvents.filter((event) => !event.cancelled && !event.myStatus);
     // The next event is answered in the panel above the list.
     const open = unanswered.filter((event) => event.id !== nextClubEvent?.id).slice(0, MAX_OPEN);
-    const firstName = user.tokenParsed?.given_name;
 
     return (
         <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 md:px-8 md:py-9">
             <header className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold md:text-4xl">
-                        {firstName ? t("home.greeting", { name: firstName }) : t("home.greetingPlain")}
-                    </h1>
-                    {!clubLoading && (
-                        <p className="text-muted-foreground mt-1">
-                            {unanswered.length > 0 ? t("home.openAnswers", { count: unanswered.length }) : t("home.allAnswered")}
-                        </p>
-                    )}
-                </div>
+                <Greeting openAnswers={loading ? undefined : unanswered.length} />
                 <SheetSearch />
             </header>
 
-            {next ? (
-                <NextEvent next={next} clubEvent={nextClubEvent} />
-            ) : (
-                !feedLoading &&
-                !clubLoading && (
-                    <section className="bg-hero rounded-2xl p-7 text-white">
-                        <h2 className="text-2xl font-bold">{t("home.noNext")}</h2>
-                        <p className="text-hero-muted mt-1">{t("home.noNextHint")}</p>
-                    </section>
-                )
+            {next && <NextEvent next={next} clubEvent={nextClubEvent} />}
+            {!next && !loading && (
+                <section className="bg-hero rounded-2xl p-7 text-white">
+                    <h2 className="text-2xl font-bold">{t("home.noNext")}</h2>
+                    <p className="text-hero-muted mt-1">{t("home.noNextHint")}</p>
+                </section>
             )}
 
             <OfflineSetlistsCard />
@@ -84,6 +78,23 @@ export const DashboardView: FC = () => {
                 <News />
                 <InventoryAttention />
             </div>
+        </div>
+    );
+};
+
+const Greeting = ({ openAnswers }: { openAnswers?: number }) => {
+    const { t } = useTranslation();
+    const firstName = useKeycloak().tokenParsed?.given_name;
+    return (
+        <div>
+            <h1 className="text-3xl font-bold md:text-4xl">
+                {firstName ? t("home.greeting", { name: firstName }) : t("home.greetingPlain")}
+            </h1>
+            {openAnswers !== undefined && (
+                <p className="text-muted-foreground mt-1">
+                    {openAnswers > 0 ? t("home.openAnswers", { count: openAnswers }) : t("home.allAnswered")}
+                </p>
+            )}
         </div>
     );
 };

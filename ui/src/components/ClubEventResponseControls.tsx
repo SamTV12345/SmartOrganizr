@@ -41,6 +41,10 @@ export const ClubEventResponseControls = ({ event, tone = "default" }: Props) =>
     })
   }
 
+  const submitReason = () => {
+    if (event.myStatus && reason !== (event.myReason ?? "")) submit(event.myStatus)
+  }
+
   // The server rejects responses to cancelled events; don't offer the buttons.
   if (event.cancelled) {
     return <p className="text-sm text-destructive">{t("clubEvents.cancelled")}</p>
@@ -49,28 +53,18 @@ export const ClubEventResponseControls = ({ event, tone = "default" }: Props) =>
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("home.answerGroup", { event: event.summary })}>
-        {STATUSES.map(({ value, labelKey }) => {
-          const chosen = event.myStatus === value
-          // Before an answer, "yes" leads; afterwards only the given answer stands out.
-          const strong = chosen || (hero && !event.myStatus && value === "YES")
-          return (
-            <Button
-              key={value}
-              variant={strong ? "default" : "outline"}
-              size={hero ? "lg" : "default"}
-              aria-pressed={chosen}
-              disabled={mutation.isPending}
-              onClick={() => submit(value)}
-              className={cn(
-                hero && "flex-1 px-4 sm:flex-none",
-                hero && strong && "bg-white text-[#0a3445] hover:bg-white/90",
-                hero && !strong && "border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white dark:bg-transparent",
-              )}
-            >
-              {t(labelKey)}
-            </Button>
-          )
-        })}
+        {STATUSES.map(({ value, labelKey }) => (
+          <AnswerButton
+            key={value}
+            label={t(labelKey)}
+            chosen={event.myStatus === value}
+            // Before an answer, "yes" leads; afterwards only the given answer stands out.
+            leading={hero && !event.myStatus && value === "YES"}
+            hero={hero}
+            disabled={mutation.isPending}
+            onClick={() => submit(value)}
+          />
+        ))}
       </div>
       {/* A reason only matters once the answer is not a plain yes. */}
       {(event.myStatus === "NO" || event.myStatus === "MAYBE") && (
@@ -79,9 +73,7 @@ export const ClubEventResponseControls = ({ event, tone = "default" }: Props) =>
           aria-label={t("clubEvents.reasonPlaceholder")}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          onBlur={() => {
-            if (event.myStatus && reason !== (event.myReason ?? "")) submit(event.myStatus)
-          }}
+          onBlur={submitReason}
           className={cn(hero && "border-white/50 bg-white/10 text-white placeholder:text-hero-muted")}
         />
       )}
@@ -91,5 +83,34 @@ export const ClubEventResponseControls = ({ event, tone = "default" }: Props) =>
         </p>
       )}
     </div>
+  )
+}
+
+type AnswerButtonProps = {
+  label: string
+  chosen: boolean
+  leading: boolean
+  hero: boolean
+  disabled: boolean
+  onClick: () => void
+}
+
+const AnswerButton = ({ label, chosen, leading, hero, disabled, onClick }: AnswerButtonProps) => {
+  const strong = chosen || leading
+  return (
+    <Button
+      variant={strong ? "default" : "outline"}
+      size={hero ? "lg" : "default"}
+      aria-pressed={chosen}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        hero && "flex-1 px-4 sm:flex-none",
+        hero && strong && "bg-white text-[#0a3445] hover:bg-white/90",
+        hero && !strong && "border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white dark:bg-transparent",
+      )}
+    >
+      {label}
+    </Button>
   )
 }

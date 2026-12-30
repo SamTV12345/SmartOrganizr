@@ -74,17 +74,7 @@ export const ClubEventCard = ({ event, open, onToggle, showClub = false, ...deta
               {event.summary}
             </button>
           </h3>
-          <p className="text-muted-foreground text-[15px]">
-            {[
-              event.endDate ? `${date.time} – ${formatDateParts(event.endDate).time}` : date.time,
-              event.location,
-              showClub && event.clubName,
-              event.sectionName,
-              event.seriesId && (event.seriesCount ? t("clubEvents.seriesCount", { count: event.seriesCount }) : t("clubEvents.series")),
-            ]
-              .filter(Boolean)
-              .join(", ")}
-          </p>
+          <Facts event={event} showClub={showClub} />
           {event.cancelled && <p className="text-destructive font-semibold">{t("clubEvents.cancelled")}</p>}
         </div>
         <Answers event={event} />
@@ -100,6 +90,24 @@ export const ClubEventCard = ({ event, open, onToggle, showClub = false, ...deta
       )}
     </article>
   )
+}
+
+/** Time, place and what the event belongs to, in one line. */
+const Facts = ({ event, showClub }: { event: ClubEventModel; showClub: boolean }) => {
+  const { t } = useTranslation()
+  const { formatDateParts } = useDateFormat()
+  const start = formatDateParts(event.startDate).time
+  const series = event.seriesCount
+    ? t("clubEvents.seriesCount", { count: event.seriesCount })
+    : t("clubEvents.series")
+  const facts = [
+    event.endDate ? `${start} – ${formatDateParts(event.endDate).time}` : start,
+    event.location,
+    showClub && event.clubName,
+    event.sectionName,
+    event.seriesId && series,
+  ]
+  return <p className="text-muted-foreground text-[15px]">{facts.filter(Boolean).join(", ")}</p>
 }
 
 /** Bar with yes / maybe / no / open, spelled out below. */
@@ -133,6 +141,8 @@ const Column = ({ title, children }: { title: string; children: ReactNode }) => 
   </section>
 )
 
+const isUpcoming = (event: ClubEventModel, past: boolean) => !past && !event.cancelled
+
 const EventDetails = ({
   event,
   past,
@@ -146,11 +156,13 @@ const EventDetails = ({
   const { t } = useTranslation()
   const { clubId, id: eventId } = event
   const path = { params: { path: { clubId, eventId } } }
+  const upcoming = isUpcoming(event, past)
+  const canRemind = canManage && upcoming && event.undecidedCount > 0
 
   return (
     <div className="space-y-6">
       {event.description && <p className="max-w-prose whitespace-pre-wrap">{event.description}</p>}
-      {mayRespond && !event.cancelled && (
+      {mayRespond && upcoming && (
         <Column title={t("clubEvents.card.myAnswer")}>
           <ClubEventResponseControls event={event} />
         </Column>
@@ -160,9 +172,7 @@ const EventDetails = ({
           <ExpectedBadge clubId={clubId} eventId={eventId} />
           {lineup && <LineupCheck clubId={clubId} lineup={lineup} />}
           <AttendanceToggle clubId={clubId} eventId={eventId} />
-          {canManage && !past && !event.cancelled && event.undecidedCount > 0 && (
-            <RemindButton clubId={clubId} eventId={eventId} />
-          )}
+          {canRemind && <RemindButton clubId={clubId} eventId={eventId} />}
         </Column>
         <Column title={t("clubEvents.card.program")}>
           <Program clubId={clubId} eventId={eventId} />
