@@ -13,11 +13,11 @@ import type { Fingering, Instrument } from "@/src/instruments/types";
 type Table = "fingerings" | "trills";
 type Interval = 1 | 2;
 
-const HINTS = { keys: "help.fingerHint", valves: "help.valveHint", slide: "help.slideHint" } as const;
+export const HINTS = { keys: "help.fingerHint", valves: "help.valveHint", slide: "help.slideHint" } as const;
 
 type ToggleProps<T> = { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void };
 
-const Toggle = <T extends string | number>({ value, options, onChange }: ToggleProps<T>) => (
+export const Toggle = <T extends string | number>({ value, options, onChange }: ToggleProps<T>) => (
     <div className="flex gap-1" role="group">
         {options.map((option) => (
             <Button
@@ -33,7 +33,7 @@ const Toggle = <T extends string | number>({ value, options, onChange }: ToggleP
     </div>
 );
 
-const Entry = ({ title, children }: { title: string; children: ReactNode }) => (
+export const Entry = ({ title, children }: { title: string; children: ReactNode }) => (
     <li className="flex flex-col items-center gap-2 rounded-md border p-3">
         <h2 className="text-center font-medium">{title}</h2>
         {children}
@@ -116,7 +116,7 @@ export const InstrumentHelpView = () => {
     );
 };
 
-const useFingeringText = (instrument: Instrument, language: string) => {
+export const useFingeringText = (instrument: Instrument, language: string) => {
     const { t } = useTranslation();
     return (fingering: Fingering) => {
         const pressed = parseFingering(fingering);

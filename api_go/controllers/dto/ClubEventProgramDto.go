@@ -43,3 +43,26 @@ type ClubEventPlaylistPartDto struct {
 	Name       string `json:"name"       validate:"required"`
 	OwnSection bool   `json:"ownSection" validate:"required"`
 }
+
+// GemaWorkListDto is the work list of one event, for reporting the played
+// pieces to GEMA by hand. It is not an official GEMA format.
+type GemaWorkListDto struct {
+	ClubName  string        `json:"clubName"  validate:"required"`
+	EventName string        `json:"eventName" validate:"required"`
+	Date      string        `json:"date"      validate:"required"` // RFC3339
+	Location  string        `json:"location"  validate:"required"`
+	Works     []GemaWorkDto `json:"works"     validate:"required"`
+}
+
+// GemaWorkDto is one played piece. Unknown values are null and listed in
+// Missing; they are never guessed.
+type GemaWorkDto struct {
+	EntryID         string   `json:"entryId"  validate:"required"`
+	Position        int      `json:"position" validate:"required"` // 1-based
+	Title           string   `json:"title"    validate:"required"`
+	Composer        *string  `json:"composer"`
+	Arranger        *string  `json:"arranger"`
+	DurationMinutes *int     `json:"durationMinutes"`
+	Source          string   `json:"source"   validate:"required" enums:"score,note,none"`
+	Missing         []string `json:"missing"  validate:"required" enums:"composer,arranger,duration"`
+}

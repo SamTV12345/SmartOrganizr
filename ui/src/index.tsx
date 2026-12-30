@@ -17,6 +17,8 @@ import { getLastSyncedAt } from "@/src/offline/offlineDb";
 import { runSync } from "@/src/offline/syncStore";
 import { setOfflineBoot } from "@/src/offline/useOnlineStatus";
 import { notifyAppUpdate } from "@/src/offline/appUpdateStore";
+import { SubstituteView } from "@/src/pages/SubstituteView";
+import { isSubstitutePath, substituteTokenFromPath } from "@/src/utils/Substitutes";
 
 const KEYCLOAK_CONFIG_CACHE_KEY = "smartorganizr-keycloak-config";
 
@@ -24,7 +26,10 @@ export let accountURL = ''
 
 applyTheme(getInitialTheme());
 
-if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+// Outsiders open this page without an account: no login, no offline copy.
+const isSubstitutePage = isSubstitutePath(window.location.pathname);
+
+if (!isSubstitutePage && process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/ui/sw.js", { scope: "/ui/" })
       .then((registration) => {
@@ -116,8 +121,25 @@ const renderOfflineNotice = (title: string, message: string) => {
     );
 };
 
+const renderSubstitutePage = () =>
+    root.render(
+        <React.StrictMode>
+            <QueryClientProvider client={queryClient}>
+                <I18nextProvider i18n={i18n}>
+                    <SubstituteView token={substituteTokenFromPath(window.location.pathname) ?? ""} />
+                </I18nextProvider>
+            </QueryClientProvider>
+        </React.StrictMode>
+    );
+
 const bootstrapApp = async () => {
     if (keycloak !== undefined) return;
+
+    // Before anything touches Keycloak: its redirect would hand the token in the URL on.
+    if (isSubstitutePage) {
+        renderSubstitutePage();
+        return;
+    }
 
     // ponytail: e2e escape hatch. Playwright sets window.__E2E_AUTH__ (via addInitScript)
     // so tests can drive the real UI without a live Keycloak/IdP — we skip the /public
