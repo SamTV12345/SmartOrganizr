@@ -161,6 +161,8 @@ func SetupTest(t *testing.T) *fiber.App {
 			"club_poll_vote",
 			"club_poll_option",
 			"club_poll",
+			"club_equipment_loan",
+			"club_equipment",
 			"club_section",
 			"club_file",
 			"club_pinboard_post",

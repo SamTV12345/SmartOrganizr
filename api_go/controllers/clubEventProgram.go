@@ -69,3 +69,20 @@ func GetClubEventPlaylist(c fiber.Ctx) error {
 	}
 	return c.JSON(items)
 }
+
+// GetClubEventGemaWorkList godoc
+// @Summary  Get the event program as a work list for a GEMA report (manager only)
+// @Tags     club-event-program
+// @Produce  json
+// @Param    clubId   path  string  true  "Club ID"
+// @Param    eventId  path  string  true  "Event ID"
+// @Success  200      {object}  dto.GemaWorkListDto
+// @Router   /v1/clubs/{clubId}/events/{eventId}/program/gema [get]
+func GetClubEventGemaWorkList(c fiber.Ctx) error {
+	userID := GetLocal[string](c, "userId")
+	list, err := clubEventProgramService(c).GemaWorkList(c.Params("clubId"), userID, c.Params("eventId"))
+	if err != nil {
+		return mapServiceError(err)
+	}
+	return c.JSON(list)
+}

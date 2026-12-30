@@ -328,6 +328,100 @@ definitions:
     - reason_visibility
     - street
     type: object
+  dto.ClubEquipmentDto:
+    properties:
+      conditionNote:
+        type: string
+      currentLoan:
+        $ref: '#/definitions/dto.ClubEquipmentLoanDto'
+      id:
+        type: string
+      inventoryNumber:
+        type: string
+      kind:
+        enum:
+        - INSTRUMENT
+        - UNIFORM
+        - OTHER
+        type: string
+      manufacturer:
+        type: string
+      name:
+        type: string
+      nextMaintenance:
+        type: string
+      retired:
+        type: boolean
+      serialNumber:
+        type: string
+      size:
+        type: string
+    type: object
+  dto.ClubEquipmentLendDto:
+    properties:
+      borrowerName:
+        type: string
+      dueOn:
+        type: string
+      lentOn:
+        type: string
+      note:
+        type: string
+      userId:
+        type: string
+    required:
+    - lentOn
+    type: object
+  dto.ClubEquipmentLoanDto:
+    properties:
+      borrowerName:
+        type: string
+      dueOn:
+        type: string
+      id:
+        type: string
+      lentOn:
+        type: string
+      note:
+        type: string
+      returnedOn:
+        type: string
+    type: object
+  dto.ClubEquipmentReturnDto:
+    properties:
+      returnedOn:
+        type: string
+    required:
+    - returnedOn
+    type: object
+  dto.ClubEquipmentUpsertDto:
+    properties:
+      conditionNote:
+        type: string
+      inventoryNumber:
+        type: string
+      kind:
+        enum:
+        - INSTRUMENT
+        - UNIFORM
+        - OTHER
+        type: string
+      manufacturer:
+        type: string
+      name:
+        type: string
+      nextMaintenance:
+        type: string
+      retired:
+        type: boolean
+      serialNumber:
+        type: string
+      size:
+        type: string
+    required:
+    - kind
+    - name
+    type: object
   dto.ClubEventDto:
     properties:
       cancelled:
@@ -907,8 +1001,17 @@ definitions:
         type: string
       memberCount:
         type: integer
+      minLineup:
+        description: MinLineup is absent when the section is not checked.
+        type: integer
       name:
         type: string
+    type: object
+  dto.ClubSectionMinLineupDto:
+    properties:
+      minLineup:
+        description: MinLineup nil turns the check off for the section.
+        type: integer
     type: object
   dto.ClubSectionUpsertDto:
     properties:
@@ -1035,6 +1138,28 @@ definitions:
       userId:
         type: string
     type: object
+  dto.EventLineupDto:
+    properties:
+      eventId:
+        type: string
+      namesHidden:
+        description: NamesHidden is true when the feedback visibility hides at least
+          one member.
+        type: boolean
+      sections:
+        items:
+          $ref: '#/definitions/dto.LineupSectionDto'
+        type: array
+      unassignedCount:
+        description: |-
+          UnassignedCount is the number of members without a section; they are not
+          part of any check. Always 0 for section events.
+        type: integer
+    required:
+    - eventId
+    - sections
+    - unassignedCount
+    type: object
   dto.Folder:
     properties:
       creationDate:
@@ -1084,6 +1209,64 @@ definitions:
     required:
     - description
     - name
+    type: object
+  dto.GemaWorkDto:
+    properties:
+      arranger:
+        type: string
+      composer:
+        type: string
+      durationMinutes:
+        type: integer
+      entryId:
+        type: string
+      missing:
+        items:
+          enum:
+          - composer
+          - arranger
+          - duration
+          type: string
+        type: array
+      position:
+        description: 1-based
+        type: integer
+      source:
+        enum:
+        - score
+        - note
+        - none
+        type: string
+      title:
+        type: string
+    required:
+    - entryId
+    - missing
+    - position
+    - source
+    - title
+    type: object
+  dto.GemaWorkListDto:
+    properties:
+      clubName:
+        type: string
+      date:
+        description: RFC3339
+        type: string
+      eventName:
+        type: string
+      location:
+        type: string
+      works:
+        items:
+          $ref: '#/definitions/dto.GemaWorkDto'
+        type: array
+    required:
+    - clubName
+    - date
+    - eventName
+    - location
+    - works
     type: object
   dto.IcalSyncDto:
     properties:
@@ -1159,6 +1342,63 @@ definitions:
     - realm
     - url
     type: object
+  dto.LineupMemberDto:
+    properties:
+      answer:
+        enum:
+        - "YES"
+        - MAYBE
+        - OPEN
+        - "NO"
+        - ABSENT
+        type: string
+      displayName:
+        type: string
+      userId:
+        type: string
+    required:
+    - answer
+    - displayName
+    - userId
+    type: object
+  dto.LineupSectionDto:
+    properties:
+      maybeCount:
+        type: integer
+      members:
+        description: |-
+          Members is only filled for a single event, limited to the rows the
+          club's feedback visibility lets the caller see.
+        items:
+          $ref: '#/definitions/dto.LineupMemberDto'
+        type: array
+      minLineup:
+        type: integer
+      noCount:
+        description: NoCount covers declined members and those with an absence.
+        type: integer
+      openCount:
+        type: integer
+      sectionId:
+        type: string
+      sectionName:
+        type: string
+      status:
+        enum:
+        - OK
+        - UNSURE
+        - MISSING
+        type: string
+      yesCount:
+        type: integer
+    required:
+    - maybeCount
+    - noCount
+    - openCount
+    - sectionId
+    - sectionName
+    - yesCount
+    type: object
   dto.MappeTagResponse:
     properties:
       tagId:
@@ -1187,6 +1427,33 @@ definitions:
       sectionName:
         type: string
       userId:
+        type: string
+    type: object
+  dto.MyClubEquipmentLoanDto:
+    properties:
+      dueOn:
+        type: string
+      id:
+        type: string
+      inventoryNumber:
+        type: string
+      kind:
+        enum:
+        - INSTRUMENT
+        - UNIFORM
+        - OTHER
+        type: string
+      lentOn:
+        type: string
+      manufacturer:
+        type: string
+      name:
+        type: string
+      returnedOn:
+        type: string
+      serialNumber:
+        type: string
+      size:
         type: string
     type: object
   dto.Note:
@@ -1277,6 +1544,28 @@ definitions:
     - name
     - numberOfPages
     - parentId
+    type: object
+  dto.NoteTempoDto:
+    properties:
+      key:
+        type: string
+      tempo:
+        $ref: '#/definitions/dto.TempoDto'
+    required:
+    - key
+    type: object
+  dto.NoteTempoPutDto:
+    properties:
+      beatsPerBar:
+        type: integer
+      bpm:
+        type: integer
+      key:
+        type: string
+    required:
+    - beatsPerBar
+    - bpm
+    - key
     type: object
   dto.OfflineDataResponse:
     properties:
@@ -1392,6 +1681,81 @@ definitions:
       title:
         type: string
     type: object
+  dto.RehearsalHintDto:
+    properties:
+      barFrom:
+        type: integer
+      barTo:
+        type: integer
+      forMe:
+        description: ForMe is true for hints without a section and for the caller's
+          own section.
+        type: boolean
+      id:
+        type: string
+      partId:
+        description: PartID is the caller's part in the archive; only set without
+          PlayStart.
+        type: string
+      playStart:
+        description: |-
+          PlayStart is the 1-based place of the piece in the event's playlist; set
+          when the play mode has something to show for the caller.
+        type: integer
+      position:
+        type: integer
+      practiced:
+        description: Practiced is the caller's own, private tick.
+        type: boolean
+      scoreId:
+        type: string
+      sectionId:
+        type: string
+      sectionName:
+        type: string
+      text:
+        type: string
+      title:
+        type: string
+    required:
+    - forMe
+    - id
+    - position
+    - practiced
+    - text
+    - title
+    type: object
+  dto.RehearsalHintOrderDto:
+    properties:
+      ids:
+        items:
+          type: string
+        type: array
+    required:
+    - ids
+    type: object
+  dto.RehearsalHintPracticedDto:
+    properties:
+      practiced:
+        type: boolean
+    required:
+    - practiced
+    type: object
+  dto.RehearsalHintUpsertDto:
+    properties:
+      barFrom:
+        type: integer
+      barTo:
+        type: integer
+      scoreId:
+        type: string
+      sectionId:
+        type: string
+      text:
+        type: string
+      title:
+        type: string
+    type: object
   dto.SectionAttendanceDto:
     properties:
       attendedTotal:
@@ -1450,6 +1814,163 @@ definitions:
     required:
     - key
     - pages
+    type: object
+  dto.SubstituteAnswerDto:
+    properties:
+      comment:
+        type: string
+      status:
+        enum:
+        - "YES"
+        - "NO"
+        type: string
+    required:
+    - status
+    type: object
+  dto.SubstituteLinkDto:
+    properties:
+      requestId:
+        type: string
+      token:
+        type: string
+      url:
+        type: string
+    required:
+    - requestId
+    - token
+    - url
+    type: object
+  dto.SubstituteMailDto:
+    properties:
+      token:
+        type: string
+    required:
+    - token
+    type: object
+  dto.SubstitutePartDto:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      scoreTitle:
+        type: string
+    required:
+    - id
+    - name
+    - scoreTitle
+    type: object
+  dto.SubstitutePublicDto:
+    properties:
+      canAnswer:
+        type: boolean
+      cancelled:
+        type: boolean
+      clubName:
+        type: string
+      comment:
+        type: string
+      endDate:
+        type: string
+      instrument:
+        type: string
+      location:
+        type: string
+      message:
+        type: string
+      partCount:
+        description: PartCount is known before accepting, the parts themselves only
+          afterwards.
+        type: integer
+      parts:
+        items:
+          $ref: '#/definitions/dto.SubstitutePartDto'
+        type: array
+      startDate:
+        type: string
+      status:
+        enum:
+        - OPEN
+        - "YES"
+        - "NO"
+        type: string
+      summary:
+        type: string
+    required:
+    - canAnswer
+    - cancelled
+    - clubName
+    - instrument
+    - partCount
+    - parts
+    - startDate
+    - status
+    - summary
+    type: object
+  dto.SubstituteRequestDto:
+    properties:
+      comment:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      instrument:
+        type: string
+      message:
+        type: string
+      name:
+        type: string
+      parts:
+        items:
+          $ref: '#/definitions/dto.SubstitutePartDto'
+        type: array
+      respondedAt:
+        type: string
+      status:
+        enum:
+        - OPEN
+        - "YES"
+        - "NO"
+        - REVOKED
+        type: string
+    required:
+    - createdAt
+    - id
+    - instrument
+    - name
+    - parts
+    - status
+    type: object
+  dto.SubstituteRequestPostDto:
+    properties:
+      email:
+        type: string
+      instrument:
+        type: string
+      message:
+        type: string
+      name:
+        type: string
+      partIds:
+        items:
+          type: string
+        type: array
+    required:
+    - instrument
+    - name
+    type: object
+  dto.TempoDto:
+    properties:
+      beatsPerBar:
+        type: integer
+      bpm:
+        type: integer
+    required:
+    - beatsPerBar
+    - bpm
     type: object
   dto.UnreadByClubDto:
     properties:
@@ -1880,6 +2401,71 @@ paths:
       summary: Set password and complete a public invitation
       tags:
       - public
+  /public/substitutes/{token}:
+    get:
+      parameters:
+      - description: Link token
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SubstitutePublicDto'
+      summary: Get a substitute request by its link token
+      tags:
+      - public
+  /public/substitutes/{token}/parts/{partId}/pdf:
+    get:
+      parameters:
+      - description: Link token
+        in: path
+        name: token
+        required: true
+        type: string
+      - description: Part ID
+        in: path
+        name: partId
+        required: true
+        type: string
+      produces:
+      - application/pdf
+      responses:
+        "200":
+          description: OK
+      summary: Download a released part after accepting the request
+      tags:
+      - public
+  /public/substitutes/{token}/response:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Link token
+        in: path
+        name: token
+        required: true
+        type: string
+      - description: Answer
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SubstituteAnswerDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SubstitutePublicDto'
+      summary: Accept or decline a substitute request (until the event starts)
+      tags:
+      - public
   /public/users/{userId}/{image}.png:
     get:
       parameters:
@@ -2284,6 +2870,193 @@ paths:
       summary: List all members' absences (managers only)
       tags:
       - club-absence
+  /v1/clubs/{clubId}/equipment:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.ClubEquipmentDto'
+            type: array
+      summary: List the club's equipment with open loans (manager only)
+      tags:
+      - club-equipment
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Item
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubEquipmentUpsertDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ClubEquipmentDto'
+      summary: Add an item to the club's equipment (manager only)
+      tags:
+      - club-equipment
+  /v1/clubs/{clubId}/equipment/{equipmentId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Equipment ID
+        in: path
+        name: equipmentId
+        required: true
+        type: string
+      - description: Item
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubEquipmentUpsertDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ClubEquipmentDto'
+      summary: Update or retire an item (manager only)
+      tags:
+      - club-equipment
+  /v1/clubs/{clubId}/equipment/{equipmentId}/loans:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Equipment ID
+        in: path
+        name: equipmentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.ClubEquipmentLoanDto'
+            type: array
+      summary: List an item's loan history (manager only)
+      tags:
+      - club-equipment
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Equipment ID
+        in: path
+        name: equipmentId
+        required: true
+        type: string
+      - description: Loan
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubEquipmentLendDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ClubEquipmentDto'
+      summary: Lend an item (manager only); 409 if it is already on loan or retired
+      tags:
+      - club-equipment
+  /v1/clubs/{clubId}/equipment/{equipmentId}/loans/{loanId}/return:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Equipment ID
+        in: path
+        name: equipmentId
+        required: true
+        type: string
+      - description: Loan ID
+        in: path
+        name: loanId
+        required: true
+        type: string
+      - description: Return
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubEquipmentReturnDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ClubEquipmentDto'
+      summary: Record the return of an item (manager only)
+      tags:
+      - club-equipment
+  /v1/clubs/{clubId}/equipment/mine:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.MyClubEquipmentLoanDto'
+            type: array
+      summary: List what the caller has borrowed from the club
+      tags:
+      - club-equipment
   /v1/clubs/{clubId}/events:
     get:
       parameters:
@@ -2469,6 +3242,29 @@ paths:
       summary: Soft-cancel a native club event
       tags:
       - club-events
+  /v1/clubs/{clubId}/events/{eventId}/lineup:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.EventLineupDto'
+      summary: Lineup check of one event including names (managers only)
+      tags:
+      - club-events
   /v1/clubs/{clubId}/events/{eventId}/program:
     get:
       parameters:
@@ -2526,6 +3322,29 @@ paths:
       summary: Replace the whole ordered program of a club event
       tags:
       - club-event-program
+  /v1/clubs/{clubId}/events/{eventId}/program/gema:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.GemaWorkListDto'
+      summary: Get the event program as a work list for a GEMA report (manager only)
+      tags:
+      - club-event-program
   /v1/clubs/{clubId}/events/{eventId}/program/playlist:
     get:
       parameters:
@@ -2551,6 +3370,189 @@ paths:
       summary: Get the event program resolved to the caller's own notes (play mode)
       tags:
       - club-event-program
+  /v1/clubs/{clubId}/events/{eventId}/rehearsal-hints:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.RehearsalHintDto'
+            type: array
+      summary: List the practice hints of a club event for the caller
+      tags:
+      - rehearsal-prep
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RehearsalHintUpsertDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.RehearsalHintDto'
+            type: array
+      summary: Add a practice hint (manager only)
+      tags:
+      - rehearsal-prep
+  /v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}:
+    delete:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Hint ID
+        in: path
+        name: hintId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Delete a practice hint (manager only)
+      tags:
+      - rehearsal-prep
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Hint ID
+        in: path
+        name: hintId
+        required: true
+        type: string
+      - description: Payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RehearsalHintUpsertDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.RehearsalHintDto'
+            type: array
+      summary: Edit a practice hint (manager only)
+      tags:
+      - rehearsal-prep
+  /v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/{hintId}/practiced:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Hint ID
+        in: path
+        name: hintId
+        required: true
+        type: string
+      - description: Payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RehearsalHintPracticedDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Set or clear the caller's own private "practiced" tick
+      tags:
+      - rehearsal-prep
+  /v1/clubs/{clubId}/events/{eventId}/rehearsal-hints/order:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RehearsalHintOrderDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.RehearsalHintDto'
+            type: array
+      summary: Reorder the practice hints (manager only)
+      tags:
+      - rehearsal-prep
   /v1/clubs/{clubId}/events/{eventId}/reinstate:
     post:
       parameters:
@@ -2644,6 +3646,170 @@ paths:
       summary: Delete all occurrences of the event's series
       tags:
       - club-events
+  /v1/clubs/{clubId}/events/{eventId}/substitutes:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.SubstituteRequestDto'
+            type: array
+      summary: List the substitute requests of an event (managers only)
+      tags:
+      - club-substitutes
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SubstituteRequestPostDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SubstituteLinkDto'
+      summary: Ask an external musician for an event; returns the link once and sends
+        no mail
+      tags:
+      - club-substitutes
+  /v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}:
+    delete:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Delete a request with all personal data
+      tags:
+      - club-substitutes
+  /v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/link:
+    post:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SubstituteLinkDto'
+      summary: Create a new link for a request; the old one stops working
+      tags:
+      - club-substitutes
+  /v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/mail:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      - description: Current token
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SubstituteMailDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Mail the current link to the address stored in the request
+      tags:
+      - club-substitutes
+  /v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/revoke:
+    post:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: Request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Revoke a request; its link stops working
+      tags:
+      - club-substitutes
   /v1/clubs/{clubId}/files:
     get:
       parameters:
@@ -2761,6 +3927,27 @@ paths:
       summary: Revoke a pending club invitation
       tags:
       - clubs
+  /v1/clubs/{clubId}/lineup:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.EventLineupDto'
+            type: array
+      summary: Lineup check per section for all upcoming events, without names (managers
+        only)
+      tags:
+      - club-events
   /v1/clubs/{clubId}/me/permissions:
     get:
       parameters:
@@ -3725,6 +4912,33 @@ paths:
       summary: Rename a section (managers only)
       tags:
       - clubs
+  /v1/clubs/{clubId}/sections/{sectionId}/min-lineup:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Section ID
+        in: path
+        name: sectionId
+        required: true
+        type: string
+      - description: Minimum lineup
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubSectionMinLineupDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Set the minimum lineup of a section, null = no check (managers only)
+      tags:
+      - clubs
   /v1/clubs/{clubId}/stats/attendance:
     get:
       parameters:
@@ -4474,6 +5688,41 @@ paths:
       summary: Authenticated accept of a club invitation
       tags:
       - invitations
+  /v1/note-tempo:
+    get:
+      parameters:
+      - description: 'PDF key: note id or part:<club>:<score>:<part>'
+        in: query
+        name: key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.NoteTempoDto'
+      summary: Get the caller's metronome tempo for a PDF (tempo is missing when none
+        is saved)
+      tags:
+      - noteTempo
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tempo
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.NoteTempoPutDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Save the caller's metronome tempo for a PDF
+      tags:
+      - noteTempo
   /v1/notifications/stream:
     get:
       produces:
