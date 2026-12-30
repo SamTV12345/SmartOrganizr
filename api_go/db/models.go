@@ -316,6 +316,25 @@ type ClubPollVote struct {
 	CreatedAt time.Time
 }
 
+type ClubRehearsalHint struct {
+	ID        string
+	EventID   string
+	ScoreID   sql.NullString
+	Title     string
+	SectionFk sql.NullString
+	BarFrom   sql.NullInt32
+	BarTo     sql.NullInt32
+	HintText  string
+	Position  int32
+	CreatedAt time.Time
+}
+
+type ClubRehearsalHintPracticed struct {
+	HintID      string
+	UserID      string
+	PracticedAt time.Time
+}
+
 type ClubReminderSetting struct {
 	ClubID      string
 	HoursBefore int32
@@ -348,9 +367,29 @@ type ClubScorePartChoice struct {
 }
 
 type ClubSection struct {
-	ID     string
-	ClubID string
-	Name   string
+	ID        string
+	ClubID    string
+	Name      string
+	MinLineup sql.NullInt32
+}
+
+type ClubSubstitutePart struct {
+	RequestID string
+	PartID    string
+}
+
+type ClubSubstituteRequest struct {
+	ID          string
+	EventID     string
+	Name        string
+	Instrument  string
+	Email       sql.NullString
+	Message     sql.NullString
+	TokenHash   string
+	Status      string
+	Comment     sql.NullString
+	RespondedAt sql.NullTime
+	CreatedAt   time.Time
 }
 
 type Concert struct {
@@ -431,6 +470,14 @@ type NoteInConcert struct {
 	ConcertIDFk    string
 	NoteIDFk       string
 	PlaceInConcert sql.NullInt32
+}
+
+type NoteTempo struct {
+	UserID      string
+	PdfKey      string
+	Bpm         int32
+	BeatsPerBar int32
+	UpdatedAt   time.Time
 }
 
 type SheetAnnotation struct {

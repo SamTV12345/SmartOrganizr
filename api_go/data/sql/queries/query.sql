@@ -908,12 +908,15 @@ DELETE FROM club_section WHERE id = ? AND club_id = ?;
 SELECT * FROM club_section WHERE id = ? AND club_id = ?;
 
 -- name: ListClubSections :many
-SELECT s.id, s.name, COUNT(p.user_id) AS member_count
+SELECT s.id, s.name, s.min_lineup, COUNT(p.user_id) AS member_count
 FROM club_section s
          LEFT JOIN club_participant p ON p.section_fk = s.id
 WHERE s.club_id = ?
-GROUP BY s.id, s.name
+GROUP BY s.id, s.name, s.min_lineup
 ORDER BY s.name;
+
+-- name: UpdateClubSectionMinLineup :exec
+UPDATE club_section SET min_lineup = ? WHERE id = ? AND club_id = ?;
 
 -- name: UpdateClubMemberSection :exec
 UPDATE club_participant SET section_fk = ?, section_leader = ? WHERE club_id = ? AND user_id = ?;
@@ -946,6 +949,23 @@ ORDER BY a.start_date;
 SELECT user_id FROM club_absence
 WHERE club_id = sqlc.arg(club_id)
   AND start_date <= sqlc.arg(on_date) AND end_date >= sqlc.arg(on_date);
+
+-- ==== lineup check ====
+
+-- name: ListLineupEvents :many
+SELECT id, section_fk, start_date FROM club_events
+WHERE club_id = sqlc.arg(club_id) AND cancelled = 0 AND start_date > sqlc.arg(since)
+ORDER BY start_date;
+
+-- name: ListLineupResponses :many
+SELECT r.event_id, r.user_id, r.status
+FROM club_event_response r
+JOIN club_events e ON e.id = r.event_id
+WHERE e.club_id = sqlc.arg(club_id) AND e.cancelled = 0 AND e.start_date > sqlc.arg(since);
+
+-- name: ListLineupAbsences :many
+SELECT user_id, start_date, end_date FROM club_absence
+WHERE club_id = sqlc.arg(club_id) AND end_date >= sqlc.arg(from_day);
 
 -- ==== polls ====
 
@@ -1204,6 +1224,18 @@ DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? AND page = ?;
 -- name: CountSheetAnnotationsForUser :one
 SELECT COUNT(*) FROM sheet_annotation WHERE user_id = ?;
 
+-- ==== metronome tempo per piece ====
+
+-- name: GetNoteTempo :one
+SELECT bpm, beats_per_bar FROM note_tempo WHERE user_id = ? AND pdf_key = ?;
+
+-- name: UpsertNoteTempo :exec
+INSERT INTO note_tempo (user_id, pdf_key, bpm, beats_per_bar) VALUES (?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE bpm = VALUES(bpm), beats_per_bar = VALUES(beats_per_bar);
+
+-- name: CountNoteTemposForUser :one
+SELECT COUNT(*) FROM note_tempo WHERE user_id = ?;
+
 -- ==== reminders for open event responses ====
 
 -- name: GetClubReminderSettings :one
@@ -1254,3 +1286,109 @@ WHERE e.id = ?
 -- name: MarkEventReminderSent :exec
 INSERT INTO club_event_reminder (event_id, user_id, sent_at) VALUES (?, ?, ?)
 ON DUPLICATE KEY UPDATE sent_at = VALUES(sent_at);
+
+
+-- ==== rehearsal preparation (practice hints per event) ====
+
+-- name: ListRehearsalHints :many
+-- "practiced" only ever reflects the requesting user.
+SELECT h.id, h.score_id, h.title, h.section_fk, sec.name AS section_name, h.bar_from, h.bar_to, h.hint_text, h.position,
+       (SELECT COUNT(*) FROM club_rehearsal_hint_practiced p WHERE p.hint_id = h.id AND p.user_id = sqlc.arg(user_id)) AS practiced
+FROM club_rehearsal_hint h
+         LEFT JOIN club_section sec ON sec.id = h.section_fk
+WHERE h.event_id = sqlc.arg(event_id)
+ORDER BY h.position, h.created_at, h.id;
+
+-- name: FindRehearsalHint :one
+SELECT id FROM club_rehearsal_hint WHERE id = ? AND event_id = ?;
+
+-- name: NextRehearsalHintPosition :one
+SELECT CAST(COALESCE(MAX(position) + 1, 0) AS SIGNED) AS next_position FROM club_rehearsal_hint WHERE event_id = ?;
+
+-- name: CreateRehearsalHint :exec
+INSERT INTO club_rehearsal_hint (id, event_id, score_id, title, section_fk, bar_from, bar_to, hint_text, position)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- name: UpdateRehearsalHint :exec
+UPDATE club_rehearsal_hint
+SET score_id = ?, title = ?, section_fk = ?, bar_from = ?, bar_to = ?, hint_text = ?
+WHERE id = ? AND event_id = ?;
+
+-- name: UpdateRehearsalHintPosition :exec
+UPDATE club_rehearsal_hint SET position = ? WHERE id = ? AND event_id = ?;
+
+-- name: DeleteRehearsalHint :execrows
+DELETE FROM club_rehearsal_hint WHERE id = ? AND event_id = ?;
+
+-- name: MarkRehearsalHintPracticed :exec
+INSERT INTO club_rehearsal_hint_practiced (hint_id, user_id) VALUES (?, ?)
+ON DUPLICATE KEY UPDATE practiced_at = practiced_at;
+
+-- name: UnmarkRehearsalHintPracticed :exec
+DELETE FROM club_rehearsal_hint_practiced WHERE hint_id = ? AND user_id = ?;
+-- ==== substitute requests ====
+
+-- name: CreateSubstituteRequest :exec
+INSERT INTO club_substitute_request (id, event_id, name, instrument, email, message, token_hash)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+-- name: AddSubstitutePart :exec
+INSERT INTO club_substitute_part (request_id, part_id) VALUES (?, ?);
+
+-- name: ListSubstituteRequests :many
+SELECT id, name, instrument, email, message, status, comment, responded_at, created_at
+FROM club_substitute_request
+WHERE event_id = ?
+ORDER BY created_at, name;
+
+-- name: ListSubstitutePartsForEvent :many
+SELECT sp.request_id, p.id, p.name, s.title AS score_title
+FROM club_substitute_part sp
+         JOIN club_substitute_request r ON r.id = sp.request_id
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE r.event_id = ?
+ORDER BY s.title, p.position, p.name;
+
+-- name: ListSubstituteParts :many
+SELECT p.id, p.name, s.title AS score_title
+FROM club_substitute_part sp
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE sp.request_id = ?
+ORDER BY s.title, p.position, p.name;
+
+-- name: GetSubstituteRequest :one
+SELECT id, name, instrument, email, message, token_hash, status
+FROM club_substitute_request
+WHERE id = ? AND event_id = ?;
+
+-- name: GetSubstituteRequestByTokenHash :one
+SELECT r.id, r.instrument, r.message, r.status, r.comment,
+       e.summary, e.location, e.start_date, e.end_date, e.cancelled, c.name AS club_name
+FROM club_substitute_request r
+         JOIN club_events e ON e.id = r.event_id
+         JOIN clubs c ON c.id = e.club_id
+WHERE r.token_hash = ? AND r.status <> 'REVOKED';
+
+-- name: AnswerSubstituteRequest :exec
+-- Matches on the token again so a link revoked or replaced meanwhile cannot answer.
+UPDATE club_substitute_request
+SET status = ?, comment = ?, responded_at = ?
+WHERE token_hash = ? AND status <> 'REVOKED';
+
+-- name: ReplaceSubstituteToken :execrows
+UPDATE club_substitute_request SET token_hash = ? WHERE id = ? AND event_id = ? AND status <> 'REVOKED';
+
+-- name: RevokeSubstituteRequest :exec
+UPDATE club_substitute_request SET status = 'REVOKED' WHERE id = ? AND event_id = ?;
+
+-- name: DeleteSubstituteRequest :execrows
+DELETE FROM club_substitute_request WHERE id = ? AND event_id = ?;
+
+-- name: GetSubstitutePartContent :one
+SELECT p.name, s.title AS score_title, p.content
+FROM club_substitute_part sp
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE sp.request_id = ? AND sp.part_id = ?;

@@ -31,6 +31,13 @@ type ClubSectionDto struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	MemberCount int    `json:"memberCount"`
+	// MinLineup is absent when the section is not checked.
+	MinLineup *int `json:"minLineup,omitempty"`
+}
+
+type ClubSectionMinLineupDto struct {
+	// MinLineup nil turns the check off for the section.
+	MinLineup *int `json:"minLineup"`
 }
 
 type ClubSectionUpsertDto struct {

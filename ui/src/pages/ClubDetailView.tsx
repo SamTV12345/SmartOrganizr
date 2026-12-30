@@ -58,6 +58,7 @@ import { ClubProgramSection } from "@/src/components/club/ClubProgramSection";
 import { ClubSettingsForm } from "@/src/components/club/ClubSettingsForm";
 import { ClubDangerZone } from "@/src/components/club/ClubDangerZone";
 import { ClubReminderSettings } from "@/src/components/club/ClubReminderSettings";
+import { SectionMinLineup } from "@/src/components/club/SectionMinLineup";
 import { ClubStatsSection } from "@/src/components/club/ClubStatsSection";
 import { useDateFormat } from "@/src/hooks/useDateFormat";
 
@@ -601,13 +602,14 @@ export const ClubDetailView: FC = () => {
                                     <CardHeader>
                                         <CardTitle>{t("sections.title")}</CardTitle>
                                         <CardDescription>{t("sections.description")}</CardDescription>
+                                        {canManageMembers && <CardDescription>{t("lineup.minHint")}</CardDescription>}
                                     </CardHeader>
                                     <CardContent className="space-y-3">
                                         {sections.length === 0 && (
                                             <p className="text-muted-foreground text-sm">{t("sections.empty")}</p>
                                         )}
                                         {sections.map((section) => (
-                                            <div key={section.id} className="flex items-center justify-between gap-2 rounded-lg border p-2">
+                                            <div key={section.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
                                                 {renamingSectionId === section.id ? (
                                                     <div className="flex flex-1 gap-2">
                                                         <Input
@@ -647,12 +649,20 @@ export const ClubDetailView: FC = () => {
                                                         </Button>
                                                     </div>
                                                 ) : (
-                                                    <p className="text-sm font-medium">
+                                                    <p className="min-w-0 flex-1 text-sm font-medium">
                                                         {section.name}{" "}
                                                         <span className="text-muted-foreground text-xs">
                                                             ({t("sections.memberCount", { count: section.memberCount ?? 0 })})
                                                         </span>
                                                     </p>
+                                                )}
+                                                {canManageMembers && renamingSectionId !== section.id && (
+                                                    <SectionMinLineup
+                                                        key={section.minLineup ?? "none"}
+                                                        clubId={club.id}
+                                                        section={section}
+                                                        onSaved={refetchSections}
+                                                    />
                                                 )}
                                                 {canManageMembers && renamingSectionId !== section.id && (
                                                     <Button
