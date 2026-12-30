@@ -137,6 +137,112 @@
                 }
             }
         },
+        "/public/substitutes/{token}": {
+            "get": {
+                "tags": [
+                    "public"
+                ],
+                "summary": "Get a substitute request by its link token",
+                "parameters": [
+                    {
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.SubstitutePublicDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/public/substitutes/{token}/parts/{partId}/pdf": {
+            "get": {
+                "tags": [
+                    "public"
+                ],
+                "summary": "Download a released part after accepting the request",
+                "parameters": [
+                    {
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/public/substitutes/{token}/response": {
+            "put": {
+                "tags": [
+                    "public"
+                ],
+                "summary": "Accept or decline a substitute request (until the event starts)",
+                "parameters": [
+                    {
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/dto.SubstituteAnswerDto"
+                            }
+                        }
+                    },
+                    "description": "Answer",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.SubstitutePublicDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/public/users/{userId}/{image}.png": {
             "get": {
                 "tags": [
@@ -1725,6 +1831,284 @@
                     {
                         "description": "Event ID (any occurrence of the series)",
                         "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes": {
+            "get": {
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "List the substitute requests of an event (managers only)",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/dto.SubstituteRequestDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Ask an external musician for an event; returns the link once and sends no mail",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/dto.SubstituteRequestPostDto"
+                            }
+                        }
+                    },
+                    "description": "Request",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.SubstituteLinkDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}": {
+            "delete": {
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Delete a request with all personal data",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/link": {
+            "post": {
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Create a new link for a request; the old one stops working",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.SubstituteLinkDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/mail": {
+            "post": {
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Mail the current link to the address stored in the request",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/dto.SubstituteMailDto"
+                            }
+                        }
+                    },
+                    "description": "Current token",
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/events/{eventId}/substitutes/{requestId}/revoke": {
+            "post": {
+                "tags": [
+                    "club-substitutes"
+                ],
+                "summary": "Revoke a request; its link stops working",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Request ID",
+                        "name": "requestId",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -7930,6 +8314,216 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/dto.SheetAnnotationPageDto"
+                        }
+                    }
+                }
+            },
+            "dto.SubstituteAnswerDto": {
+                "type": "object",
+                "required": [
+                    "status"
+                ],
+                "properties": {
+                    "comment": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "YES",
+                            "NO"
+                        ]
+                    }
+                }
+            },
+            "dto.SubstituteLinkDto": {
+                "type": "object",
+                "required": [
+                    "requestId",
+                    "token",
+                    "url"
+                ],
+                "properties": {
+                    "requestId": {
+                        "type": "string"
+                    },
+                    "token": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.SubstituteMailDto": {
+                "type": "object",
+                "required": [
+                    "token"
+                ],
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.SubstitutePartDto": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "name",
+                    "scoreTitle"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "scoreTitle": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.SubstitutePublicDto": {
+                "type": "object",
+                "required": [
+                    "canAnswer",
+                    "cancelled",
+                    "clubName",
+                    "instrument",
+                    "partCount",
+                    "parts",
+                    "startDate",
+                    "status",
+                    "summary"
+                ],
+                "properties": {
+                    "canAnswer": {
+                        "type": "boolean"
+                    },
+                    "cancelled": {
+                        "type": "boolean"
+                    },
+                    "clubName": {
+                        "type": "string"
+                    },
+                    "comment": {
+                        "type": "string"
+                    },
+                    "endDate": {
+                        "type": "string"
+                    },
+                    "instrument": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "partCount": {
+                        "description": "PartCount is known before accepting, the parts themselves only afterwards.",
+                        "type": "integer"
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/dto.SubstitutePartDto"
+                        }
+                    },
+                    "startDate": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "OPEN",
+                            "YES",
+                            "NO"
+                        ]
+                    },
+                    "summary": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.SubstituteRequestDto": {
+                "type": "object",
+                "required": [
+                    "createdAt",
+                    "id",
+                    "instrument",
+                    "name",
+                    "parts",
+                    "status"
+                ],
+                "properties": {
+                    "comment": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "instrument": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/dto.SubstitutePartDto"
+                        }
+                    },
+                    "respondedAt": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "OPEN",
+                            "YES",
+                            "NO",
+                            "REVOKED"
+                        ]
+                    }
+                }
+            },
+            "dto.SubstituteRequestPostDto": {
+                "type": "object",
+                "required": [
+                    "instrument",
+                    "name"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "instrument": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "partIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
                         }
                     }
                 }

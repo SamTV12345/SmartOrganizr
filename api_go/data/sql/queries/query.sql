@@ -1262,3 +1262,69 @@ ON DUPLICATE KEY UPDATE practiced_at = practiced_at;
 
 -- name: UnmarkRehearsalHintPracticed :exec
 DELETE FROM club_rehearsal_hint_practiced WHERE hint_id = ? AND user_id = ?;
+-- ==== substitute requests ====
+
+-- name: CreateSubstituteRequest :exec
+INSERT INTO club_substitute_request (id, event_id, name, instrument, email, message, token_hash)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+-- name: AddSubstitutePart :exec
+INSERT INTO club_substitute_part (request_id, part_id) VALUES (?, ?);
+
+-- name: ListSubstituteRequests :many
+SELECT id, name, instrument, email, message, status, comment, responded_at, created_at
+FROM club_substitute_request
+WHERE event_id = ?
+ORDER BY created_at, name;
+
+-- name: ListSubstitutePartsForEvent :many
+SELECT sp.request_id, p.id, p.name, s.title AS score_title
+FROM club_substitute_part sp
+         JOIN club_substitute_request r ON r.id = sp.request_id
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE r.event_id = ?
+ORDER BY s.title, p.position, p.name;
+
+-- name: ListSubstituteParts :many
+SELECT p.id, p.name, s.title AS score_title
+FROM club_substitute_part sp
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE sp.request_id = ?
+ORDER BY s.title, p.position, p.name;
+
+-- name: GetSubstituteRequest :one
+SELECT id, name, instrument, email, message, token_hash, status
+FROM club_substitute_request
+WHERE id = ? AND event_id = ?;
+
+-- name: GetSubstituteRequestByTokenHash :one
+SELECT r.id, r.instrument, r.message, r.status, r.comment,
+       e.summary, e.location, e.start_date, e.end_date, e.cancelled, c.name AS club_name
+FROM club_substitute_request r
+         JOIN club_events e ON e.id = r.event_id
+         JOIN clubs c ON c.id = e.club_id
+WHERE r.token_hash = ? AND r.status <> 'REVOKED';
+
+-- name: AnswerSubstituteRequest :exec
+-- Matches on the token again so a link revoked or replaced meanwhile cannot answer.
+UPDATE club_substitute_request
+SET status = ?, comment = ?, responded_at = ?
+WHERE token_hash = ? AND status <> 'REVOKED';
+
+-- name: ReplaceSubstituteToken :execrows
+UPDATE club_substitute_request SET token_hash = ? WHERE id = ? AND event_id = ? AND status <> 'REVOKED';
+
+-- name: RevokeSubstituteRequest :exec
+UPDATE club_substitute_request SET status = 'REVOKED' WHERE id = ? AND event_id = ?;
+
+-- name: DeleteSubstituteRequest :execrows
+DELETE FROM club_substitute_request WHERE id = ? AND event_id = ?;
+
+-- name: GetSubstitutePartContent :one
+SELECT p.name, s.title AS score_title, p.content
+FROM club_substitute_part sp
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE sp.request_id = ? AND sp.part_id = ?;

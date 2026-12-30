@@ -12,6 +12,44 @@ import (
 	"time"
 )
 
+const addSubstitutePart = `-- name: AddSubstitutePart :exec
+INSERT INTO club_substitute_part (request_id, part_id) VALUES (?, ?)
+`
+
+type AddSubstitutePartParams struct {
+	RequestID string
+	PartID    string
+}
+
+func (q *Queries) AddSubstitutePart(ctx context.Context, arg AddSubstitutePartParams) error {
+	_, err := q.db.ExecContext(ctx, addSubstitutePart, arg.RequestID, arg.PartID)
+	return err
+}
+
+const answerSubstituteRequest = `-- name: AnswerSubstituteRequest :exec
+UPDATE club_substitute_request
+SET status = ?, comment = ?, responded_at = ?
+WHERE token_hash = ? AND status <> 'REVOKED'
+`
+
+type AnswerSubstituteRequestParams struct {
+	Status      string
+	Comment     sql.NullString
+	RespondedAt sql.NullTime
+	TokenHash   string
+}
+
+// Matches on the token again so a link revoked or replaced meanwhile cannot answer.
+func (q *Queries) AnswerSubstituteRequest(ctx context.Context, arg AnswerSubstituteRequestParams) error {
+	_, err := q.db.ExecContext(ctx, answerSubstituteRequest,
+		arg.Status,
+		arg.Comment,
+		arg.RespondedAt,
+		arg.TokenHash,
+	)
+	return err
+}
+
 const closeClubPoll = `-- name: CloseClubPoll :execrows
 UPDATE club_poll SET closed = 1 WHERE id = ? AND club_id = ?
 `
@@ -1011,6 +1049,36 @@ func (q *Queries) CreateRehearsalHint(ctx context.Context, arg CreateRehearsalHi
 	return err
 }
 
+const createSubstituteRequest = `-- name: CreateSubstituteRequest :exec
+
+INSERT INTO club_substitute_request (id, event_id, name, instrument, email, message, token_hash)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+`
+
+type CreateSubstituteRequestParams struct {
+	ID         string
+	EventID    string
+	Name       string
+	Instrument string
+	Email      sql.NullString
+	Message    sql.NullString
+	TokenHash  string
+}
+
+// ==== substitute requests ====
+func (q *Queries) CreateSubstituteRequest(ctx context.Context, arg CreateSubstituteRequestParams) error {
+	_, err := q.db.ExecContext(ctx, createSubstituteRequest,
+		arg.ID,
+		arg.EventID,
+		arg.Name,
+		arg.Instrument,
+		arg.Email,
+		arg.Message,
+		arg.TokenHash,
+	)
+	return err
+}
+
 const createUser = `-- name: CreateUser :execlastid
 INSERT INTO user (id, username, side_bar_collapsed, firstname, lastname ) VALUES (?, ?, ?, ?, ?)
 `
@@ -1473,6 +1541,23 @@ type DeleteSheetAnnotationParams struct {
 func (q *Queries) DeleteSheetAnnotation(ctx context.Context, arg DeleteSheetAnnotationParams) error {
 	_, err := q.db.ExecContext(ctx, deleteSheetAnnotation, arg.UserID, arg.PdfKey, arg.Page)
 	return err
+}
+
+const deleteSubstituteRequest = `-- name: DeleteSubstituteRequest :execrows
+DELETE FROM club_substitute_request WHERE id = ? AND event_id = ?
+`
+
+type DeleteSubstituteRequestParams struct {
+	ID      string
+	EventID string
+}
+
+func (q *Queries) DeleteSubstituteRequest(ctx context.Context, arg DeleteSubstituteRequestParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteSubstituteRequest, arg.ID, arg.EventID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const deleteUserClubPollVotes = `-- name: DeleteUserClubPollVotes :exec
@@ -3886,6 +3971,110 @@ func (q *Queries) GetPinboardPost(ctx context.Context, arg GetPinboardPostParams
 	return i, err
 }
 
+const getSubstitutePartContent = `-- name: GetSubstitutePartContent :one
+SELECT p.name, s.title AS score_title, p.content
+FROM club_substitute_part sp
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE sp.request_id = ? AND sp.part_id = ?
+`
+
+type GetSubstitutePartContentParams struct {
+	RequestID string
+	PartID    string
+}
+
+type GetSubstitutePartContentRow struct {
+	Name       string
+	ScoreTitle string
+	Content    []byte
+}
+
+func (q *Queries) GetSubstitutePartContent(ctx context.Context, arg GetSubstitutePartContentParams) (GetSubstitutePartContentRow, error) {
+	row := q.db.QueryRowContext(ctx, getSubstitutePartContent, arg.RequestID, arg.PartID)
+	var i GetSubstitutePartContentRow
+	err := row.Scan(&i.Name, &i.ScoreTitle, &i.Content)
+	return i, err
+}
+
+const getSubstituteRequest = `-- name: GetSubstituteRequest :one
+SELECT id, name, instrument, email, message, token_hash, status
+FROM club_substitute_request
+WHERE id = ? AND event_id = ?
+`
+
+type GetSubstituteRequestParams struct {
+	ID      string
+	EventID string
+}
+
+type GetSubstituteRequestRow struct {
+	ID         string
+	Name       string
+	Instrument string
+	Email      sql.NullString
+	Message    sql.NullString
+	TokenHash  string
+	Status     string
+}
+
+func (q *Queries) GetSubstituteRequest(ctx context.Context, arg GetSubstituteRequestParams) (GetSubstituteRequestRow, error) {
+	row := q.db.QueryRowContext(ctx, getSubstituteRequest, arg.ID, arg.EventID)
+	var i GetSubstituteRequestRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Instrument,
+		&i.Email,
+		&i.Message,
+		&i.TokenHash,
+		&i.Status,
+	)
+	return i, err
+}
+
+const getSubstituteRequestByTokenHash = `-- name: GetSubstituteRequestByTokenHash :one
+SELECT r.id, r.instrument, r.message, r.status, r.comment,
+       e.summary, e.location, e.start_date, e.end_date, e.cancelled, c.name AS club_name
+FROM club_substitute_request r
+         JOIN club_events e ON e.id = r.event_id
+         JOIN clubs c ON c.id = e.club_id
+WHERE r.token_hash = ? AND r.status <> 'REVOKED'
+`
+
+type GetSubstituteRequestByTokenHashRow struct {
+	ID         string
+	Instrument string
+	Message    sql.NullString
+	Status     string
+	Comment    sql.NullString
+	Summary    string
+	Location   sql.NullString
+	StartDate  time.Time
+	EndDate    sql.NullTime
+	Cancelled  bool
+	ClubName   string
+}
+
+func (q *Queries) GetSubstituteRequestByTokenHash(ctx context.Context, tokenHash string) (GetSubstituteRequestByTokenHashRow, error) {
+	row := q.db.QueryRowContext(ctx, getSubstituteRequestByTokenHash, tokenHash)
+	var i GetSubstituteRequestByTokenHashRow
+	err := row.Scan(
+		&i.ID,
+		&i.Instrument,
+		&i.Message,
+		&i.Status,
+		&i.Comment,
+		&i.Summary,
+		&i.Location,
+		&i.StartDate,
+		&i.EndDate,
+		&i.Cancelled,
+		&i.ClubName,
+	)
+	return i, err
+}
+
 const healthCheck = `-- name: HealthCheck :one
 SELECT 1
 `
@@ -5866,6 +6055,141 @@ func (q *Queries) ListSightingsForSweeps(ctx context.Context, ids []string) ([]L
 	return items, nil
 }
 
+const listSubstituteParts = `-- name: ListSubstituteParts :many
+SELECT p.id, p.name, s.title AS score_title
+FROM club_substitute_part sp
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE sp.request_id = ?
+ORDER BY s.title, p.position, p.name
+`
+
+type ListSubstitutePartsRow struct {
+	ID         string
+	Name       string
+	ScoreTitle string
+}
+
+func (q *Queries) ListSubstituteParts(ctx context.Context, requestID string) ([]ListSubstitutePartsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSubstituteParts, requestID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSubstitutePartsRow
+	for rows.Next() {
+		var i ListSubstitutePartsRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.ScoreTitle); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSubstitutePartsForEvent = `-- name: ListSubstitutePartsForEvent :many
+SELECT sp.request_id, p.id, p.name, s.title AS score_title
+FROM club_substitute_part sp
+         JOIN club_substitute_request r ON r.id = sp.request_id
+         JOIN club_score_part p ON p.id = sp.part_id
+         JOIN club_score s ON s.id = p.score_id
+WHERE r.event_id = ?
+ORDER BY s.title, p.position, p.name
+`
+
+type ListSubstitutePartsForEventRow struct {
+	RequestID  string
+	ID         string
+	Name       string
+	ScoreTitle string
+}
+
+func (q *Queries) ListSubstitutePartsForEvent(ctx context.Context, eventID string) ([]ListSubstitutePartsForEventRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSubstitutePartsForEvent, eventID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSubstitutePartsForEventRow
+	for rows.Next() {
+		var i ListSubstitutePartsForEventRow
+		if err := rows.Scan(
+			&i.RequestID,
+			&i.ID,
+			&i.Name,
+			&i.ScoreTitle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSubstituteRequests = `-- name: ListSubstituteRequests :many
+SELECT id, name, instrument, email, message, status, comment, responded_at, created_at
+FROM club_substitute_request
+WHERE event_id = ?
+ORDER BY created_at, name
+`
+
+type ListSubstituteRequestsRow struct {
+	ID          string
+	Name        string
+	Instrument  string
+	Email       sql.NullString
+	Message     sql.NullString
+	Status      string
+	Comment     sql.NullString
+	RespondedAt sql.NullTime
+	CreatedAt   time.Time
+}
+
+func (q *Queries) ListSubstituteRequests(ctx context.Context, eventID string) ([]ListSubstituteRequestsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSubstituteRequests, eventID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSubstituteRequestsRow
+	for rows.Next() {
+		var i ListSubstituteRequestsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Instrument,
+			&i.Email,
+			&i.Message,
+			&i.Status,
+			&i.Comment,
+			&i.RespondedAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markClubInvitationAccepted = `-- name: MarkClubInvitationAccepted :exec
 UPDATE club_invitation
 SET accepted_at = ?
@@ -6085,6 +6409,38 @@ func (q *Queries) RenameClubSection(ctx context.Context, arg RenameClubSectionPa
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const replaceSubstituteToken = `-- name: ReplaceSubstituteToken :execrows
+UPDATE club_substitute_request SET token_hash = ? WHERE id = ? AND event_id = ? AND status <> 'REVOKED'
+`
+
+type ReplaceSubstituteTokenParams struct {
+	TokenHash string
+	ID        string
+	EventID   string
+}
+
+func (q *Queries) ReplaceSubstituteToken(ctx context.Context, arg ReplaceSubstituteTokenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, replaceSubstituteToken, arg.TokenHash, arg.ID, arg.EventID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const revokeSubstituteRequest = `-- name: RevokeSubstituteRequest :exec
+UPDATE club_substitute_request SET status = 'REVOKED' WHERE id = ? AND event_id = ?
+`
+
+type RevokeSubstituteRequestParams struct {
+	ID      string
+	EventID string
+}
+
+func (q *Queries) RevokeSubstituteRequest(ctx context.Context, arg RevokeSubstituteRequestParams) error {
+	_, err := q.db.ExecContext(ctx, revokeSubstituteRequest, arg.ID, arg.EventID)
+	return err
 }
 
 const saveAddress = `-- name: SaveAddress :exec

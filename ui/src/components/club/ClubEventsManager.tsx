@@ -35,6 +35,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useDateFormat } from "@/src/hooks/useDateFormat"
 import { RehearsalPrepToggle } from "@/src/components/club/RehearsalPrepSection"
 import { LineupCheck } from "@/src/components/club/LineupCheck"
+import { ClubSubstitutesPanel } from "@/src/components/club/ClubSubstitutesPanel"
 
 type Props = {
   clubId: string
@@ -505,6 +506,7 @@ export const ClubEventsManager = ({
             )}
             <AttendanceToggle clubId={clubId} eventId={event.id} />
             <RehearsalPrepToggle clubId={clubId} eventId={event.id} canManage={canManage} />
+            {canManage && <ClubSubstitutesPanel clubId={clubId} event={event} />}
             {canManage && !showPast && !event.cancelled && event.undecidedCount > 0 && (
               <RemindButton clubId={clubId} eventId={event.id} />
             )}
