@@ -4804,6 +4804,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/note-tempo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the caller's metronome tempo for a PDF (tempo is missing when none is saved) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description PDF key: note id or part:<club>:<score>:<part> */
+                    key: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.NoteTempoDto"];
+                    };
+                };
+            };
+        };
+        /** Save the caller's metronome tempo for a PDF */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Tempo */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.NoteTempoPutDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/notifications/stream": {
         parameters: {
             query?: never;
@@ -6086,6 +6148,15 @@ export interface components {
             parentId: string;
             pdfContent?: string;
         };
+        "dto.NoteTempoDto": {
+            key: string;
+            tempo?: components["schemas"]["dto.TempoDto"];
+        };
+        "dto.NoteTempoPutDto": {
+            beatsPerBar: number;
+            bpm: number;
+            key: string;
+        };
         "dto.OfflineDataResponse": {
             authors?: components["schemas"]["dto.Author"][];
             folders?: components["schemas"]["dto.Folder"][];
@@ -6192,6 +6263,10 @@ export interface components {
         "dto.SheetAnnotationsDto": {
             key: string;
             pages: components["schemas"]["dto.SheetAnnotationPageDto"][];
+        };
+        "dto.TempoDto": {
+            beatsPerBar: number;
+            bpm: number;
         };
         "dto.UnreadByClubDto": {
             clubId?: string;

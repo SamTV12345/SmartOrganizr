@@ -14,6 +14,7 @@ import {
     ListMusic,
     Loader2,
     Maximize,
+    Metronome,
     Music2,
     Minimize,
     Moon,
@@ -33,6 +34,10 @@ import { useOfflineSetlist } from "@/src/player/useOfflineSetlist"
 import { useAnnotations } from "@/src/player/useAnnotations"
 import { AnnotationLayer } from "@/src/player/AnnotationLayer"
 import { emptyPage, PEN_COLORS, type PageAnnotations, type Tool } from "@/src/player/annotations"
+import { BeatIndicator } from "@/src/player/practice/BeatIndicator"
+import { PracticePanel, type PracticePrefs } from "@/src/player/practice/PracticePanel"
+import { DEFAULT_A4 } from "@/src/player/practice/tuning"
+import { useMetronome } from "@/src/player/practice/useMetronome"
 import { formatBytes } from "@/src/utils/formatBytes"
 import { $api } from "@/src/api/client"
 import { useQueryClient } from "@tanstack/react-query"
@@ -54,7 +59,7 @@ import {
 
 type SpreadMode = "auto" | Spread
 
-interface PlayerPrefs {
+interface PlayerPrefs extends PracticePrefs {
     spreadMode: SpreadMode
     night: boolean
 }
@@ -172,7 +177,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     useWakeLock()
 
     const [prefs, setPrefs] = useState<PlayerPrefs>(() =>
-        readStorage<PlayerPrefs>(PREFS_KEY, { spreadMode: "auto", night: false }),
+        readStorage<PlayerPrefs>(PREFS_KEY, { spreadMode: "auto", night: false, muted: false, a4: DEFAULT_A4, transposition: "concert" }),
     )
     useEffect(() => writeStorage(PREFS_KEY, prefs), [prefs])
 
@@ -243,6 +248,10 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     }
     // Undo history belongs to one piece.
     useEffect(() => setUndoStack([]), [current?.pdfKey])
+
+    // Keeps ticking across page turns; stops when the player closes.
+    const metronome = useMetronome(current?.pdfKey, prefs.muted)
+    const [practiceOpen, setPracticeOpen] = useState(false)
 
     // Load the current piece and prefetch the next one so the turn into it is instant.
     useEffect(() => {
@@ -526,6 +535,19 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                 </div>
             )}
 
+            {/* The running metronome stays visible; while drawing it must not catch the pen. */}
+            {metronome.running && !practiceOpen && (
+                <button
+                    type="button"
+                    className={`absolute left-1/2 -translate-x-1/2 rounded-full border bg-background/90 px-3 py-2 text-foreground shadow-md ${annotating ? "pointer-events-none bottom-20" : "bottom-4"}`}
+                    title={t("practiceTools.showRunning")}
+                    aria-label={t("practiceTools.showRunning")}
+                    onClick={() => setPracticeOpen(true)}
+                >
+                    <BeatIndicator engine={metronome.engine} beats={metronome.tempo.beatsPerBar} small />
+                </button>
+            )}
+
             {/* Progress through the whole setlist — always visible, never in the way. */}
             <div className="h-1 w-full bg-black/10">
                 <div className="h-full bg-primary transition-[width]" style={{ width: `${progress(position, pageCounts) * 100}%` }} />
@@ -534,7 +556,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
             {/* Without a piece on screen there is nothing to tap through — keep the way out visible. */}
             {(menuOpen || !current) && (
                 <div
-                    className="absolute inset-x-0 top-0 flex items-center gap-2 bg-background/95 px-3 py-2 text-foreground shadow-md backdrop-blur"
+                    className="absolute inset-x-0 top-0 flex items-center gap-2 overflow-x-auto bg-background/95 px-3 py-2 text-foreground shadow-md backdrop-blur"
                     onPointerDown={(e) => e.stopPropagation()}
                     onPointerUp={(e) => e.stopPropagation()}
                 >
@@ -572,6 +594,18 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                             <span className="truncate">{current.partName}</span>
                         </button>
                     )}
+                    {current && (
+                        <ToolbarButton
+                            label={t("practiceTools.title")}
+                            onClick={() => {
+                                setPracticeOpen((o) => !o)
+                                setPartsPanelOpen(false)
+                                setOfflinePanelOpen(false)
+                            }}
+                        >
+                            <Metronome className={`h-5 w-5 ${metronome.running ? "text-primary" : ""}`} />
+                        </ToolbarButton>
+                    )}
                     {currentDoc?.status === "ready" && (
                         <ToolbarButton
                             label={t("player.annotate.toggle")}
@@ -601,6 +635,15 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                         </ToolbarButton>
                     )}
                 </div>
+            )}
+
+            {practiceOpen && (
+                <PracticePanel
+                    metronome={metronome}
+                    prefs={prefs}
+                    onPrefsChange={(change) => setPrefs((p) => ({ ...p, ...change }))}
+                    onClose={() => setPracticeOpen(false)}
+                />
             )}
 
             {partsPanelOpen && current?.parts && (

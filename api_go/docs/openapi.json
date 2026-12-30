@@ -4706,6 +4706,59 @@
                 }
             }
         },
+        "/v1/note-tempo": {
+            "get": {
+                "tags": [
+                    "noteTempo"
+                ],
+                "summary": "Get the caller's metronome tempo for a PDF (tempo is missing when none is saved)",
+                "parameters": [
+                    {
+                        "description": "PDF key: note id or part:<club>:<score>:<part>",
+                        "name": "key",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.NoteTempoDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "noteTempo"
+                ],
+                "summary": "Save the caller's metronome tempo for a PDF",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/dto.NoteTempoPutDto"
+                            }
+                        }
+                    },
+                    "description": "Tempo",
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/notifications/stream": {
             "get": {
                 "tags": [
@@ -7249,6 +7302,39 @@
                     }
                 }
             },
+            "dto.NoteTempoDto": {
+                "type": "object",
+                "required": [
+                    "key"
+                ],
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "tempo": {
+                        "$ref": "#/components/schemas/dto.TempoDto"
+                    }
+                }
+            },
+            "dto.NoteTempoPutDto": {
+                "type": "object",
+                "required": [
+                    "beatsPerBar",
+                    "bpm",
+                    "key"
+                ],
+                "properties": {
+                    "beatsPerBar": {
+                        "type": "integer"
+                    },
+                    "bpm": {
+                        "type": "integer"
+                    },
+                    "key": {
+                        "type": "string"
+                    }
+                }
+            },
             "dto.OfflineDataResponse": {
                 "type": "object",
                 "properties": {
@@ -7611,6 +7697,21 @@
                         "items": {
                             "$ref": "#/components/schemas/dto.SheetAnnotationPageDto"
                         }
+                    }
+                }
+            },
+            "dto.TempoDto": {
+                "type": "object",
+                "required": [
+                    "beatsPerBar",
+                    "bpm"
+                ],
+                "properties": {
+                    "beatsPerBar": {
+                        "type": "integer"
+                    },
+                    "bpm": {
+                        "type": "integer"
                     }
                 }
             },

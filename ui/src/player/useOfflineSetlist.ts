@@ -9,6 +9,8 @@ import { downloadPdfBlob } from "./notePdf"
 import { warmPdfjsForOffline } from "./pdfjs"
 import { loadAnnotations } from "@/src/offline/annotationStore"
 import { fetchAnnotationsRemote } from "./useAnnotations"
+import { loadTempo } from "@/src/offline/noteTempoStore"
+import { fetchTempoRemote } from "./practice/useMetronome"
 import type { Playlist } from "./usePlaylist"
 
 export type OfflineState =
@@ -44,8 +46,9 @@ export const useOfflineSetlist = (key: string, playlist: Playlist) => {
                 downloadPdfBlob,
                 (done, total) => setState({ status: "saving", done, total }),
             )
-            // Cache the player's annotations too, so they show on stage without network.
+            // Cache the player's annotations and tempos too, so they show on stage without network.
             await Promise.all(noteIds.map((key) => loadAnnotations(key, fetchAnnotationsRemote).catch(() => undefined)))
+            await Promise.all(noteIds.map((key) => loadTempo(key, fetchTempoRemote).catch(() => undefined)))
             setState({ status: "saved", setlist })
         } catch {
             setState({ status: "error" })

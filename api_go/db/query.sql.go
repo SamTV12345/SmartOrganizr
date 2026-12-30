@@ -153,6 +153,17 @@ func (q *Queries) CountFindAllNotesByCreatorWithSearch(ctx context.Context, arg 
 	return count, err
 }
 
+const countNoteTemposForUser = `-- name: CountNoteTemposForUser :one
+SELECT COUNT(*) FROM note_tempo WHERE user_id = ?
+`
+
+func (q *Queries) CountNoteTemposForUser(ctx context.Context, userID string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countNoteTemposForUser, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countSearchByFolderName = `-- name: CountSearchByFolderName :one
 SELECT COUNT(*) FROM elements WHERE name LIKE CONCAT('%', ?, '%') and type = 'folder' AND user_id_fk = ?
 `
@@ -3791,6 +3802,29 @@ func (q *Queries) GetIndexAuthorsOnPage(ctx context.Context, name sql.NullString
 	return items, nil
 }
 
+const getNoteTempo = `-- name: GetNoteTempo :one
+
+SELECT bpm, beats_per_bar FROM note_tempo WHERE user_id = ? AND pdf_key = ?
+`
+
+type GetNoteTempoParams struct {
+	UserID string
+	PdfKey string
+}
+
+type GetNoteTempoRow struct {
+	Bpm         int32
+	BeatsPerBar int32
+}
+
+// ==== metronome tempo per piece ====
+func (q *Queries) GetNoteTempo(ctx context.Context, arg GetNoteTempoParams) (GetNoteTempoRow, error) {
+	row := q.db.QueryRowContext(ctx, getNoteTempo, arg.UserID, arg.PdfKey)
+	var i GetNoteTempoRow
+	err := row.Scan(&i.Bpm, &i.BeatsPerBar)
+	return i, err
+}
+
 const getPinboardPost = `-- name: GetPinboardPost :one
 SELECT
     p.id,
@@ -6685,6 +6719,28 @@ type UpsertClubScorePartChoiceParams struct {
 
 func (q *Queries) UpsertClubScorePartChoice(ctx context.Context, arg UpsertClubScorePartChoiceParams) error {
 	_, err := q.db.ExecContext(ctx, upsertClubScorePartChoice, arg.ScoreID, arg.UserID, arg.PartID)
+	return err
+}
+
+const upsertNoteTempo = `-- name: UpsertNoteTempo :exec
+INSERT INTO note_tempo (user_id, pdf_key, bpm, beats_per_bar) VALUES (?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE bpm = VALUES(bpm), beats_per_bar = VALUES(beats_per_bar)
+`
+
+type UpsertNoteTempoParams struct {
+	UserID      string
+	PdfKey      string
+	Bpm         int32
+	BeatsPerBar int32
+}
+
+func (q *Queries) UpsertNoteTempo(ctx context.Context, arg UpsertNoteTempoParams) error {
+	_, err := q.db.ExecContext(ctx, upsertNoteTempo,
+		arg.UserID,
+		arg.PdfKey,
+		arg.Bpm,
+		arg.BeatsPerBar,
+	)
 	return err
 }
 

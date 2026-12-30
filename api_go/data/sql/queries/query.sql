@@ -1140,6 +1140,18 @@ DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? AND page = ?;
 -- name: CountSheetAnnotationsForUser :one
 SELECT COUNT(*) FROM sheet_annotation WHERE user_id = ?;
 
+-- ==== metronome tempo per piece ====
+
+-- name: GetNoteTempo :one
+SELECT bpm, beats_per_bar FROM note_tempo WHERE user_id = ? AND pdf_key = ?;
+
+-- name: UpsertNoteTempo :exec
+INSERT INTO note_tempo (user_id, pdf_key, bpm, beats_per_bar) VALUES (?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE bpm = VALUES(bpm), beats_per_bar = VALUES(beats_per_bar);
+
+-- name: CountNoteTemposForUser :one
+SELECT COUNT(*) FROM note_tempo WHERE user_id = ?;
+
 -- ==== reminders for open event responses ====
 
 -- name: GetClubReminderSettings :one

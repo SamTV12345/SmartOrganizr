@@ -20,6 +20,52 @@
     "openResponses": "Response pending",
     "openResponsesEmpty": "Everything answered."
   },
+  "practiceTools": {
+    "title": "Metronome and tuner",
+    "close": "Close metronome and tuner",
+    "showRunning": "Metronome running – open",
+    "metronome": {
+      "title": "Metronome",
+      "tempo": "Beats per minute",
+      "slower": "Slower",
+      "faster": "Faster",
+      "beatsPerBar": "Beats per bar",
+      "fewerBeats": "Fewer beats",
+      "moreBeats": "More beats",
+      "start": "Start",
+      "stop": "Stop",
+      "tap": "Tap",
+      "mute": "Mute sound",
+      "unavailable": "Your browser cannot play sound.",
+      "notSavable": "No tempo can be saved for this piece.",
+      "savedLocally": "Tempo only saved on this device so far. It will be sent once the server can be reached.",
+      "saveFailed": "The tempo could not be saved. The metronome keeps working."
+    },
+    "tuner": {
+      "title": "Tuner",
+      "starting": "Starting microphone …",
+      "playNote": "Play a note",
+      "denied": "No access to the microphone. Allow it for this page in your browser settings.",
+      "noMicrophone": "No microphone found.",
+      "failed": "The microphone cannot be used right now.",
+      "retry": "Try again",
+      "concertPitch": "Concert pitch A4",
+      "lowerPitch": "Lower concert pitch",
+      "higherPitch": "Raise concert pitch",
+      "transposition": "Written for",
+      "transpositions": {
+        "concert": "concert",
+        "bb": "B♭",
+        "eb": "E♭",
+        "f": "F"
+      },
+      "cents": "{{value}} cents",
+      "inTune": "in tune",
+      "flat": "flat",
+      "sharp": "sharp",
+      "privacy": "The sound stays in your browser and is not sent."
+    }
+  },
   "files": {
     "title": "Storage for documents and files.",
     "upload": "Upload file",
