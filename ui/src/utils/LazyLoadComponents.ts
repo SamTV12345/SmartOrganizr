@@ -35,3 +35,7 @@ export const HelpViewLazyLoad = lazy(()=>import('../pages/HelpView').then(module
 export const InstrumentHelpViewLazyLoad = lazy(()=>import('../pages/InstrumentHelpView').then(module=> {
     return{default:module["InstrumentHelpView"]}
 }))
+
+export const InstrumentQuizViewLazyLoad = lazy(()=>import('../pages/InstrumentQuizView').then(module=> {
+    return{default:module["InstrumentQuizView"]}
+}))

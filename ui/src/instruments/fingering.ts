@@ -26,7 +26,7 @@ export const parseFingering = (fingering: Fingering): Map<string, number> =>
             }),
     );
 
-const formatFingering = (keys: Map<string, number>): Fingering =>
+export const formatFingering = (keys: Map<string, number>): Fingering =>
     [...keys].map(([id, amount]) => (amount === 1 ? id : `${id}@${amount}`)).join(" ");
 
 export const notesOf = (instrument: Instrument): number[] =>

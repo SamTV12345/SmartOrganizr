@@ -2,7 +2,7 @@ import { ReactNode, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FingeringDiagram } from "@/src/components/instruments/FingeringDiagram";
 import { StaffNote } from "@/src/components/instruments/StaffNote";
 import { notesOf, parseFingering, trillsOf, type Trill } from "@/src/instruments/fingering";
@@ -65,9 +65,14 @@ export const InstrumentHelpView = () => {
     return (
         <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
             {backLink}
-            <div>
-                <h1 className="text-2xl font-semibold">{t(`help.instrument.${instrument.id}.name`)}</h1>
-                <p className="text-muted-foreground text-sm">{t(`help.instrument.${instrument.id}.info`)}</p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h1 className="text-2xl font-semibold">{t(`help.instrument.${instrument.id}.name`)}</h1>
+                    <p className="text-muted-foreground text-sm">{t(`help.instrument.${instrument.id}.info`)}</p>
+                </div>
+                <Link to={`/help/instruments/${instrument.id}/quiz`} className={buttonVariants({ variant: "outline" })}>
+                    {t("fingeringQuiz.title")}
+                </Link>
             </div>
             <div className="flex flex-wrap gap-4">
                 <Toggle<Table>
