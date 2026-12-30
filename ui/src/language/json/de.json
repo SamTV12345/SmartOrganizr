@@ -20,6 +20,52 @@
     "openResponses": "Zusage ausstehend",
     "openResponsesEmpty": "Alles beantwortet."
   },
+  "practiceTools": {
+    "title": "Metronom und Stimmgerät",
+    "close": "Metronom und Stimmgerät schließen",
+    "showRunning": "Metronom läuft – öffnen",
+    "metronome": {
+      "title": "Metronom",
+      "tempo": "Schläge pro Minute",
+      "slower": "Langsamer",
+      "faster": "Schneller",
+      "beatsPerBar": "Schläge pro Takt",
+      "fewerBeats": "Weniger Schläge",
+      "moreBeats": "Mehr Schläge",
+      "start": "Start",
+      "stop": "Stopp",
+      "tap": "Tippen",
+      "mute": "Ton stummschalten",
+      "unavailable": "Dein Browser kann keinen Ton abspielen.",
+      "notSavable": "Für dieses Stück kann kein Tempo gespeichert werden.",
+      "savedLocally": "Tempo bisher nur auf diesem Gerät gespeichert. Es wird übertragen, sobald der Server erreichbar ist.",
+      "saveFailed": "Das Tempo konnte nicht gespeichert werden. Das Metronom läuft trotzdem."
+    },
+    "tuner": {
+      "title": "Stimmgerät",
+      "starting": "Mikrofon wird gestartet …",
+      "playNote": "Spiel einen Ton",
+      "denied": "Kein Zugriff auf das Mikrofon. Erlaube ihn in den Browser-Einstellungen für diese Seite.",
+      "noMicrophone": "Kein Mikrofon gefunden.",
+      "failed": "Das Mikrofon kann gerade nicht verwendet werden.",
+      "retry": "Erneut versuchen",
+      "concertPitch": "Kammerton a¹",
+      "lowerPitch": "Kammerton tiefer",
+      "higherPitch": "Kammerton höher",
+      "transposition": "Notiert für",
+      "transpositions": {
+        "concert": "klingend",
+        "bb": "B",
+        "eb": "Es",
+        "f": "F"
+      },
+      "cents": "{{value}} Cent",
+      "inTune": "stimmt",
+      "flat": "zu tief",
+      "sharp": "zu hoch",
+      "privacy": "Der Ton bleibt in deinem Browser und wird nicht gesendet."
+    }
+  },
   "files": {
     "title": "Ablage für Dokumente und Unterlagen.",
     "upload": "Datei hochladen",

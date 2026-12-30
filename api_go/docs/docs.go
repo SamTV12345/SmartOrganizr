@@ -4104,6 +4104,59 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/note-tempo": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "noteTempo"
+                ],
+                "summary": "Get the caller's metronome tempo for a PDF (tempo is missing when none is saved)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "PDF key: note id or part:\u003cclub\u003e:\u003cscore\u003e:\u003cpart\u003e",
+                        "name": "key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.NoteTempoDto"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "noteTempo"
+                ],
+                "summary": "Save the caller's metronome tempo for a PDF",
+                "parameters": [
+                    {
+                        "description": "Tempo",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.NoteTempoPutDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/notifications/stream": {
             "get": {
                 "produces": [
@@ -6498,6 +6551,39 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.NoteTempoDto": {
+            "type": "object",
+            "required": [
+                "key"
+            ],
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "tempo": {
+                    "$ref": "#/definitions/dto.TempoDto"
+                }
+            }
+        },
+        "dto.NoteTempoPutDto": {
+            "type": "object",
+            "required": [
+                "beatsPerBar",
+                "bpm",
+                "key"
+            ],
+            "properties": {
+                "beatsPerBar": {
+                    "type": "integer"
+                },
+                "bpm": {
+                    "type": "integer"
+                },
+                "key": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.OfflineDataResponse": {
             "type": "object",
             "properties": {
@@ -6756,6 +6842,21 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.SheetAnnotationPageDto"
                     }
+                }
+            }
+        },
+        "dto.TempoDto": {
+            "type": "object",
+            "required": [
+                "beatsPerBar",
+                "bpm"
+            ],
+            "properties": {
+                "beatsPerBar": {
+                    "type": "integer"
+                },
+                "bpm": {
+                    "type": "integer"
                 }
             }
         },
