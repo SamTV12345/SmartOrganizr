@@ -46,3 +46,6 @@ export const toPitch = (note: number | Pitch): Pitch => {
     const step = (Math.floor(note / 12) - 1) * 7 + STEP[note % 12];
     return { step, alter: note - midiOf({ step, alter: 0 }) };
 };
+
+/** Whether a MIDI note is a black key. */
+export const isSharp = (midi: number) => toPitch(midi).alter !== 0;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { notesOf } from "./fingering";
-import { midiOf, noteName, toPitch, type Pitch } from "./noteNames";
+import { isSharp, midiOf, noteName, toPitch, type Pitch } from "./noteNames";
 import {
     between,
     buildScale,
@@ -94,6 +94,7 @@ describe("spelled note names", () => {
     it("still accepts MIDI notes", () => {
         expect(noteName(68, "de")).toBe("gis¹ / as¹");
         expect(toPitch(68)).toEqual(pitch("gis¹"));
+        expect([67, 68, 69].map(isSharp)).toEqual([false, true, false]);
         for (let midi = 12; midi < 120; midi++) expect(midiOf(toPitch(midi))).toBe(midi);
     });
 });
