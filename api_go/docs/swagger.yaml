@@ -328,6 +328,100 @@ definitions:
     - reason_visibility
     - street
     type: object
+  dto.ClubEquipmentDto:
+    properties:
+      conditionNote:
+        type: string
+      currentLoan:
+        $ref: '#/definitions/dto.ClubEquipmentLoanDto'
+      id:
+        type: string
+      inventoryNumber:
+        type: string
+      kind:
+        enum:
+        - INSTRUMENT
+        - UNIFORM
+        - OTHER
+        type: string
+      manufacturer:
+        type: string
+      name:
+        type: string
+      nextMaintenance:
+        type: string
+      retired:
+        type: boolean
+      serialNumber:
+        type: string
+      size:
+        type: string
+    type: object
+  dto.ClubEquipmentLendDto:
+    properties:
+      borrowerName:
+        type: string
+      dueOn:
+        type: string
+      lentOn:
+        type: string
+      note:
+        type: string
+      userId:
+        type: string
+    required:
+    - lentOn
+    type: object
+  dto.ClubEquipmentLoanDto:
+    properties:
+      borrowerName:
+        type: string
+      dueOn:
+        type: string
+      id:
+        type: string
+      lentOn:
+        type: string
+      note:
+        type: string
+      returnedOn:
+        type: string
+    type: object
+  dto.ClubEquipmentReturnDto:
+    properties:
+      returnedOn:
+        type: string
+    required:
+    - returnedOn
+    type: object
+  dto.ClubEquipmentUpsertDto:
+    properties:
+      conditionNote:
+        type: string
+      inventoryNumber:
+        type: string
+      kind:
+        enum:
+        - INSTRUMENT
+        - UNIFORM
+        - OTHER
+        type: string
+      manufacturer:
+        type: string
+      name:
+        type: string
+      nextMaintenance:
+        type: string
+      retired:
+        type: boolean
+      serialNumber:
+        type: string
+      size:
+        type: string
+    required:
+    - kind
+    - name
+    type: object
   dto.ClubEventDto:
     properties:
       cancelled:
@@ -1187,6 +1281,33 @@ definitions:
       sectionName:
         type: string
       userId:
+        type: string
+    type: object
+  dto.MyClubEquipmentLoanDto:
+    properties:
+      dueOn:
+        type: string
+      id:
+        type: string
+      inventoryNumber:
+        type: string
+      kind:
+        enum:
+        - INSTRUMENT
+        - UNIFORM
+        - OTHER
+        type: string
+      lentOn:
+        type: string
+      manufacturer:
+        type: string
+      name:
+        type: string
+      returnedOn:
+        type: string
+      serialNumber:
+        type: string
+      size:
         type: string
     type: object
   dto.Note:
@@ -2284,6 +2405,193 @@ paths:
       summary: List all members' absences (managers only)
       tags:
       - club-absence
+  /v1/clubs/{clubId}/equipment:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.ClubEquipmentDto'
+            type: array
+      summary: List the club's equipment with open loans (manager only)
+      tags:
+      - club-equipment
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Item
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubEquipmentUpsertDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ClubEquipmentDto'
+      summary: Add an item to the club's equipment (manager only)
+      tags:
+      - club-equipment
+  /v1/clubs/{clubId}/equipment/{equipmentId}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Equipment ID
+        in: path
+        name: equipmentId
+        required: true
+        type: string
+      - description: Item
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubEquipmentUpsertDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ClubEquipmentDto'
+      summary: Update or retire an item (manager only)
+      tags:
+      - club-equipment
+  /v1/clubs/{clubId}/equipment/{equipmentId}/loans:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Equipment ID
+        in: path
+        name: equipmentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.ClubEquipmentLoanDto'
+            type: array
+      summary: List an item's loan history (manager only)
+      tags:
+      - club-equipment
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Equipment ID
+        in: path
+        name: equipmentId
+        required: true
+        type: string
+      - description: Loan
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubEquipmentLendDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ClubEquipmentDto'
+      summary: Lend an item (manager only); 409 if it is already on loan or retired
+      tags:
+      - club-equipment
+  /v1/clubs/{clubId}/equipment/{equipmentId}/loans/{loanId}/return:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Equipment ID
+        in: path
+        name: equipmentId
+        required: true
+        type: string
+      - description: Loan ID
+        in: path
+        name: loanId
+        required: true
+        type: string
+      - description: Return
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubEquipmentReturnDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ClubEquipmentDto'
+      summary: Record the return of an item (manager only)
+      tags:
+      - club-equipment
+  /v1/clubs/{clubId}/equipment/mine:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.MyClubEquipmentLoanDto'
+            type: array
+      summary: List what the caller has borrowed from the club
+      tags:
+      - club-equipment
   /v1/clubs/{clubId}/events:
     get:
       parameters:

@@ -1,4 +1,76 @@
 {
+  "equipment": {
+    "title": "Club equipment",
+    "hint": "Instruments, uniforms and other club property. Members only see what they have borrowed themselves.",
+    "add": "Add item",
+    "edit": "Edit",
+    "loading": "Loading equipment …",
+    "loadFailed": "The equipment could not be loaded.",
+    "empty": "Nothing recorded yet.",
+    "noMatch": "Nothing found.",
+    "search": "Name, number, person",
+    "kindFilter": "Type",
+    "allKinds": "All types",
+    "kind": {
+      "INSTRUMENT": "Instrument",
+      "UNIFORM": "Uniform",
+      "OTHER": "Other"
+    },
+    "status": {
+      "all": "Total",
+      "available": "Available",
+      "lent": "On loan",
+      "overdue": "Overdue",
+      "maintenance": "Maintenance due",
+      "retired": "Retired"
+    },
+    "field": {
+      "kind": "Type",
+      "name": "Name",
+      "manufacturer": "Manufacturer / model",
+      "serialNumber": "Serial number",
+      "inventoryNumber": "Inventory number",
+      "size": "Size",
+      "conditionNote": "Condition / note",
+      "nextMaintenance": "Next maintenance",
+      "retired": "Retired",
+      "retiredOnLoan": "Only possible once it is returned."
+    },
+    "serial": "SN {{- value}}",
+    "sizeValue": "Size {{- value}}",
+    "maintenanceOn": "Maintenance: {{- date}}",
+    "loan": {
+      "lend": "Lend",
+      "return": "Take back",
+      "borrower": "Borrowed by",
+      "choose": "Please choose",
+      "otherPerson": "Someone else …",
+      "borrowerName": "Person's name",
+      "lentOn": "Lent on",
+      "dueOn": "Planned return",
+      "returnedOn": "Returned on",
+      "note": "Note",
+      "history": "Loans",
+      "never": "Never lent so far.",
+      "open": "open",
+      "current": "{{- name}}, since {{- from}}",
+      "since": "Since {{- from}}",
+      "until": "due back {{- date}}",
+      "period": "{{- from}} – {{- to}}"
+    },
+    "mine": {
+      "title": "Your loans",
+      "hint": "What you have borrowed from the club.",
+      "empty": "You have not borrowed anything from the club."
+    },
+    "error": {
+      "generic": "That did not work. Check your input and try again.",
+      "numberTaken": "This inventory number is already in use.",
+      "onLoan": "The item is currently on loan.",
+      "retired": "The item is retired.",
+      "alreadyReturned": "The item has already been returned."
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "events": "Upcoming events",

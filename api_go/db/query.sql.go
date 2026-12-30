@@ -386,6 +386,80 @@ func (q *Queries) CreateClubChatMessage(ctx context.Context, arg CreateClubChatM
 	return err
 }
 
+const createClubEquipment = `-- name: CreateClubEquipment :exec
+INSERT INTO club_equipment (id, club_id, kind, name, manufacturer, serial_number, inventory_number, size,
+                            condition_note, next_maintenance, retired)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type CreateClubEquipmentParams struct {
+	ID              string
+	ClubID          string
+	Kind            string
+	Name            string
+	Manufacturer    sql.NullString
+	SerialNumber    sql.NullString
+	InventoryNumber sql.NullString
+	Size            sql.NullString
+	ConditionNote   sql.NullString
+	NextMaintenance sql.NullTime
+	Retired         bool
+}
+
+func (q *Queries) CreateClubEquipment(ctx context.Context, arg CreateClubEquipmentParams) error {
+	_, err := q.db.ExecContext(ctx, createClubEquipment,
+		arg.ID,
+		arg.ClubID,
+		arg.Kind,
+		arg.Name,
+		arg.Manufacturer,
+		arg.SerialNumber,
+		arg.InventoryNumber,
+		arg.Size,
+		arg.ConditionNote,
+		arg.NextMaintenance,
+		arg.Retired,
+	)
+	return err
+}
+
+const createClubEquipmentLoan = `-- name: CreateClubEquipmentLoan :execrows
+INSERT INTO club_equipment_loan (id, equipment_id, user_id, borrower_name, lent_on, due_on, note)
+SELECT ?, e.id, ?, ?, ?, ?, ?
+FROM club_equipment e
+WHERE e.id = ? AND e.club_id = ? AND e.retired = 0
+`
+
+type CreateClubEquipmentLoanParams struct {
+	ID           string
+	UserID       sql.NullString
+	BorrowerName string
+	LentOn       time.Time
+	DueOn        sql.NullTime
+	Note         sql.NullString
+	EquipmentID  string
+	ClubID       string
+}
+
+// Inserts nothing when the item is retired; a second open loan violates
+// uniq_club_equipment_open_loan.
+func (q *Queries) CreateClubEquipmentLoan(ctx context.Context, arg CreateClubEquipmentLoanParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, createClubEquipmentLoan,
+		arg.ID,
+		arg.UserID,
+		arg.BorrowerName,
+		arg.LentOn,
+		arg.DueOn,
+		arg.Note,
+		arg.EquipmentID,
+		arg.ClubID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const createClubEvent = `-- name: CreateClubEvent :exec
 INSERT INTO club_events (
     id, club_id, summary, description, location, geo_date_x, geo_date_y,
@@ -3387,6 +3461,79 @@ func (q *Queries) GetClubAbsenceByID(ctx context.Context, arg GetClubAbsenceByID
 	return i, err
 }
 
+const getClubEquipment = `-- name: GetClubEquipment :one
+SELECT e.id, e.club_id, e.kind, e.name, e.manufacturer, e.serial_number, e.inventory_number, e.size, e.condition_note, e.next_maintenance, e.retired, e.created_at,
+       l.id AS loan_id, l.borrower_name, l.lent_on, l.due_on, l.note AS loan_note
+FROM club_equipment e
+         LEFT JOIN club_equipment_loan l ON l.equipment_id = e.id AND l.returned_on IS NULL
+WHERE e.id = ? AND e.club_id = ?
+`
+
+type GetClubEquipmentParams struct {
+	ID     string
+	ClubID string
+}
+
+type GetClubEquipmentRow struct {
+	ClubEquipment ClubEquipment
+	LoanID        sql.NullString
+	BorrowerName  sql.NullString
+	LentOn        sql.NullTime
+	DueOn         sql.NullTime
+	LoanNote      sql.NullString
+}
+
+func (q *Queries) GetClubEquipment(ctx context.Context, arg GetClubEquipmentParams) (GetClubEquipmentRow, error) {
+	row := q.db.QueryRowContext(ctx, getClubEquipment, arg.ID, arg.ClubID)
+	var i GetClubEquipmentRow
+	err := row.Scan(
+		&i.ClubEquipment.ID,
+		&i.ClubEquipment.ClubID,
+		&i.ClubEquipment.Kind,
+		&i.ClubEquipment.Name,
+		&i.ClubEquipment.Manufacturer,
+		&i.ClubEquipment.SerialNumber,
+		&i.ClubEquipment.InventoryNumber,
+		&i.ClubEquipment.Size,
+		&i.ClubEquipment.ConditionNote,
+		&i.ClubEquipment.NextMaintenance,
+		&i.ClubEquipment.Retired,
+		&i.ClubEquipment.CreatedAt,
+		&i.LoanID,
+		&i.BorrowerName,
+		&i.LentOn,
+		&i.DueOn,
+		&i.LoanNote,
+	)
+	return i, err
+}
+
+const getClubEquipmentLoan = `-- name: GetClubEquipmentLoan :one
+SELECT l.id, l.lent_on, l.returned_on
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE l.id = ? AND l.equipment_id = ? AND e.club_id = ?
+`
+
+type GetClubEquipmentLoanParams struct {
+	ID          string
+	EquipmentID string
+	ClubID      string
+}
+
+type GetClubEquipmentLoanRow struct {
+	ID         string
+	LentOn     time.Time
+	ReturnedOn sql.NullTime
+}
+
+func (q *Queries) GetClubEquipmentLoan(ctx context.Context, arg GetClubEquipmentLoanParams) (GetClubEquipmentLoanRow, error) {
+	row := q.db.QueryRowContext(ctx, getClubEquipmentLoan, arg.ID, arg.EquipmentID, arg.ClubID)
+	var i GetClubEquipmentLoanRow
+	err := row.Scan(&i.ID, &i.LentOn, &i.ReturnedOn)
+	return i, err
+}
+
 const getClubEventByID = `-- name: GetClubEventByID :one
 SELECT id, club_id, summary, description, location, geo_date_x, geo_date_y, event_type, start_date, end_date, cancelled, created_by_user_id, created_at, updated_at, section_fk, series_id FROM club_events WHERE id = ? AND club_id = ?
 `
@@ -4157,6 +4304,119 @@ func (q *Queries) ListClubChatsForUser(ctx context.Context, arg ListClubChatsFor
 			&i.LastMessage,
 			&i.LastSenderUserID,
 			&i.LastMessageAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listClubEquipment = `-- name: ListClubEquipment :many
+
+SELECT e.id, e.club_id, e.kind, e.name, e.manufacturer, e.serial_number, e.inventory_number, e.size, e.condition_note, e.next_maintenance, e.retired, e.created_at,
+       l.id AS loan_id, l.borrower_name, l.lent_on, l.due_on, l.note AS loan_note
+FROM club_equipment e
+         LEFT JOIN club_equipment_loan l ON l.equipment_id = e.id AND l.returned_on IS NULL
+WHERE e.club_id = ?
+ORDER BY e.retired, e.name, e.inventory_number, e.id
+`
+
+type ListClubEquipmentRow struct {
+	ClubEquipment ClubEquipment
+	LoanID        sql.NullString
+	BorrowerName  sql.NullString
+	LentOn        sql.NullTime
+	DueOn         sql.NullTime
+	LoanNote      sql.NullString
+}
+
+// ==== equipment (Vereinsinventar) ====
+func (q *Queries) ListClubEquipment(ctx context.Context, clubID string) ([]ListClubEquipmentRow, error) {
+	rows, err := q.db.QueryContext(ctx, listClubEquipment, clubID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListClubEquipmentRow
+	for rows.Next() {
+		var i ListClubEquipmentRow
+		if err := rows.Scan(
+			&i.ClubEquipment.ID,
+			&i.ClubEquipment.ClubID,
+			&i.ClubEquipment.Kind,
+			&i.ClubEquipment.Name,
+			&i.ClubEquipment.Manufacturer,
+			&i.ClubEquipment.SerialNumber,
+			&i.ClubEquipment.InventoryNumber,
+			&i.ClubEquipment.Size,
+			&i.ClubEquipment.ConditionNote,
+			&i.ClubEquipment.NextMaintenance,
+			&i.ClubEquipment.Retired,
+			&i.ClubEquipment.CreatedAt,
+			&i.LoanID,
+			&i.BorrowerName,
+			&i.LentOn,
+			&i.DueOn,
+			&i.LoanNote,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listClubEquipmentLoans = `-- name: ListClubEquipmentLoans :many
+SELECT l.id, l.borrower_name, l.lent_on, l.due_on, l.returned_on, l.note
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE l.equipment_id = ? AND e.club_id = ?
+ORDER BY l.returned_on IS NULL DESC, l.lent_on DESC, l.created_at DESC
+`
+
+type ListClubEquipmentLoansParams struct {
+	EquipmentID string
+	ClubID      string
+}
+
+type ListClubEquipmentLoansRow struct {
+	ID           string
+	BorrowerName string
+	LentOn       time.Time
+	DueOn        sql.NullTime
+	ReturnedOn   sql.NullTime
+	Note         sql.NullString
+}
+
+func (q *Queries) ListClubEquipmentLoans(ctx context.Context, arg ListClubEquipmentLoansParams) ([]ListClubEquipmentLoansRow, error) {
+	rows, err := q.db.QueryContext(ctx, listClubEquipmentLoans, arg.EquipmentID, arg.ClubID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListClubEquipmentLoansRow
+	for rows.Next() {
+		var i ListClubEquipmentLoansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BorrowerName,
+			&i.LentOn,
+			&i.DueOn,
+			&i.ReturnedOn,
+			&i.Note,
 		); err != nil {
 			return nil, err
 		}
@@ -5122,6 +5382,67 @@ func (q *Queries) ListMyClubAbsences(ctx context.Context, arg ListMyClubAbsences
 	return items, nil
 }
 
+const listMyClubEquipmentLoans = `-- name: ListMyClubEquipmentLoans :many
+SELECT l.id, l.lent_on, l.due_on, l.returned_on,
+       e.kind, e.name, e.manufacturer, e.serial_number, e.inventory_number, e.size
+FROM club_equipment_loan l
+         JOIN club_equipment e ON e.id = l.equipment_id
+WHERE e.club_id = ? AND l.user_id = ?
+ORDER BY l.returned_on IS NULL DESC, l.lent_on DESC, l.created_at DESC
+`
+
+type ListMyClubEquipmentLoansParams struct {
+	ClubID string
+	UserID sql.NullString
+}
+
+type ListMyClubEquipmentLoansRow struct {
+	ID              string
+	LentOn          time.Time
+	DueOn           sql.NullTime
+	ReturnedOn      sql.NullTime
+	Kind            string
+	Name            string
+	Manufacturer    sql.NullString
+	SerialNumber    sql.NullString
+	InventoryNumber sql.NullString
+	Size            sql.NullString
+}
+
+func (q *Queries) ListMyClubEquipmentLoans(ctx context.Context, arg ListMyClubEquipmentLoansParams) ([]ListMyClubEquipmentLoansRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMyClubEquipmentLoans, arg.ClubID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMyClubEquipmentLoansRow
+	for rows.Next() {
+		var i ListMyClubEquipmentLoansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.LentOn,
+			&i.DueOn,
+			&i.ReturnedOn,
+			&i.Kind,
+			&i.Name,
+			&i.Manufacturer,
+			&i.SerialNumber,
+			&i.InventoryNumber,
+			&i.Size,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNoteNamesForUser = `-- name: ListNoteNamesForUser :many
 SELECT id, name, inventory_no, number_of_pages, parent FROM elements WHERE user_id_fk = ? AND type = 'note'
 `
@@ -5765,6 +6086,23 @@ func (q *Queries) RenameClubSection(ctx context.Context, arg RenameClubSectionPa
 	return result.RowsAffected()
 }
 
+const returnClubEquipmentLoan = `-- name: ReturnClubEquipmentLoan :execrows
+UPDATE club_equipment_loan SET returned_on = ? WHERE id = ? AND returned_on IS NULL
+`
+
+type ReturnClubEquipmentLoanParams struct {
+	ReturnedOn sql.NullTime
+	ID         string
+}
+
+func (q *Queries) ReturnClubEquipmentLoan(ctx context.Context, arg ReturnClubEquipmentLoanParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, returnClubEquipmentLoan, arg.ReturnedOn, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const saveAddress = `-- name: SaveAddress :exec
 REPLACE INTO address(
         id,
@@ -6057,6 +6395,49 @@ func (q *Queries) UpdateClub(ctx context.Context, arg UpdateClubParams) error {
 		arg.FeedbackVisibility,
 		arg.ReasonVisibility,
 		arg.ID,
+	)
+	return err
+}
+
+const updateClubEquipment = `-- name: UpdateClubEquipment :exec
+UPDATE club_equipment e
+SET e.kind = ?, e.name = ?, e.manufacturer = ?, e.serial_number = ?, e.inventory_number = ?, e.size = ?,
+    e.condition_note = ?, e.next_maintenance = ?, e.retired = ?
+WHERE e.id = ? AND e.club_id = ?
+  AND (? = 0
+    OR NOT EXISTS (SELECT 1 FROM club_equipment_loan l WHERE l.equipment_id = e.id AND l.returned_on IS NULL))
+`
+
+type UpdateClubEquipmentParams struct {
+	Kind            string
+	Name            string
+	Manufacturer    sql.NullString
+	SerialNumber    sql.NullString
+	InventoryNumber sql.NullString
+	Size            sql.NullString
+	ConditionNote   sql.NullString
+	NextMaintenance sql.NullTime
+	Retired         bool
+	ID              string
+	ClubID          string
+}
+
+// Retiring is refused by the statement itself while a loan is open, so a
+// concurrent loan cannot slip in between a check and the update.
+func (q *Queries) UpdateClubEquipment(ctx context.Context, arg UpdateClubEquipmentParams) error {
+	_, err := q.db.ExecContext(ctx, updateClubEquipment,
+		arg.Kind,
+		arg.Name,
+		arg.Manufacturer,
+		arg.SerialNumber,
+		arg.InventoryNumber,
+		arg.Size,
+		arg.ConditionNote,
+		arg.NextMaintenance,
+		arg.Retired,
+		arg.ID,
+		arg.ClubID,
+		arg.Retired,
 	)
 	return err
 }
