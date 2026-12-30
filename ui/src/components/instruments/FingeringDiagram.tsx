@@ -8,17 +8,30 @@ type FingeringDiagramProps = {
     move?: string[];
     language: string;
     label: string;
+    className?: string;
 };
 
 const COL = 34;
 const ROW = 20;
 const RADIUS = 8;
 
-export const FingeringDiagram = ({ instrument, fingering, move = [], language, label }: FingeringDiagramProps) => {
-    const pressed = parseFingering(fingering);
+export const diagramGrid = (instrument: Instrument) => {
     const colWidth = instrument.kind === "keys" ? COL : 22;
-    const width = (Math.max(...instrument.keys.map((k) => k.col)) + 1) * colWidth;
-    const height = (Math.max(...instrument.keys.map((k) => k.row)) + 1) * ROW;
+    const cols = Math.max(...instrument.keys.map((k) => k.col)) + 1;
+    const rows = Math.max(...instrument.keys.map((k) => k.row)) + 1;
+    return { colWidth, cols, rows, width: cols * colWidth, height: rows * ROW };
+};
+
+export const FingeringDiagram = ({
+    instrument,
+    fingering,
+    move = [],
+    language,
+    label,
+    className = "max-w-full",
+}: FingeringDiagramProps) => {
+    const pressed = parseFingering(fingering);
+    const { colWidth, width, height } = diagramGrid(instrument);
 
     return (
         <svg
@@ -27,7 +40,7 @@ export const FingeringDiagram = ({ instrument, fingering, move = [], language, l
             height={height * 1.15}
             role="img"
             aria-label={label}
-            className="max-w-full"
+            className={className}
         >
             {instrument.keys.map((key) => {
                 const amount = pressed.get(key.id) ?? 0;
