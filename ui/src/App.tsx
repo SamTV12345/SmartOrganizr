@@ -8,6 +8,7 @@ import {SideBar} from "./components/layout/SideBar";
 import {useTranslation} from "react-i18next";
 import React, {SuspenseProps} from 'react';
 import {
+    ScalesHelpViewLazyLoad,
     AuthorLazyLoad,
     ConcertViewLazyLoad,
     FolderViewLazyLoad, HelpViewLazyLoad, ImportExportViewLazyLoad, InstrumentHelpViewLazyLoad,
@@ -77,6 +78,7 @@ function App() {
                   <Route path={"/noteManagement"} element={<MyManagement/>}/>
                   <Route path="/profile/edit" element={<ProfileEdit/>}/>
                   <Route path="/myDates" element={<EventView/>}/>
+                  <Route path="/help/scales" element={<Suspense><ScalesHelpViewLazyLoad/></Suspense>}/>
                   <Route path="/inventory" element={<InventoryView/>}/>
                   <Route path="/myMessages" element={<MyMessagesView/>}/>
                   <Route path="/help" element={<Suspense><HelpViewLazyLoad/></Suspense>}/>
