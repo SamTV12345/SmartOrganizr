@@ -400,7 +400,7 @@ export function UpdateFolderOrNote({
                                                 {t("cancel")}
                                             </AlertDialogCancel>
                                             <AlertDialogAction
-                                                className="bg-red-600 hover:bg-red-900"
+                                                className="bg-destructive text-background hover:bg-destructive/90"
                                                 onClick={() => {
                                                     deleteMutation.mutate();
                                                 }}

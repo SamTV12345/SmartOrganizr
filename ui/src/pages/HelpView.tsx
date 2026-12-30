@@ -8,9 +8,9 @@ const GROUPS = ["woodwind", "brass"] as const;
 export const HelpView = () => {
     const { t } = useTranslation();
     return (
-        <div className="mx-auto w-full max-w-5xl space-y-4 p-4 md:p-6">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
             <div>
-                <h1 className="text-2xl font-semibold">{t("help.instruments")}</h1>
+                <h1 className="text-3xl font-bold md:text-4xl">{t("help.instruments")}</h1>
                 <p className="text-muted-foreground text-sm">{t("help.instrumentsHint")}</p>
             </div>
             <Link to="/help/scales" className="hover:bg-accent bg-card block rounded-md border p-3">

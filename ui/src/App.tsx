@@ -3,8 +3,8 @@ import './index.css'
 import "@fortawesome/fontawesome-free/css/all.min.css"
 import {useKeycloak} from "./Keycloak/useKeycloak";
 import {BrowserRouter, Navigate, Outlet, Route, Routes} from "react-router-dom";
-import {Header} from "./components/layout/Header";
-import {SideBar} from "./components/layout/SideBar";
+import {OfflineBanner} from "./components/layout/OfflineBanner";
+import {BottomNav, SideBar} from "./components/layout/SideBar";
 import {useTranslation} from "react-i18next";
 import React, {SuspenseProps} from 'react';
 import {
@@ -15,7 +15,7 @@ import {
     SearchElementViewLazyLoad
 } from "./utils/LazyLoadComponents";
 import WelcomePage from "./pages/WelcomePage";
-import {MyManagement} from "./pages/MyManagement";
+import {NotesLayout} from "./components/notes/NotesLayout";
 import {Loader2} from "lucide-react";
 import {ProfileEdit} from "@/src/pages/ProfileEdit";
 import {NoteDetailView} from "@/src/pages/NoteDetailView";
@@ -35,13 +35,16 @@ function RootLayout() {
     return (
         <NotificationProvider>
             <div className="flex h-dvh flex-col overflow-hidden">
-                <Header />
                 <div className="flex min-h-0 flex-1">
                     <SideBar />
-                    <main className="min-h-0 flex-1 overflow-auto">
-                        <Outlet />
-                    </main>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                        <OfflineBanner />
+                        <main className="min-h-0 flex-1 overflow-auto">
+                            <Outlet />
+                        </main>
+                    </div>
                 </div>
+                <BottomNav />
             </div>
             <AIChatLauncher />
             <AppStatusToasts />
@@ -75,7 +78,6 @@ function App() {
                   <Route path="/" element={<Navigate to={"/dashboard"}/>}/>
                   <Route path={"/dashboard"} element={<DashboardView/>}/>
                   <Route path={"/welcome"} element={<WelcomePage/>}/>
-                  <Route path={"/noteManagement"} element={<MyManagement/>}/>
                   <Route path="/profile/edit" element={<ProfileEdit/>}/>
                   <Route path="/myDates" element={<EventView/>}/>
                   <Route path="/help/scales" element={<Suspense><ScalesHelpViewLazyLoad/></Suspense>}/>
@@ -86,38 +88,41 @@ function App() {
                   <Route path="/help/instruments/:instrumentId/quiz" element={<Suspense><InstrumentQuizViewLazyLoad/></Suspense>}/>
                   <Route path="/createClub" element={<Suspense><ClubView/></Suspense>} />
                   <Route path="/clubs/:clubId" element={<Suspense><ClubDetailView/></Suspense>} />
-                  <Route path={"/noteManagement/authors"} element={
-                      <Suspense>
-                          <AuthorLazyLoad/>
-                      </Suspense>
-                  }/>
-                  <Route path={"/noteManagement/folders"} element={
-                        <Suspense>
-                                <FolderViewLazyLoad/>
-                        </Suspense>}
-                  />
-                  <Route path={"/noteManagement/notes"} element={
-                      <Suspense>
-                        <SearchElementViewLazyLoad/>
-                      </Suspense>
-                  }
-                  />
-                  <Route path={"/noteManagement/search"} element={
-                      <Suspense>
-                          <SearchElementViewLazyLoad/>
-                      </Suspense>
-                  }
-                  />
-                  <Route path={"/noteManagement/concerts"} element={
-                      <Suspense>
-                          <ConcertViewLazyLoad/>
-                      </Suspense>
-                  }/>
-                  <Route path={"/noteManagement/io"} element={
-                      <Suspense>
-                          <ImportExportViewLazyLoad/>
-                      </Suspense>
-                  }/>
+                  <Route path="/noteManagement" element={<NotesLayout/>}>
+                      <Route index element={<Navigate to="folders" replace/>}/>
+                      <Route path={"/noteManagement/authors"} element={
+                          <Suspense>
+                              <AuthorLazyLoad/>
+                          </Suspense>
+                      }/>
+                      <Route path={"/noteManagement/folders"} element={
+                            <Suspense>
+                                    <FolderViewLazyLoad/>
+                            </Suspense>}
+                      />
+                      <Route path={"/noteManagement/notes"} element={
+                          <Suspense>
+                            <SearchElementViewLazyLoad/>
+                          </Suspense>
+                      }
+                      />
+                      <Route path={"/noteManagement/search"} element={
+                          <Suspense>
+                              <SearchElementViewLazyLoad/>
+                          </Suspense>
+                      }
+                      />
+                      <Route path={"/noteManagement/concerts"} element={
+                          <Suspense>
+                              <ConcertViewLazyLoad/>
+                          </Suspense>
+                      }/>
+                      <Route path={"/noteManagement/io"} element={
+                          <Suspense>
+                              <ImportExportViewLazyLoad/>
+                          </Suspense>
+                      }/>
+                  </Route>
                   <Route path={"/noteManagement/notes/:id"} element={
                         <Suspense>
                             <NoteDetailView/>

@@ -67,7 +67,7 @@ export const ClubStatsSection: FC<Props> = ({ clubId }) => {
         return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
     }
     if (isError || !data) {
-        return <p className="text-sm text-red-600">Statistik konnte nicht geladen werden.</p>;
+        return <p className="text-sm text-destructive">Statistik konnte nicht geladen werden.</p>;
     }
 
     const windowDays = data.windowDays;

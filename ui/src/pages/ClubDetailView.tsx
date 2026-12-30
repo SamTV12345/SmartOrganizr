@@ -1,5 +1,5 @@
 import { ChangeEvent, FC, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { $api, http as axios } from "@/src/api/client";
@@ -61,13 +61,16 @@ import { ClubReminderSettings } from "@/src/components/club/ClubReminderSettings
 import { SectionMinLineup } from "@/src/components/club/SectionMinLineup";
 import { ClubStatsSection } from "@/src/components/club/ClubStatsSection";
 import { useDateFormat } from "@/src/hooks/useDateFormat";
+import { TabLinks } from "@/src/components/layout/TabLinks";
+import { cn } from "@/src/lib/utils";
 
 // The tab and role tables live outside the component, where t() is not
 // available — they carry translation keys and are resolved at render time.
-type ClubSection = {
+type ClubGroup = {
     id: string;
     labelKey: string;
-    icon: FC<{ className?: string }>;
+    /** Section ids; the first one opens with the group. */
+    sections: { id: string; labelKey: string }[];
 };
 
 type InviteResult = {
@@ -78,29 +81,28 @@ type InviteResult = {
 
 const ROLE_VALUES = ["LEITER", "CO_LEITER", "SCHRIFTFUEHRER", "SCHATZMEISTER", "MITGLIED"] as const;
 
-const CLUB_SECTIONS: ClubSection[] = [
-    { id: "pinnwand", labelKey: "club.tab.pinnwand", icon: LayoutDashboard },
-    { id: "termine", labelKey: "club.tab.termine", icon: CalendarDays },
-    { id: "programm", labelKey: "club.tab.programm", icon: ListMusic },
-    { id: "notenarchiv", labelKey: "club.tab.notenarchiv", icon: Library },
-    { id: "abwesenheiten", labelKey: "club.tab.abwesenheiten", icon: CalendarOff },
-    { id: "umfragen", labelKey: "club.tab.umfragen", icon: Vote },
-    { id: "statistik", labelKey: "club.tab.statistik", icon: BarChart3 },
-    { id: "nachrichten", labelKey: "club.tab.nachrichten", icon: MessagesSquare },
-    { id: "dateien", labelKey: "club.tab.dateien", icon: FolderKanban },
-    { id: "inventar", labelKey: "equipment.title", icon: Package },
-    { id: "mitglieder", labelKey: "club.tab.mitglieder", icon: Users2 },
-    { id: "rollen", labelKey: "club.tab.rollen", icon: UserRoundCog },
-    { id: "bearbeiten", labelKey: "club.tab.bearbeiten", icon: PencilLine },
+const section = (id: string, labelKey = `club.tab.${id}`) => ({ id, labelKey });
+
+// Fourteen sections are too many to choose from at once, so they come in groups.
+// The section id stays in the URL: links into a section keep working.
+const CLUB_GROUPS: ClubGroup[] = [
+    {
+        id: "austausch",
+        labelKey: "club.group.austausch",
+        sections: [section("pinnwand"), section("nachrichten"), section("umfragen"), section("dateien")],
+    },
+    {
+        id: "termine",
+        labelKey: "club.tab.termine",
+        sections: [section("termine"), section("programm"), section("abwesenheiten"), section("statistik")],
+    },
+    { id: "notenarchiv", labelKey: "club.tab.notenarchiv", sections: [section("notenarchiv")] },
+    { id: "mitglieder", labelKey: "club.group.mitglieder", sections: [section("mitglieder"), section("rollen")] },
+    { id: "inventar", labelKey: "equipment.title", sections: [section("inventar", "equipment.title")] },
+    { id: "einstellungen", labelKey: "club.group.einstellungen", sections: [section("bearbeiten")] },
 ];
 
-const getInitials = (name: string) =>
-    name
-        .split(" ")
-        .filter((part) => part.length > 0)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase())
-        .join("");
+const DEFAULT_SECTION = "termine";
 
 const splitEmails = (raw: string) =>
     raw
@@ -125,13 +127,16 @@ export const ClubDetailView: FC = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { clubId } = useParams();
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
     const [inviteText, setInviteText] = useState("");
     const [csvFile, setCsvFile] = useState<File | null>(null);
     const user = useKeycloak();
 
-    const activeSectionId = searchParams.get("section") ?? CLUB_SECTIONS[0].id;
-    const activeSection = CLUB_SECTIONS.find((section) => section.id === activeSectionId) ?? CLUB_SECTIONS[0];
+    const requested = searchParams.get("section") ?? DEFAULT_SECTION;
+    const activeGroup =
+        CLUB_GROUPS.find((group) => group.sections.some((entry) => entry.id === requested)) ??
+        CLUB_GROUPS.find((group) => group.id === DEFAULT_SECTION)!;
+    const activeSection = activeGroup.sections.find((entry) => entry.id === requested) ?? activeGroup.sections[0];
 
     const { data: clubsData, isLoading } = useQuery({
         queryKey: ["clubs"],
@@ -320,79 +325,47 @@ export const ClubDetailView: FC = () => {
     }
 
     return (
-        <div className="p-4 md:p-6">
-            <div className="rounded-xl border bg-card shadow-sm">
-                <div className="rounded-t-xl bg-gradient-to-r from-accentDark to-[#11749c] px-4 py-4 text-white md:px-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            className="bg-white/15 text-white hover:bg-white/25 hover:text-white"
-                            onClick={() => navigate("/dashboard")}
-                        >
-                            <ChevronLeft className="size-4" />
-                            {t("club.back")}
-                        </Button>
-                        <div className="flex items-center gap-3">
-                            <CalendarDays className="size-5" />
-                            <span className="text-sm font-medium">{t("club.area")}</span>
-                        </div>
-                    </div>
+        <div>
+            <header className="bg-card border-b">
+                <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-8 md:pt-8">
+                    <h1 className="text-2xl font-bold break-words md:text-3xl">{club.name}</h1>
+                    <p className="text-muted-foreground mt-1">
+                        {t("club.roleBadge", { role: t(`club.role.${permissions?.role ?? "MITGLIED"}.label`) })}
+                        {members.length > 0 && ` · ${t("club.members", { count: members.length })}`}
+                        {club.location && ` · ${club.location}`}
+                    </p>
+                    <TabLinks
+                        label={t("club.areas")}
+                        className="mt-3"
+                        tabs={CLUB_GROUPS.map((group) => ({
+                            to: `/clubs/${club.id}?section=${group.sections[0].id}`,
+                            label: t(group.labelKey),
+                            active: group.id === activeGroup.id,
+                        }))}
+                    />
                 </div>
-
-                <div className="space-y-6 p-4 md:p-6">
-                    <div className="flex flex-col gap-4 rounded-lg border bg-muted/30 p-4 md:flex-row md:items-center md:justify-between">
-                        <div className="flex items-center gap-4">
-                            <div className="flex size-14 items-center justify-center rounded-full bg-accentDark text-lg font-semibold text-white">
-                                {getInitials(club.name)}
-                            </div>
-                            <div>
-                                <h1 className="text-xl font-semibold md:text-2xl">{club.name}</h1>
-                                <p className="text-sm text-muted-foreground">
-                                    {club.street}, {club.postal_code} {club.location}, {club.country}
-                                </p>
-                            </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-accentDark/10 px-3 py-1 text-xs font-semibold text-accentDark">{club.club_type}</span>
-                            <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
-                                {t("club.roleBadge", {
-                                    role: t(`club.role.${permissions?.role ?? "MITGLIED"}.label`),
-                                })}
-                            </span>
-                            {permissions?.can_manage_roles && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setSearchParams({ section: "bearbeiten" })}
+            </header>
+            <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-8 md:py-6">
+                <div className="space-y-5">
+                    {activeGroup.sections.length > 1 && (
+                        <nav aria-label={t("club.subAreas")} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+                            {activeGroup.sections.map((entry) => (
+                                <Link
+                                    key={entry.id}
+                                    to={`/clubs/${club.id}?section=${entry.id}`}
+                                    aria-current={entry.id === activeSection.id ? "page" : undefined}
+                                    className={cn(
+                                        "focus-visible:ring-ring inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-[15px] outline-none focus-visible:ring-2",
+                                        entry.id === activeSection.id
+                                            ? "bg-secondary-foreground text-background border-transparent font-semibold"
+                                            : "border-input hover:bg-accent",
+                                    )}
                                 >
-                                    <Settings className="size-4" />
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                        {CLUB_SECTIONS.map((section) => {
-                            const Icon = section.icon;
-                            const isActive = section.id === activeSection.id;
-                            return (
-                                <button
-                                    key={section.id}
-                                    type="button"
-                                    onClick={() => setSearchParams({ section: section.id })}
-                                    className={`group flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${
-                                        isActive
-                                            ? "border-accentDark bg-accentDark text-white shadow-sm"
-                                            : "bg-background hover:border-accentDark/50 hover:bg-muted/40"
-                                    }`}
-                                >
-                                    <Icon className={`size-4 ${isActive ? "text-white" : "text-accentDark"}`} />
-                                    <span className={`text-sm font-medium ${isActive ? "text-white" : "text-foreground"}`}>{t(section.labelKey)}</span>
-                                </button>
-                            );
-                        })}
-                    </div>
+                                    {t(entry.labelKey)}
+                                </Link>
+                            ))}
+                        </nav>
+                    )}
 
                     {activeSection.id === "nachrichten" && (
                         <Card className="border-dashed">
@@ -497,6 +470,7 @@ export const ClubDetailView: FC = () => {
                                                 </div>
                                                 <Select
                                                     value={member.role}
+                                                    items={ROLE_VALUES.map((role) => ({ value: role, label: t(`club.role.${role}.label`) }))}
                                                     onValueChange={(newRole) => newRole && roleMutation.mutate({ memberUserId: member.user_id, role: newRole })}
                                                     disabled={!permissions?.can_manage_roles}
                                                 >
@@ -525,6 +499,10 @@ export const ClubDetailView: FC = () => {
                                                     <div className="col-span-full flex flex-wrap items-center gap-3">
                                                         <Select
                                                             value={member.sectionId || "__none__"}
+                                                            items={[
+                                                                { value: "__none__", label: t("sections.none") },
+                                                                ...sections.map((section) => ({ value: section.id ?? "", label: section.name })),
+                                                            ]}
                                                             onValueChange={(value) =>
                                                                 sectionAssignMutation.mutate({
                                                                     memberUserId: member.user_id,
@@ -567,9 +545,9 @@ export const ClubDetailView: FC = () => {
                                                 {canManageMembers && member.user_id !== user?.subject && (
                                                     <AlertDialog>
                                                         <AlertDialogTrigger
-                                                            render={<Button variant="ghost" size="sm" aria-label={t("club-remove-member")} />}
+                                                            render={<Button variant="ghost" className="text-destructive justify-self-start" aria-label={t("club-remove-member")} />}
                                                         >
-                                                            <Trash2 className="size-4 text-red-500" />
+                                                            <Trash2 className="size-4 text-destructive" />
                                                         </AlertDialogTrigger>
                                                         <AlertDialogContent>
                                                             <AlertDialogHeader>
@@ -682,7 +660,7 @@ export const ClubDetailView: FC = () => {
                                                         <AlertDialogTrigger
                                                             render={<Button variant="ghost" size="sm" aria-label={t("sections.delete")} />}
                                                         >
-                                                            <Trash2 className="size-4 text-red-500" />
+                                                            <Trash2 className="size-4 text-destructive" />
                                                         </AlertDialogTrigger>
                                                         <AlertDialogContent>
                                                             <AlertDialogHeader>
@@ -723,7 +701,7 @@ export const ClubDetailView: FC = () => {
                                             </div>
                                         )}
                                         {createSectionMutation.isError && (
-                                            <p className="text-sm text-red-600">{t("sections.create-error")}</p>
+                                            <p className="text-sm text-destructive">{t("sections.create-error")}</p>
                                         )}
                                     </CardContent>
                                 </Card>
@@ -752,7 +730,7 @@ export const ClubDetailView: FC = () => {
                                                         <AlertDialogTrigger
                                                             render={<Button variant="ghost" size="sm" aria-label={t("club-invitation-revoke")} />}
                                                         >
-                                                            <Trash2 className="size-4 text-red-500" />
+                                                            <Trash2 className="size-4 text-destructive" />
                                                         </AlertDialogTrigger>
                                                         <AlertDialogContent>
                                                             <AlertDialogHeader>
@@ -872,6 +850,7 @@ export const ClubDetailView: FC = () => {
                                             </div>
                                             <Select
                                                 value={member.role}
+                                                items={ROLE_VALUES.map((role) => ({ value: role, label: t(`club.role.${role}.label`) }))}
                                                 onValueChange={(newRole) => newRole && roleMutation.mutate({ memberUserId: member.user_id, role: newRole })}
                                                 disabled={!permissions?.can_manage_roles}
                                             >

@@ -170,7 +170,7 @@ export const ClubPinboardSection: FC<Props> = ({ clubId, canWrite }) => {
                                             </Button>
                                             <AlertDialog>
                                                 <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>
-                                                    <Trash2 className="size-4 text-red-500" />
+                                                    <Trash2 className="size-4 text-destructive" />
                                                 </AlertDialogTrigger>
                                                 <AlertDialogContent>
                                                     <AlertDialogHeader>

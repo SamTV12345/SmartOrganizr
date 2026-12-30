@@ -45,7 +45,7 @@ export const SectionMinLineup = ({ clubId, section, onSaved }: Props) => {
         />
       </label>
       {(parsed === undefined || save.isError) && (
-        <p className="order-last w-full text-xs text-red-600" role="alert">
+        <p className="order-last w-full text-xs text-destructive" role="alert">
           {t(parsed === undefined ? "lineup.minInvalid" : "lineup.saveFailed")}
         </p>
       )}

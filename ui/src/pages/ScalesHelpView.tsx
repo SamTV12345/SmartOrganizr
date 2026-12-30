@@ -107,12 +107,12 @@ export const ScalesHelpView = () => {
     const [view, setView] = useState<View>("scales");
     const tuningOptions = TUNINGS.map((tuning) => ({ value: tuning.id, label: tuningName(tuning) }));
     return (
-        <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
             <Link to="/help" className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
                 <ArrowLeft className="size-4" /> {t("help.back")}
             </Link>
             <div>
-                <h1 className="text-2xl font-semibold">{t("scales.title")}</h1>
+                <h1 className="text-3xl font-bold md:text-4xl">{t("scales.title")}</h1>
                 <p className="text-muted-foreground text-sm">{t("scales.hint")}</p>
             </div>
             <Toggle<View>

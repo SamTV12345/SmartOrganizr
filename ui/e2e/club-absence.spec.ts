@@ -60,6 +60,7 @@ test("member creates and deletes an absence", async ({ page, api }) => {
 test("event shows expected attendance badge", async ({ page, api }) => {
     const event = {
         id: "ev1",
+        clubId: CLUB_ID,
         summary: "Frühjahrskonzert",
         eventType: "CONCERT",
         startDate: "2026-08-05T19:00:00Z",

@@ -89,7 +89,7 @@ export const ProfileUploadEdit = ()=>{
     }
 
     return                     <Card>
-        <CardHeader className="bg-muted/40 border-b">
+        <CardHeader>
             <CardTitle>{t("profilePage.pictureTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 md:flex-row md:items-end">

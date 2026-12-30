@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   Select,
   SelectContent,
@@ -15,27 +15,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { Pencil, Trash2, Undo2, Users, BellRing } from "lucide-react"
+import { Plus } from "lucide-react"
 import type { ClubEventModel } from "@/src/models/ClubEvent"
 import type { ClubSection } from "@/src/api/types"
 import { http as axios } from "@/src/api/client"
 import { apiURL } from "@/src/Keycloak"
 import { useQuery } from "@tanstack/react-query"
-import { useDateFormat } from "@/src/hooks/useDateFormat"
-import { RehearsalPrepToggle } from "@/src/components/club/RehearsalPrepSection"
-import { LineupCheck } from "@/src/components/club/LineupCheck"
-import { ClubSubstitutesPanel } from "@/src/components/club/ClubSubstitutesPanel"
+import { ClubEventCard } from "@/src/components/club/ClubEventCard"
 
 type Props = {
   clubId: string
@@ -90,7 +76,6 @@ export const ClubEventsManager = ({
   mySectionId = "",
 }: Props) => {
   const { t } = useTranslation()
-  const { formatDateTime } = useDateFormat()
   const queryClient = useQueryClient()
   const [showPast, setShowPast] = useState(false)
   // Stable per mode: a recomputed timestamp would change the query key on every
@@ -109,6 +94,8 @@ export const ClubEventsManager = ({
     sectionBound ? { ...emptyForm, sectionId: mySectionId } : emptyForm
   )
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const mayEdit = canManage || canManageSectionEvents
 
   const { data } = $api.useQuery("get", "/v1/clubs/{clubId}/events", {
@@ -143,6 +130,9 @@ export const ClubEventsManager = ({
   const resetForm = () => {
     setForm(sectionBound ? { ...emptyForm, sectionId: mySectionId } : emptyForm)
     setEditingId(null)
+    setFormOpen(false)
+    create.reset()
+    update.reset()
   }
 
   const invalidate = () => {
@@ -166,23 +156,8 @@ export const ClubEventsManager = ({
     },
   })
 
-  const cancel = $api.useMutation("post", "/v1/clubs/{clubId}/events/{eventId}/cancel", {
-    onSuccess: invalidate,
-  })
-
-  const reinstate = $api.useMutation("post", "/v1/clubs/{clubId}/events/{eventId}/reinstate", {
-    onSuccess: invalidate,
-  })
-
-  const remove = $api.useMutation("delete", "/v1/clubs/{clubId}/events/{eventId}", {
-    onSuccess: invalidate,
-  })
-
-  const removeSeries = $api.useMutation("delete", "/v1/clubs/{clubId}/events/{eventId}/series", {
-    onSuccess: invalidate,
-  })
-
   const startEdit = (event: ClubEventModel) => {
+    setFormOpen(true)
     setEditingId(event.id)
     setForm({
       summary: event.summary,
@@ -230,36 +205,51 @@ export const ClubEventsManager = ({
     }
   }
 
+  // The next event is open from the start; everything else on demand.
+  const isOpen = (event: ClubEventModel) => expanded[event.id] ?? (!showPast && event.id === events[0]?.id)
+
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
-        <Button
-          variant={showPast ? "outline" : "default"}
-          size="sm"
-          onClick={() => setShowPast(false)}
-        >
-          {t("clubEvents.upcoming")}
-        </Button>
-        <Button
-          variant={showPast ? "default" : "outline"}
-          size="sm"
-          onClick={() => setShowPast(true)}
-        >
-          {t("clubEvents.past")}
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2">
+          {[false, true].map((past) => (
+            <Button
+              key={String(past)}
+              variant={showPast === past ? "secondary" : "ghost"}
+              aria-pressed={showPast === past}
+              onClick={() => setShowPast(past)}
+            >
+              {t(past ? "clubEvents.past" : "clubEvents.upcoming")}
+            </Button>
+          ))}
+        </div>
+        {mayEdit && (
+          <Button onClick={() => setFormOpen(true)}>
+            <Plus /> {t("clubEvents.create")}
+          </Button>
+        )}
       </div>
-      {mayEdit && !showPast && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">
-              {editingId ? t("clubEvents.edit") : t("clubEvents.create")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
+
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (open) setFormOpen(true)
+          else resetForm()
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editingId ? t("clubEvents.edit") : t("clubEvents.create")}</DialogTitle>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (canSubmit) onSubmit()
+            }}
+          >
             {editingId && events.some((e) => e.id === editingId && e.seriesId) && (
-              <p className="bg-muted text-muted-foreground rounded-md p-2 text-sm">
-                {t("clubEvents.seriesEditHint")}
-              </p>
+              <p className="bg-muted text-muted-foreground rounded-lg p-3 text-sm">{t("clubEvents.seriesEditHint")}</p>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-2">
@@ -274,6 +264,7 @@ export const ClubEventsManager = ({
                 <Label htmlFor="event-type">{t("clubEvents.field.type")}</Label>
                 <Select
                   value={form.eventType}
+                  items={EVENT_TYPES.map((type) => ({ value: type, label: t(`clubEvents.type.${type}`) }))}
                   onValueChange={(value) => set("eventType", value as EventType)}
                 >
                   <SelectTrigger id="event-type" className="w-full">
@@ -293,6 +284,10 @@ export const ClubEventsManager = ({
                   <Label htmlFor="event-section">{t("clubEvents.field.section")}</Label>
                   <Select
                     value={form.sectionId || "__all__"}
+                    items={[
+                      { value: "__all__", label: t("clubEvents.wholeClub") },
+                      ...sections.map((section) => ({ value: section.id ?? "", label: section.name })),
+                    ]}
                     disabled={sectionBound}
                     onValueChange={(value) => set("sectionId", value && value !== "__all__" ? value : "")}
                   >
@@ -342,6 +337,10 @@ export const ClubEventsManager = ({
                   <Label htmlFor="event-repeat">{t("clubEvents.repeat.label")}</Label>
                   <Select
                     value={form.repeatFrequency}
+                    items={REPEAT_FREQUENCIES.map((frequency) => ({
+                      value: frequency,
+                      label: t(`clubEvents.repeat.${frequency}`),
+                    }))}
                     onValueChange={(value) => set("repeatFrequency", value as RepeatFrequency)}
                   >
                     <SelectTrigger id="event-repeat" className="w-full">
@@ -386,247 +385,41 @@ export const ClubEventsManager = ({
                 onChange={(e) => set("description", e.target.value)}
               />
             </div>
-            <div className="flex gap-2">
-              <Button onClick={onSubmit} disabled={!canSubmit}>
+            {(create.isError || update.isError) && (
+              <p role="alert" className="text-destructive text-sm">
+                {t("clubEvents.saveFailed")}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={resetForm}>
+                {t("cancel")}
+              </Button>
+              <Button type="submit" disabled={!canSubmit}>
                 {t("save")}
               </Button>
-              {editingId && (
-                <Button variant="outline" onClick={resetForm}>
-                  {t("cancel")}
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
+      {data && events.length === 0 && (
+        <p className="text-muted-foreground py-10 text-center">{t("clubEvents.card.empty")}</p>
+      )}
       {events.map((event) => (
-        <Card key={event.id}>
-          <CardHeader className="pb-2">
-            <div className="flex items-start justify-between gap-2">
-              <CardTitle className="text-base">
-                {event.summary}{" "}
-                <span className="text-muted-foreground text-xs">
-                  {t(`clubEvents.type.${event.eventType}`)}
-                </span>{" "}
-                {event.sectionName ? (
-                  <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs">
-                    {event.sectionName}
-                  </span>
-                ) : null}{" "}
-                {event.seriesId ? (
-                  <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs">
-                    {event.seriesCount
-                      ? t("clubEvents.seriesCount", { count: event.seriesCount })
-                      : t("clubEvents.series")}
-                  </span>
-                ) : null}{" "}
-                {event.cancelled ? (
-                  <span className="text-red-600">{t("clubEvents.cancelled")}</span>
-                ) : null}
-              </CardTitle>
-              {mayEdit && (
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="sm" onClick={() => startEdit(event)}>
-                    <Pencil className="size-4" />
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>
-                      <Trash2 className="size-4 text-red-500" />
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>{t("clubEvents.delete")}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          {t("clubEvents.delete-confirm")}
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() =>
-                            remove.mutate({ params: { path: { clubId, eventId: event.id } } })
-                          }
-                        >
-                          {t("clubEvents.delete")}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                  {event.seriesId && (
-                    <AlertDialog>
-                      <AlertDialogTrigger
-                        render={<Button variant="ghost" size="sm" className="text-red-500" />}
-                      >
-                        {t("clubEvents.delete-series")}
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>{t("clubEvents.delete-series")}</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            {t("clubEvents.delete-series-confirm")}
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() =>
-                              removeSeries.mutate({
-                                params: { path: { clubId, eventId: event.id } },
-                              })
-                            }
-                          >
-                            {t("clubEvents.delete-series")}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  )}
-                </div>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="text-muted-foreground text-sm">
-              {formatDateTime(event.startDate)}
-              {event.endDate ? ` – ${formatDateTime(event.endDate)}` : ""}
-              {event.location ? ` · ${event.location}` : ""}
-            </p>
-            {event.description ? (
-              <p className="whitespace-pre-wrap text-sm">{event.description}</p>
-            ) : null}
-            <p className="flex items-center gap-2 text-xs">
-              <span>
-                {"✅"} {event.yesCount} {"·"} {"\u{1F914}"} {event.maybeCount} {"·"} {"❌"} {event.noCount} {"·"} {"❔"} {event.undecidedCount}
-              </span>
-              <ExpectedBadge clubId={clubId} eventId={event.id} />
-            </p>
-            {canManage && !showPast && !event.cancelled && lineupByEvent.has(event.id) && (
-              <LineupCheck clubId={clubId} lineup={lineupByEvent.get(event.id)!} />
-            )}
-            <AttendanceToggle clubId={clubId} eventId={event.id} />
-            <RehearsalPrepToggle clubId={clubId} eventId={event.id} canManage={canManage} />
-            {canManage && <ClubSubstitutesPanel clubId={clubId} event={event} />}
-            {canManage && !showPast && !event.cancelled && event.undecidedCount > 0 && (
-              <RemindButton clubId={clubId} eventId={event.id} />
-            )}
-            {mayEdit && !event.cancelled && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={cancel.isPending}
-                onClick={() => cancel.mutate({ params: { path: { clubId, eventId: event.id } } })}
-              >
-                {t("clubEvents.cancel-event")}
-              </Button>
-            )}
-            {mayEdit && event.cancelled && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={reinstate.isPending}
-                onClick={() => reinstate.mutate({ params: { path: { clubId, eventId: event.id } } })}
-              >
-                <Undo2 className="mr-1 size-4" />
-                {t("clubEvents.reinstate")}
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+        <ClubEventCard
+          key={event.id}
+          event={event}
+          open={isOpen(event)}
+          onToggle={() => setExpanded((current) => ({ ...current, [event.id]: !isOpen(event) }))}
+          past={showPast}
+          canManage={canManage}
+          mayEdit={mayEdit}
+          mayRespond={!showPast && (!event.sectionId || event.sectionId === mySectionId)}
+          lineup={showPast || event.cancelled ? undefined : lineupByEvent.get(event.id)}
+          onEdit={() => startEdit(event)}
+          onChanged={invalidate}
+        />
       ))}
     </div>
-  )
-}
-
-type MatrixProps = { clubId: string; eventId: string }
-
-/** Reminds every member without an answer; the server skips anyone reminded in the last 12 h. */
-const RemindButton = ({ clubId, eventId }: MatrixProps) => {
-  const { t } = useTranslation()
-  const remind = $api.useMutation("post", "/v1/clubs/{clubId}/events/{eventId}/remind")
-  return (
-    <div className="flex items-center gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={remind.isPending}
-        onClick={() => remind.mutate({ params: { path: { clubId, eventId } } })}
-        data-testid="remind-open"
-      >
-        <BellRing className="mr-1 size-4" />
-        {t("reminders.remindNow")}
-      </Button>
-      {remind.data && (
-        <span className="text-xs text-muted-foreground" role="status">
-          {remind.data.sent > 0 ? t("reminders.sent", { count: remind.data.sent }) : t("reminders.noneSent")}
-        </span>
-      )}
-      {remind.isError && <span className="text-xs text-red-600">{t("reminders.failed")}</span>}
-    </div>
-  )
-}
-
-/* The matrix used to load with every event card — 20 events meant 20 requests,
-   most of them empty for anyone outside the leadership. The counts already ride
-   along in the event DTO, so the per-member rows belong behind a click. */
-const AttendanceToggle = ({ clubId, eventId }: MatrixProps) => {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  if (!open) {
-    return (
-      <Button variant="ghost" size="sm" className="px-0" onClick={() => setOpen(true)}>
-        <Users className="mr-1 size-4" />
-        {t("clubEvents.showResponses")}
-      </Button>
-    )
-  }
-  return <AttendanceMatrix clubId={clubId} eventId={eventId} />
-}
-
-// "erwartet X/Y" — expected attendance inferred from RSVPs + absences. Uses the
-// http shim since the availability endpoint isn't in the typed schema.
-// ponytail: one request per event card (N+1); add a batch endpoint if the events
-// list ever grows large enough to matter.
-const ExpectedBadge = ({ clubId, eventId }: MatrixProps) => {
-  const { t } = useTranslation()
-  const { data } = useQuery({
-    queryKey: ["club-availability", clubId, eventId],
-    queryFn: async () =>
-      (
-        await axios.get<{ expectedCount: number; totalCount: number }>(
-          `${apiURL}/v1/clubs/${clubId}/events/${eventId}/availability`,
-        )
-      ).data,
-  })
-  if (!data) return null
-  return (
-    <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs">
-      {t("clubEvents.expected")}: {data.expectedCount}/{data.totalCount}
-    </span>
-  )
-}
-
-const AttendanceMatrix = ({ clubId, eventId }: MatrixProps) => {
-  const { t } = useTranslation()
-  const { data } = $api.useQuery("get", "/v1/clubs/{clubId}/events/{eventId}/attendance", {
-    params: { path: { clubId, eventId } },
-  })
-  // Server filters visibility: rows may contain only the caller's own row (or
-  // nothing), and reason is "" when reason_visibility hides it. Render only
-  // what is present.
-  const rows = data?.rows ?? []
-  if (rows.length === 0) return null
-  return (
-    <ul className="text-sm">
-      {rows.map((r) => (
-        <li key={r.userId} className="flex justify-between gap-2">
-          <span>{r.displayName}</span>
-          <span className="text-muted-foreground text-right">
-            {r.status ? t(`clubEvents.status.${r.status}`) : ""}
-            {r.reason ? ` · ${r.reason}` : ""}
-          </span>
-        </li>
-      ))}
-    </ul>
   )
 }

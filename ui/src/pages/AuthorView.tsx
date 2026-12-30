@@ -139,13 +139,13 @@ export const AuthorView = ()=> {
     return <div>
         <CreateAuthorDialog/>
         <UpdateAuthorDialog/>
-        <div className="w-4/6 mx-auto">
-            <div className="flex justify-between">
-                <Input placeholder={t("authorPage.namePlaceholder")} className="mt-5 w-2/6" value={authorName?? undefined} onChange={(e)=>{
+        <div>
+            <div className="flex items-center justify-between gap-3">
+                <Input placeholder={t("authorPage.namePlaceholder")} className="max-w-sm" value={authorName?? undefined} onChange={(e)=>{
                     setSearchParams({name: e.target.value})
                 }}/>
                 <AlertDialog>
-                    <AlertDialogTrigger   className="mt-auto" disabled={!atLeastOneChecked}><Button disabled={!atLeastOneChecked} variant="destructive"><Trash/></Button>
+                    <AlertDialogTrigger disabled={!atLeastOneChecked} render={<Button disabled={!atLeastOneChecked} variant="destructive" aria-label={t("files.delete")} />}><Trash/>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
@@ -156,7 +156,7 @@ export const AuthorView = ()=> {
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-                            <AlertDialogAction className="bg-red-600 hover:bg-red-900" onClick={()=>{
+                            <AlertDialogAction className="bg-destructive text-background hover:bg-destructive/90" onClick={()=>{
                                 Object.keys(selected).forEach(key => {
                                     if (selected[key]) {
                                         removeAuthorQuery.mutate({ params: { path: { authorId: key } } })
@@ -167,7 +167,7 @@ export const AuthorView = ()=> {
                     </AlertDialogContent>
                 </AlertDialog>
             </div>
-            <div className="rounded-md border mt-5">
+            <div className="bg-card mt-4 overflow-x-auto rounded-xl border">
                 <Table>
                     <TableHeader>
                         <TableRow>

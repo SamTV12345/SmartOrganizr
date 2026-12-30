@@ -295,13 +295,13 @@ export const InventoryView = () => {
     };
 
     return (
-        <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6">
+        <main className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 md:py-9">
             <header>
-                <h1 className="text-2xl font-semibold tracking-tight">{t("inventory.title")}</h1>
+                <h1 className="text-3xl font-bold md:text-4xl">{t("inventory.title")}</h1>
                 <p className="text-muted-foreground text-sm">{t("inventory.subtitle")}</p>
             </header>
 
-            {scanError && <p className="text-sm text-red-600">{scanError}</p>}
+            {scanError && <p className="text-sm text-destructive">{scanError}</p>}
 
             {state.phase === "idle" && (
                 <>
@@ -544,7 +544,7 @@ export const InventoryView = () => {
                                     <li key={entry.noteId} className="text-sm">
                                         {entry.name}
                                         {entry.incomplete ? (
-                                            <span className="text-xs text-red-600">
+                                            <span className="text-xs text-destructive">
                                                 {" "}
                                                 — {t("inventory.incompleteBadge")}
                                             </span>
@@ -687,7 +687,7 @@ const FolderRow = ({ folder, online, onStart }: { folder: Folder; online: boolea
                             </div>
                         </div>
                     )}
-                    {printBlocked && <p className="text-sm text-red-600">{t("inventory.printBlocked")}</p>}
+                    {printBlocked && <p className="text-sm text-destructive">{t("inventory.printBlocked")}</p>}
                     <p className="text-muted-foreground text-xs">{t("inventory.tagWriteHint")}</p>
                 </div>
             )}
@@ -890,7 +890,7 @@ const OrphanFinder = () => {
                         {t("inventory.lookup")}
                     </Button>
                 </div>
-                {notFound && <p className="text-sm text-red-600">{t("inventory.numberUnknown")}</p>}
+                {notFound && <p className="text-sm text-destructive">{t("inventory.numberUnknown")}</p>}
                 {result && (
                     <div className="rounded-lg border bg-muted/40 p-3">
                         <p className="font-medium">{result.name}</p>
@@ -929,7 +929,7 @@ const ReportSection = ({
     if (entries.length === 0) return null;
     return (
         <div>
-            <p className={`mb-1 text-sm font-semibold ${tone === "destructive" ? "text-red-600" : ""}`}>
+            <p className={`mb-1 text-sm font-semibold ${tone === "destructive" ? "text-destructive" : ""}`}>
                 {title} ({entries.length})
             </p>
             <ul className="space-y-1">

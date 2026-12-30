@@ -37,3 +37,17 @@ export const formatDateOnly = (value: DateInput, language: string): string =>
 /** Spelled-out date, e.g. "4. März 2026" / "March 4th, 2026". */
 export const formatDateLong = (value: DateInput, language: string): string =>
     formatWith(value, language, "PPP");
+
+/** The pieces of a date for calendar-like layouts. */
+export const formatDateParts = (value: DateInput, language: string) => ({
+    weekday: formatWith(value, language, "EEEE"),
+    weekdayShort: formatWith(value, language, language?.toLowerCase().startsWith("de") ? "EEEEEE" : "EEE"),
+    day: formatWith(value, language, "d"),
+    month: formatWith(value, language, "MMMM"),
+    monthShort: formatWith(value, language, "MMM"),
+    time: formatWith(value, language, "p"),
+});
+
+/** Compact date for lists, e.g. "Fr 8. Januar, 19:30" / "Fri, January 8, 7:30 PM". */
+export const formatDateCompact = (value: DateInput, language: string): string =>
+    formatWith(value, language, language?.toLowerCase().startsWith("de") ? "EEEEEE d. MMMM, p" : "EEE, MMMM d, p");

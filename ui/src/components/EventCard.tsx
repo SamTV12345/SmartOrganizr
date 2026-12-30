@@ -14,7 +14,7 @@ export const EventCard = ({event, onClick}: EventCardProps)=>{
     const {formatDateTime} = useDateFormat()
 
     return  <Card
-        className="h-full cursor-pointer transition hover:border-primary/40 hover:shadow-md"
+        className="h-full cursor-pointer hover:border-primary/40"
         key={event.uid}
         onClick={onClick}
     >

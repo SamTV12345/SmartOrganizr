@@ -207,7 +207,11 @@ export const ClubSettingsForm = ({ club }: Props) => {
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>{t("club-feedback-visibility")}</FormLabel>
-                            <Select value={field.value} onValueChange={field.onChange}>
+                            <Select
+                                value={field.value}
+                                items={visibilityOptions.map((option) => ({ value: option, label: t(`club-visibility-${option}`) }))}
+                                onValueChange={field.onChange}
+                            >
                                 <FormControl>
                                     <SelectTrigger className="w-full">
                                         <SelectValue />
@@ -231,7 +235,11 @@ export const ClubSettingsForm = ({ club }: Props) => {
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>{t("club-reason-visibility")}</FormLabel>
-                            <Select value={field.value} onValueChange={field.onChange}>
+                            <Select
+                                value={field.value}
+                                items={visibilityOptions.map((option) => ({ value: option, label: t(`club-visibility-${option}`) }))}
+                                onValueChange={field.onChange}
+                            >
                                 <FormControl>
                                     <SelectTrigger className="w-full">
                                         <SelectValue />
@@ -254,7 +262,7 @@ export const ClubSettingsForm = ({ club }: Props) => {
                     {t("save")}
                 </Button>
                 {mutation.isSuccess && (
-                    <p className="text-sm text-green-600">{t("saved")}</p>
+                    <p className="text-sm text-ok">{t("saved")}</p>
                 )}
             </form>
         </Form>

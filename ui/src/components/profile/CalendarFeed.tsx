@@ -54,7 +54,7 @@ export const CalendarFeed = () => {
 
     return (
         <Card>
-            <CardHeader className="bg-muted/40 border-b">
+            <CardHeader>
                 <CardTitle>{t("calendarFeed.title")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">

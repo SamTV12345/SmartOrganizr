@@ -33,7 +33,7 @@ export const InstrumentQuizView = () => {
     const instrument = findInstrument(instrumentId);
 
     return (
-        <div className="mx-auto w-full max-w-xl space-y-4 p-4 md:p-6">
+        <div className="mx-auto w-full max-w-xl space-y-6 px-4 py-6 md:px-8 md:py-9">
             <Link
                 to={instrument ? `/help/instruments/${instrument.id}` : "/help"}
                 className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline"
@@ -66,7 +66,7 @@ const Quiz = ({ instrument }: { instrument: Instrument }) => {
     return (
         <>
             <div>
-                <h1 className="text-2xl font-semibold">{t("fingeringQuiz.title")}</h1>
+                <h1 className="text-3xl font-bold md:text-4xl">{t("fingeringQuiz.title")}</h1>
                 <p className="text-muted-foreground text-sm">{t(`help.instrument.${instrument.id}.name`)}</p>
             </div>
             {!round ? (
@@ -94,7 +94,7 @@ const Quiz = ({ instrument }: { instrument: Instrument }) => {
                 <section className="space-y-4">
                     <div role="status">
                         <h2 className="text-lg font-medium">{t("fingeringQuiz.result")}</h2>
-                        <p className="text-2xl font-semibold">
+                        <p className="text-3xl font-bold md:text-4xl">
                             {t("fingeringQuiz.score", { correct: round.length - wrong.length, total: round.length })}
                         </p>
                     </div>
@@ -249,7 +249,7 @@ const Question = (props: QuestionProps) => {
             <div role="status">
                 {checked && (
                     <p className="flex items-center justify-center gap-2 font-medium">
-                        {correct ? <Check className="size-5 text-green-600" /> : <X className="text-destructive size-5" />}
+                        {correct ? <Check className="size-5 text-ok" /> : <X className="text-destructive size-5" />}
                         {t(correct ? "fingeringQuiz.correct" : "fingeringQuiz.wrong")}
                     </p>
                 )}

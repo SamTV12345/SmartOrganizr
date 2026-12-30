@@ -293,7 +293,7 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
                                         setUploads((all) => all.map((x, j) => (j === i ? { ...x, sectionId } : x))),
                                         "pending-part-section",
                                     )}
-                                    <span className={`w-20 text-right text-xs ${u.error ? "text-red-600" : "text-muted-foreground"}`}>
+                                    <span className={`w-20 text-right text-xs ${u.error ? "text-destructive" : "text-muted-foreground"}`}>
                                         {u.error ? t("scores.uploadFailed") : uploading || u.progress > 0 ? `${u.progress} %` : formatBytes(u.file.size)}
                                     </span>
                                 </div>
@@ -325,7 +325,7 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
                             </Button>
                         </div>
                     ) : (
-                        <Button size="sm" variant="ghost" className="text-red-600" onClick={() => setConfirmDelete(true)}>
+                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setConfirmDelete(true)}>
                             <Trash2 className="size-4" />
                             {t("scores.deleteScore")}
                         </Button>

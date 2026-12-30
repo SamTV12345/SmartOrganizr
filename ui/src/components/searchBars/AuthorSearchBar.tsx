@@ -32,5 +32,5 @@ export  const AuthorSearchBar = ()=>{
         }
     },waitTime,[fullTextSearch])
 
-    return <input className="w-8/12 m-2 bg-gray-700 text-white pl-3 pr-3" value={fullTextSearch} onChange={v=>dispatch(setAuthorSearchText(v.target.value))}/>
+    return <input className="border-input bg-card h-11 w-full max-w-sm rounded-lg border px-3" value={fullTextSearch} onChange={v=>dispatch(setAuthorSearchText(v.target.value))}/>
 }

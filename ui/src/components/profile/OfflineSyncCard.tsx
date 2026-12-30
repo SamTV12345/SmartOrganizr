@@ -14,7 +14,7 @@ export const OfflineSyncCard = () => {
 
     return (
         <Card>
-            <CardHeader className="bg-muted/40 border-b">
+            <CardHeader>
                 <CardTitle>{t("offline.cardTitle")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -35,7 +35,7 @@ export const OfflineSyncCard = () => {
                         {syncing ? t("offline.syncing") : t("offline.syncNow")}
                     </Button>
                 </div>
-                {lastError && <p className="text-sm text-red-600">{t("offline.syncFailed")}</p>}
+                {lastError && <p className="text-sm text-destructive">{t("offline.syncFailed")}</p>}
             </CardContent>
         </Card>
     );

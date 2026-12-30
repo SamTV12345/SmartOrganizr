@@ -41,7 +41,7 @@ const NotePicker: FC<{ existingIds: string[], onPick: (note: ProgramNote) => voi
                     setTerm("")
                 }}>{w.name}</Button>
             </li>)}
-            {results.length === 0 && <li className="text-sm text-gray-400">{t('noNotesFound')}</li>}
+            {results.length === 0 && <li className="text-sm text-muted-foreground">{t('noNotesFound')}</li>}
         </ul>}
     </div>
 }
@@ -129,7 +129,7 @@ export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
                 saveConcert(nextNotes.map(n => n.id))
             }}/>
             <div className="grid grid-cols-1 gap-4">
-                {notes.length === 0 && <div className="text-sm text-gray-400">{t('noNotesInConcert')}</div>}
+                {notes.length === 0 && <div className="text-sm text-muted-foreground">{t('noNotesInConcert')}</div>}
                 {notes.map(note => <div key={note.id} className="flex items-center gap-2" draggable
                                         onDragStart={(e) => {
                                             setDraggedId(note.id)

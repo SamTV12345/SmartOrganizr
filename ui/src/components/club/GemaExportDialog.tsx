@@ -115,7 +115,7 @@ export const GemaExportDialog = ({ clubId, eventId, onClose }: Props) => {
         </DialogHeader>
 
         {isPending && <p className="text-muted-foreground">{t("gema.loading")}</p>}
-        {isError && <p className="text-red-600">{t("gema.error")}</p>}
+        {isError && <p className="text-destructive">{t("gema.error")}</p>}
         {data && rows.length === 0 && <p data-testid="gema-empty">{t("gema.empty")}</p>}
 
         {rows.length > 0 && (
@@ -174,7 +174,7 @@ export const GemaExportDialog = ({ clubId, eventId, onClose }: Props) => {
               <p>{t("gema.names")}</p>
               <p>{t("gema.localOnly")}</p>
             </div>
-            {printBlocked && <p className="text-red-600">{t("gema.printBlocked")}</p>}
+            {printBlocked && <p className="text-destructive">{t("gema.printBlocked")}</p>}
 
             <DialogFooter>
               <Button variant="outline" onClick={print} data-testid="gema-print">

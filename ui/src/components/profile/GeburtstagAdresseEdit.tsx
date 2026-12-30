@@ -38,7 +38,7 @@ export const GeburtstagAdresseEdit = ()=>{
 
 
     return    <Card>
-        <CardHeader className="bg-muted/40 border-b">
+        <CardHeader>
             <CardTitle>{t("profilePage.birthdayAddress")}</CardTitle>
         </CardHeader>
         <CardContent>

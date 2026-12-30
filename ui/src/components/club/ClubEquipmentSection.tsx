@@ -30,10 +30,10 @@ type Props = {
 const KIND_ICONS = { INSTRUMENT: Music, UNIFORM: Shirt, OTHER: Package };
 
 const STATUS_STYLES: Record<Exclude<EquipmentStatus, "all">, string> = {
-    available: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
-    lent: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
-    overdue: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
-    maintenance: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",
+    available: "bg-ok/15 text-ok",
+    lent: "bg-accent text-accent-foreground",
+    overdue: "bg-destructive/15 text-destructive",
+    maintenance: "bg-brass/25 text-foreground",
     retired: "bg-muted text-muted-foreground",
 };
 
@@ -87,7 +87,7 @@ const MyEquipment: FC<{ clubId: string }> = ({ clubId }) => {
                 {isLoading ? (
                     <p className="text-sm text-muted-foreground">{t("equipment.loading")}</p>
                 ) : isError ? (
-                    <p className="text-sm text-red-600">{t("equipment.loadFailed")}</p>
+                    <p className="text-sm text-destructive">{t("equipment.loadFailed")}</p>
                 ) : !loans?.length ? (
                     <p className="text-sm text-muted-foreground">{t("equipment.mine.empty")}</p>
                 ) : (
@@ -208,7 +208,7 @@ const ManagedEquipment: FC<{ clubId: string; members: EquipmentMember[] }> = ({ 
             {isLoading ? (
                 <p className="text-sm text-muted-foreground">{t("equipment.loading")}</p>
             ) : isError ? (
-                <p className="text-sm text-red-600">{t("equipment.loadFailed")}</p>
+                <p className="text-sm text-destructive">{t("equipment.loadFailed")}</p>
             ) : visible.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t(items.length === 0 ? "equipment.empty" : "equipment.noMatch")}</p>
             ) : (
@@ -320,7 +320,7 @@ const EquipmentDetails: FC<{ clubId: string; item: ClubEquipment; onEdit: () => 
                 </Button>
             </div>
             {isError ? (
-                <p className="text-red-600">{t("equipment.loadFailed")}</p>
+                <p className="text-destructive">{t("equipment.loadFailed")}</p>
             ) : (
                 loans && (
                     <ul className="space-y-1" data-testid="equipment-history">

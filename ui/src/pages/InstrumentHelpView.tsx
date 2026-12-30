@@ -1,3 +1,4 @@
+import { cn } from "@/src/lib/utils";
 import { ReactNode, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -63,14 +64,14 @@ export const InstrumentHelpView = () => {
     }
 
     return (
-        <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
             {backLink}
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-semibold">{t(`help.instrument.${instrument.id}.name`)}</h1>
+                    <h1 className="text-3xl font-bold md:text-4xl">{t(`help.instrument.${instrument.id}.name`)}</h1>
                     <p className="text-muted-foreground text-sm">{t(`help.instrument.${instrument.id}.info`)}</p>
                 </div>
-                <Link to={`/help/instruments/${instrument.id}/quiz`} className={buttonVariants({ variant: "outline" })}>
+                <Link to={`/help/instruments/${instrument.id}/quiz`} className={cn(buttonVariants({ variant: "outline" }))}>
                     {t("fingeringQuiz.title")}
                 </Link>
             </div>

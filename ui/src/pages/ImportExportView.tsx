@@ -53,14 +53,7 @@ export const ImportExportView = () => {
     }
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 md:px-6 md:py-8">
-            <section className="rounded-2xl border bg-gradient-to-br from-primary/10 via-background to-secondary/30 p-6">
-                <h1 className="text-3xl font-semibold tracking-tight">{t("io")}</h1>
-                <p className="text-muted-foreground mt-2 text-sm">
-                    {t("importExport.subtitle")}
-                </p>
-            </section>
-
+        <div className="space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -74,7 +67,7 @@ export const ImportExportView = () => {
                 <CardContent className="space-y-4">
                     <div className="grid gap-2">
                         <Label>{t("folders")}</Label>
-                        <Select value={selectedFolder} onValueChange={(v) => setSelectedFolder(v ?? undefined)}>
+                        <Select value={selectedFolder} items={folders.map((entry) => ({ value: entry.id, label: entry.name }))} onValueChange={(v) => setSelectedFolder(v ?? undefined)}>
                             <SelectTrigger className="w-full">
                                 <SelectValue placeholder={t("importExport.folderPlaceholder")}/>
                             </SelectTrigger>
@@ -100,11 +93,11 @@ export const ImportExportView = () => {
                         )}
                     </div>
                     {exportError && (
-                        <p className="text-sm text-red-500">{exportError}</p>
+                        <p className="text-sm text-destructive">{exportError}</p>
                     )}
                 </CardContent>
             </Card>
-        </main>
+        </div>
     )
 }
 

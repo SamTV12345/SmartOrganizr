@@ -11,7 +11,7 @@ export const CreateFolder = ()=>{
     const {t} = useTranslation()
 
     return <div className="col-span-2  grid grid-cols-2 gap-5">
-        <div className="border-b border-gray-60 w-full col-span-2"/>
+        <div className="border-b border-border w-full col-span-2"/>
             <h2 className="text-2xl col-span-2">{t('createFolder')}</h2>
         <FormInput id={'name'} label={t('name')} value={name} onChange={(v)=>dispatch(setElementName(v))}/>
         <FormInput id={'description'} label={t('description')} value={description} onChange={(v)=>dispatch(setElementDescription(v))}/>
