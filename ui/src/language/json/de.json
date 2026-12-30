@@ -844,6 +844,42 @@
     "toast": "Bitte antworte noch: {{summary}}",
     "answer": "Jetzt antworten"
   },
+  "lineup": {
+    "missing": "{{section}} fehlt",
+    "unsure": "{{section}} unsicher",
+    "ok": "Besetzung steht",
+    "details": "Besetzung anzeigen",
+    "hide": "Besetzung ausblenden",
+    "status": {
+      "OK": "ok",
+      "UNSURE": "unsicher",
+      "MISSING": "fehlt"
+    },
+    "answer": {
+      "YES": "Zugesagt",
+      "MAYBE": "Vielleicht",
+      "OPEN": "Offen",
+      "NO": "Abgesagt",
+      "ABSENT": "Abwesend"
+    },
+    "count": {
+      "yes": "{{count}} zugesagt",
+      "maybe": "{{count}} vielleicht",
+      "open": "{{count}} offen",
+      "no": "{{count}} abgesagt/abwesend"
+    },
+    "min": "mind. {{count}}",
+    "noMin": "keine Mindestbesetzung",
+    "unassigned_one": "{{count}} Mitglied ist keinem Register zugeordnet und zählt nicht mit.",
+    "unassigned_other": "{{count}} Mitglieder sind keinem Register zugeordnet und zählen nicht mit.",
+    "namesHidden": "Laut Vereinseinstellungen siehst du nicht alle Rückmeldungen mit Namen.",
+    "loadFailed": "Besetzung konnte nicht geladen werden.",
+    "minLabel": "Mindestbesetzung",
+    "minFor": "Mindestbesetzung {{section}}",
+    "minHint": "Mindestbesetzung: So viele Zusagen braucht das Register pro Termin. Leer = keine Prüfung.",
+    "minInvalid": "Bitte 1 bis 999 eintragen oder leer lassen.",
+    "saveFailed": "Mindestbesetzung konnte nicht gespeichert werden."
+  },
   "help": {
     "title": "Hilfe",
     "instruments": "Instrumente",

@@ -34,6 +34,7 @@ import { apiURL } from "@/src/Keycloak"
 import { useQuery } from "@tanstack/react-query"
 import { useDateFormat } from "@/src/hooks/useDateFormat"
 import { RehearsalPrepToggle } from "@/src/components/club/RehearsalPrepSection"
+import { LineupCheck } from "@/src/components/club/LineupCheck"
 
 type Props = {
   clubId: string
@@ -120,6 +121,15 @@ export const ClubEventsManager = ({
       return showPast ? bt - at : at - bt
     })
 
+  // One request for the whole list; the server only answers club managers.
+  const { data: lineupData } = $api.useQuery(
+    "get",
+    "/v1/clubs/{clubId}/lineup",
+    { params: { path: { clubId } } },
+    { enabled: canManage && !showPast },
+  )
+  const lineupByEvent = new Map((lineupData ?? []).map((lineup) => [lineup.eventId, lineup]))
+
   const { data: sectionsData } = useQuery<ClubSection[]>({
     queryKey: ["club-sections", clubId],
     queryFn: async () => (await axios.get<ClubSection[]>(`${apiURL}/v1/clubs/${clubId}/sections`)).data,
@@ -137,6 +147,8 @@ export const ClubEventsManager = ({
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["get", "/v1/clubs/{clubId}/events"] })
     queryClient.invalidateQueries({ queryKey: ["get", "/v1/club-events"] })
+    queryClient.invalidateQueries({ queryKey: ["get", "/v1/clubs/{clubId}/lineup"] })
+    queryClient.invalidateQueries({ queryKey: ["get", "/v1/clubs/{clubId}/events/{eventId}/lineup"] })
   }
 
   const create = $api.useMutation("post", "/v1/clubs/{clubId}/events", {
@@ -488,6 +500,9 @@ export const ClubEventsManager = ({
               </span>
               <ExpectedBadge clubId={clubId} eventId={event.id} />
             </p>
+            {canManage && !showPast && !event.cancelled && lineupByEvent.has(event.id) && (
+              <LineupCheck clubId={clubId} lineup={lineupByEvent.get(event.id)!} />
+            )}
             <AttendanceToggle clubId={clubId} eventId={event.id} />
             <RehearsalPrepToggle clubId={clubId} eventId={event.id} canManage={canManage} />
             {canManage && !showPast && !event.cancelled && event.undecidedCount > 0 && (

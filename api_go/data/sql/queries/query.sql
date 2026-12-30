@@ -908,12 +908,15 @@ DELETE FROM club_section WHERE id = ? AND club_id = ?;
 SELECT * FROM club_section WHERE id = ? AND club_id = ?;
 
 -- name: ListClubSections :many
-SELECT s.id, s.name, COUNT(p.user_id) AS member_count
+SELECT s.id, s.name, s.min_lineup, COUNT(p.user_id) AS member_count
 FROM club_section s
          LEFT JOIN club_participant p ON p.section_fk = s.id
 WHERE s.club_id = ?
-GROUP BY s.id, s.name
+GROUP BY s.id, s.name, s.min_lineup
 ORDER BY s.name;
+
+-- name: UpdateClubSectionMinLineup :exec
+UPDATE club_section SET min_lineup = ? WHERE id = ? AND club_id = ?;
 
 -- name: UpdateClubMemberSection :exec
 UPDATE club_participant SET section_fk = ?, section_leader = ? WHERE club_id = ? AND user_id = ?;
@@ -946,6 +949,23 @@ ORDER BY a.start_date;
 SELECT user_id FROM club_absence
 WHERE club_id = sqlc.arg(club_id)
   AND start_date <= sqlc.arg(on_date) AND end_date >= sqlc.arg(on_date);
+
+-- ==== lineup check ====
+
+-- name: ListLineupEvents :many
+SELECT id, section_fk, start_date FROM club_events
+WHERE club_id = sqlc.arg(club_id) AND cancelled = 0 AND start_date > sqlc.arg(since)
+ORDER BY start_date;
+
+-- name: ListLineupResponses :many
+SELECT r.event_id, r.user_id, r.status
+FROM club_event_response r
+JOIN club_events e ON e.id = r.event_id
+WHERE e.club_id = sqlc.arg(club_id) AND e.cancelled = 0 AND e.start_date > sqlc.arg(since);
+
+-- name: ListLineupAbsences :many
+SELECT user_id, start_date, end_date FROM club_absence
+WHERE club_id = sqlc.arg(club_id) AND end_date >= sqlc.arg(from_day);
 
 -- ==== polls ====
 

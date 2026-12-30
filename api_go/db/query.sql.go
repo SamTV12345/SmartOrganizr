@@ -2708,7 +2708,7 @@ func (q *Queries) FindClubPollOption(ctx context.Context, arg FindClubPollOption
 }
 
 const findClubSection = `-- name: FindClubSection :one
-SELECT id, club_id, name FROM club_section WHERE id = ? AND club_id = ?
+SELECT id, club_id, name, min_lineup FROM club_section WHERE id = ? AND club_id = ?
 `
 
 type FindClubSectionParams struct {
@@ -2719,7 +2719,12 @@ type FindClubSectionParams struct {
 func (q *Queries) FindClubSection(ctx context.Context, arg FindClubSectionParams) (ClubSection, error) {
 	row := q.db.QueryRowContext(ctx, findClubSection, arg.ID, arg.ClubID)
 	var i ClubSection
-	err := row.Scan(&i.ID, &i.ClubID, &i.Name)
+	err := row.Scan(
+		&i.ID,
+		&i.ClubID,
+		&i.Name,
+		&i.MinLineup,
+	)
 	return i, err
 }
 
@@ -4948,17 +4953,18 @@ func (q *Queries) ListClubScores(ctx context.Context, clubID string) ([]ListClub
 }
 
 const listClubSections = `-- name: ListClubSections :many
-SELECT s.id, s.name, COUNT(p.user_id) AS member_count
+SELECT s.id, s.name, s.min_lineup, COUNT(p.user_id) AS member_count
 FROM club_section s
          LEFT JOIN club_participant p ON p.section_fk = s.id
 WHERE s.club_id = ?
-GROUP BY s.id, s.name
+GROUP BY s.id, s.name, s.min_lineup
 ORDER BY s.name
 `
 
 type ListClubSectionsRow struct {
 	ID          string
 	Name        string
+	MinLineup   sql.NullInt32
 	MemberCount int64
 }
 
@@ -4971,7 +4977,12 @@ func (q *Queries) ListClubSections(ctx context.Context, clubID string) ([]ListCl
 	var items []ListClubSectionsRow
 	for rows.Next() {
 		var i ListClubSectionsRow
-		if err := rows.Scan(&i.ID, &i.Name, &i.MemberCount); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.MinLineup,
+			&i.MemberCount,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -5166,6 +5177,128 @@ func (q *Queries) ListEventsDueForReminder(ctx context.Context, arg ListEventsDu
 			&i.StartDate,
 			&i.ClubName,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLineupAbsences = `-- name: ListLineupAbsences :many
+SELECT user_id, start_date, end_date FROM club_absence
+WHERE club_id = ? AND end_date >= ?
+`
+
+type ListLineupAbsencesParams struct {
+	ClubID  string
+	FromDay time.Time
+}
+
+type ListLineupAbsencesRow struct {
+	UserID    string
+	StartDate time.Time
+	EndDate   time.Time
+}
+
+func (q *Queries) ListLineupAbsences(ctx context.Context, arg ListLineupAbsencesParams) ([]ListLineupAbsencesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLineupAbsences, arg.ClubID, arg.FromDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLineupAbsencesRow
+	for rows.Next() {
+		var i ListLineupAbsencesRow
+		if err := rows.Scan(&i.UserID, &i.StartDate, &i.EndDate); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLineupEvents = `-- name: ListLineupEvents :many
+
+SELECT id, section_fk, start_date FROM club_events
+WHERE club_id = ? AND cancelled = 0 AND start_date > ?
+ORDER BY start_date
+`
+
+type ListLineupEventsParams struct {
+	ClubID string
+	Since  time.Time
+}
+
+type ListLineupEventsRow struct {
+	ID        string
+	SectionFk sql.NullString
+	StartDate time.Time
+}
+
+// ==== lineup check ====
+func (q *Queries) ListLineupEvents(ctx context.Context, arg ListLineupEventsParams) ([]ListLineupEventsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLineupEvents, arg.ClubID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLineupEventsRow
+	for rows.Next() {
+		var i ListLineupEventsRow
+		if err := rows.Scan(&i.ID, &i.SectionFk, &i.StartDate); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLineupResponses = `-- name: ListLineupResponses :many
+SELECT r.event_id, r.user_id, r.status
+FROM club_event_response r
+JOIN club_events e ON e.id = r.event_id
+WHERE e.club_id = ? AND e.cancelled = 0 AND e.start_date > ?
+`
+
+type ListLineupResponsesParams struct {
+	ClubID string
+	Since  time.Time
+}
+
+type ListLineupResponsesRow struct {
+	EventID string
+	UserID  string
+	Status  string
+}
+
+func (q *Queries) ListLineupResponses(ctx context.Context, arg ListLineupResponsesParams) ([]ListLineupResponsesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLineupResponses, arg.ClubID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLineupResponsesRow
+	for rows.Next() {
+		var i ListLineupResponsesRow
+		if err := rows.Scan(&i.EventID, &i.UserID, &i.Status); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -6405,6 +6538,21 @@ func (q *Queries) UpdateClubScorePart(ctx context.Context, arg UpdateClubScorePa
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const updateClubSectionMinLineup = `-- name: UpdateClubSectionMinLineup :exec
+UPDATE club_section SET min_lineup = ? WHERE id = ? AND club_id = ?
+`
+
+type UpdateClubSectionMinLineupParams struct {
+	MinLineup sql.NullInt32
+	ID        string
+	ClubID    string
+}
+
+func (q *Queries) UpdateClubSectionMinLineup(ctx context.Context, arg UpdateClubSectionMinLineupParams) error {
+	_, err := q.db.ExecContext(ctx, updateClubSectionMinLineup, arg.MinLineup, arg.ID, arg.ClubID)
+	return err
 }
 
 const updateConcert = `-- name: UpdateConcert :exec
