@@ -13,6 +13,10 @@ export const HelpView = () => {
                 <h1 className="text-2xl font-semibold">{t("help.instruments")}</h1>
                 <p className="text-muted-foreground text-sm">{t("help.instrumentsHint")}</p>
             </div>
+            <Link to="/help/scales" className="hover:bg-accent bg-card block rounded-md border p-3">
+                <span className="block font-medium">{t("scales.title")}</span>
+                <span className="text-muted-foreground block text-sm">{t("scales.hint")}</span>
+            </Link>
             {GROUPS.map((group) => (
                 <Card key={group}>
                     <CardHeader>
