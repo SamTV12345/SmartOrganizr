@@ -45,6 +45,9 @@ export type ClubChatPostMessage = Schemas["dto.ClubChatPostMessageDto"];
 export type ClubInvitePost = Schemas["dto.ClubInvitePostDto"];
 export type ClubMemberRolePatch = Schemas["dto.ClubMemberRolePatchDto"];
 export type ClubSection = Schemas["dto.ClubSectionDto"];
+export type EventLineup = Schemas["dto.EventLineupDto"];
+export type LineupSection = Schemas["dto.LineupSectionDto"];
+export type LineupMember = Schemas["dto.LineupMemberDto"];
 
 export type IdentifyCandidate = Schemas["service.IdentifyCandidate"];
 export type SweepReport = Schemas["service.SweepReport"];

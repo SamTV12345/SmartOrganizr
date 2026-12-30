@@ -320,9 +320,10 @@ type ClubScorePartChoice struct {
 }
 
 type ClubSection struct {
-	ID     string
-	ClubID string
-	Name   string
+	ID        string
+	ClubID    string
+	Name      string
+	MinLineup sql.NullInt32
 }
 
 type Concert struct {

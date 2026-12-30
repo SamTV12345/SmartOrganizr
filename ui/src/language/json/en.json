@@ -765,6 +765,42 @@
     "toast": "Please still answer: {{summary}}",
     "answer": "Answer now"
   },
+  "lineup": {
+    "missing": "{{section}} missing",
+    "unsure": "{{section}} unsure",
+    "ok": "Lineup complete",
+    "details": "Show lineup",
+    "hide": "Hide lineup",
+    "status": {
+      "OK": "ok",
+      "UNSURE": "unsure",
+      "MISSING": "missing"
+    },
+    "answer": {
+      "YES": "Confirmed",
+      "MAYBE": "Maybe",
+      "OPEN": "Open",
+      "NO": "Declined",
+      "ABSENT": "Absent"
+    },
+    "count": {
+      "yes": "{{count}} confirmed",
+      "maybe": "{{count}} maybe",
+      "open": "{{count}} open",
+      "no": "{{count}} declined/absent"
+    },
+    "min": "min. {{count}}",
+    "noMin": "no minimum",
+    "unassigned_one": "{{count}} member has no section and is not counted.",
+    "unassigned_other": "{{count}} members have no section and are not counted.",
+    "namesHidden": "Your club settings hide some of the responses with names from you.",
+    "loadFailed": "Could not load the lineup.",
+    "minLabel": "Minimum lineup",
+    "minFor": "Minimum lineup {{section}}",
+    "minHint": "Minimum lineup: how many confirmations the section needs per event. Empty = no check.",
+    "minInvalid": "Enter 1 to 999 or leave it empty.",
+    "saveFailed": "Could not save the minimum lineup."
+  },
   "help": {
     "title": "Help",
     "instruments": "Instruments",

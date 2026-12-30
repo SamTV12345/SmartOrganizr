@@ -1037,6 +1037,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/lineup": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-events"
+                ],
+                "summary": "Lineup check of one event including names (managers only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.EventLineupDto"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/program": {
             "get": {
                 "produces": [
@@ -1476,6 +1511,37 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/lineup": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-events"
+                ],
+                "summary": "Lineup check per section for all upcoming events, without names (managers only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.EventLineupDto"
+                            }
+                        }
                     }
                 }
             }
@@ -2937,6 +3003,47 @@ const docTemplate = `{
                         "name": "sectionId",
                         "in": "path",
                         "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/clubs/{clubId}/sections/{sectionId}/min-lineup": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "clubs"
+                ],
+                "summary": "Set the minimum lineup of a section, null = no check (managers only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Section ID",
+                        "name": "sectionId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Minimum lineup",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ClubSectionMinLineupDto"
+                        }
                     }
                 ],
                 "responses": {
@@ -5958,8 +6065,21 @@ const docTemplate = `{
                 "memberCount": {
                     "type": "integer"
                 },
+                "minLineup": {
+                    "description": "MinLineup is absent when the section is not checked.",
+                    "type": "integer"
+                },
                 "name": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.ClubSectionMinLineupDto": {
+            "type": "object",
+            "properties": {
+                "minLineup": {
+                    "description": "MinLineup nil turns the check off for the section.",
+                    "type": "integer"
                 }
             }
         },
@@ -6142,6 +6262,33 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.EventLineupDto": {
+            "type": "object",
+            "required": [
+                "eventId",
+                "sections",
+                "unassignedCount"
+            ],
+            "properties": {
+                "eventId": {
+                    "type": "string"
+                },
+                "namesHidden": {
+                    "description": "NamesHidden is true when the feedback visibility hides at least one member.",
+                    "type": "boolean"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LineupSectionDto"
+                    }
+                },
+                "unassignedCount": {
+                    "description": "UnassignedCount is the number of members without a section; they are not\npart of any check. Always 0 for section events.",
+                    "type": "integer"
+                }
+            }
+        },
         "dto.Folder": {
             "type": "object",
             "required": [
@@ -6320,6 +6467,82 @@ const docTemplate = `{
                 },
                 "url": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.LineupMemberDto": {
+            "type": "object",
+            "required": [
+                "answer",
+                "displayName",
+                "userId"
+            ],
+            "properties": {
+                "answer": {
+                    "type": "string",
+                    "enum": [
+                        "YES",
+                        "MAYBE",
+                        "OPEN",
+                        "NO",
+                        "ABSENT"
+                    ]
+                },
+                "displayName": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.LineupSectionDto": {
+            "type": "object",
+            "required": [
+                "maybeCount",
+                "noCount",
+                "openCount",
+                "sectionId",
+                "sectionName",
+                "yesCount"
+            ],
+            "properties": {
+                "maybeCount": {
+                    "type": "integer"
+                },
+                "members": {
+                    "description": "Members is only filled for a single event, limited to the rows the\nclub's feedback visibility lets the caller see.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LineupMemberDto"
+                    }
+                },
+                "minLineup": {
+                    "type": "integer"
+                },
+                "noCount": {
+                    "description": "NoCount covers declined members and those with an absence.",
+                    "type": "integer"
+                },
+                "openCount": {
+                    "type": "integer"
+                },
+                "sectionId": {
+                    "type": "string"
+                },
+                "sectionName": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "OK",
+                        "UNSURE",
+                        "MISSING"
+                    ]
+                },
+                "yesCount": {
+                    "type": "integer"
                 }
             }
         },

@@ -299,6 +299,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Get("/:clubId/sections", controllers.GetClubSections)
 		r.Post("/:clubId/sections", controllers.PostClubSection)
 		r.Put("/:clubId/sections/:sectionId", controllers.PutClubSection)
+		r.Put("/:clubId/sections/:sectionId/min-lineup", controllers.PutClubSectionMinLineup)
 		r.Delete("/:clubId/sections/:sectionId", controllers.DeleteClubSection)
 		// "/members/me" must be registered before "/members/:memberUserId"
 		r.Delete("/:clubId/members/me", controllers.LeaveClub)
@@ -333,6 +334,8 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Put("/:clubId/events/:eventId/response", controllers.RespondToClubEvent)
 		r.Get("/:clubId/events/:eventId/attendance", controllers.GetClubEventAttendance)
 		r.Get("/:clubId/events/:eventId/availability", controllers.GetClubEventAvailability)
+		r.Get("/:clubId/lineup", controllers.ListClubLineup)
+		r.Get("/:clubId/events/:eventId/lineup", controllers.GetClubEventLineup)
 		r.Get("/:clubId/events/:eventId/program", controllers.GetClubEventProgram)
 		r.Put("/:clubId/events/:eventId/program", controllers.ReplaceClubEventProgram)
 		r.Get("/:clubId/events/:eventId/program/playlist", controllers.GetClubEventPlaylist)

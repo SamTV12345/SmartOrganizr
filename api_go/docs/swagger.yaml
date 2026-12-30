@@ -907,8 +907,17 @@ definitions:
         type: string
       memberCount:
         type: integer
+      minLineup:
+        description: MinLineup is absent when the section is not checked.
+        type: integer
       name:
         type: string
+    type: object
+  dto.ClubSectionMinLineupDto:
+    properties:
+      minLineup:
+        description: MinLineup nil turns the check off for the section.
+        type: integer
     type: object
   dto.ClubSectionUpsertDto:
     properties:
@@ -1035,6 +1044,28 @@ definitions:
       userId:
         type: string
     type: object
+  dto.EventLineupDto:
+    properties:
+      eventId:
+        type: string
+      namesHidden:
+        description: NamesHidden is true when the feedback visibility hides at least
+          one member.
+        type: boolean
+      sections:
+        items:
+          $ref: '#/definitions/dto.LineupSectionDto'
+        type: array
+      unassignedCount:
+        description: |-
+          UnassignedCount is the number of members without a section; they are not
+          part of any check. Always 0 for section events.
+        type: integer
+    required:
+    - eventId
+    - sections
+    - unassignedCount
+    type: object
   dto.Folder:
     properties:
       creationDate:
@@ -1158,6 +1189,63 @@ definitions:
     - clientId
     - realm
     - url
+    type: object
+  dto.LineupMemberDto:
+    properties:
+      answer:
+        enum:
+        - "YES"
+        - MAYBE
+        - OPEN
+        - "NO"
+        - ABSENT
+        type: string
+      displayName:
+        type: string
+      userId:
+        type: string
+    required:
+    - answer
+    - displayName
+    - userId
+    type: object
+  dto.LineupSectionDto:
+    properties:
+      maybeCount:
+        type: integer
+      members:
+        description: |-
+          Members is only filled for a single event, limited to the rows the
+          club's feedback visibility lets the caller see.
+        items:
+          $ref: '#/definitions/dto.LineupMemberDto'
+        type: array
+      minLineup:
+        type: integer
+      noCount:
+        description: NoCount covers declined members and those with an absence.
+        type: integer
+      openCount:
+        type: integer
+      sectionId:
+        type: string
+      sectionName:
+        type: string
+      status:
+        enum:
+        - OK
+        - UNSURE
+        - MISSING
+        type: string
+      yesCount:
+        type: integer
+    required:
+    - maybeCount
+    - noCount
+    - openCount
+    - sectionId
+    - sectionName
+    - yesCount
     type: object
   dto.MappeTagResponse:
     properties:
@@ -2469,6 +2557,29 @@ paths:
       summary: Soft-cancel a native club event
       tags:
       - club-events
+  /v1/clubs/{clubId}/events/{eventId}/lineup:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.EventLineupDto'
+      summary: Lineup check of one event including names (managers only)
+      tags:
+      - club-events
   /v1/clubs/{clubId}/events/{eventId}/program:
     get:
       parameters:
@@ -2761,6 +2872,27 @@ paths:
       summary: Revoke a pending club invitation
       tags:
       - clubs
+  /v1/clubs/{clubId}/lineup:
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.EventLineupDto'
+            type: array
+      summary: Lineup check per section for all upcoming events, without names (managers
+        only)
+      tags:
+      - club-events
   /v1/clubs/{clubId}/me/permissions:
     get:
       parameters:
@@ -3723,6 +3855,33 @@ paths:
         "204":
           description: No Content
       summary: Rename a section (managers only)
+      tags:
+      - clubs
+  /v1/clubs/{clubId}/sections/{sectionId}/min-lineup:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Section ID
+        in: path
+        name: sectionId
+        required: true
+        type: string
+      - description: Minimum lineup
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClubSectionMinLineupDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Set the minimum lineup of a section, null = no check (managers only)
       tags:
       - clubs
   /v1/clubs/{clubId}/stats/attendance:

@@ -1188,6 +1188,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/events/{eventId}/lineup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lineup check of one event including names (managers only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.EventLineupDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/events/{eventId}/program": {
         parameters: {
             query?: never;
@@ -1671,6 +1712,45 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/lineup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lineup check per section for all upcoming events, without names (managers only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.EventLineupDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3168,6 +3248,50 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/sections/{sectionId}/min-lineup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the minimum lineup of a section, null = no check (managers only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Section ID */
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Minimum lineup */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ClubSectionMinLineupDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5697,7 +5821,13 @@ export interface components {
         "dto.ClubSectionDto": {
             id?: string;
             memberCount?: number;
+            /** @description MinLineup is absent when the section is not checked. */
+            minLineup?: number;
             name?: string;
+        };
+        "dto.ClubSectionMinLineupDto": {
+            /** @description MinLineup nil turns the check off for the section. */
+            minLineup?: number;
         };
         "dto.ClubSectionUpsertDto": {
             name: string;
@@ -5755,6 +5885,17 @@ export interface components {
             status?: string;
             userId?: string;
         };
+        "dto.EventLineupDto": {
+            eventId: string;
+            /** @description NamesHidden is true when the feedback visibility hides at least one member. */
+            namesHidden?: boolean;
+            sections: components["schemas"]["dto.LineupSectionDto"][];
+            /**
+             * @description UnassignedCount is the number of members without a section; they are not
+             *     part of any check. Always 0 for section events.
+             */
+            unassignedCount: number;
+        };
         "dto.Folder": {
             creationDate: string;
             creator: components["schemas"]["dto.User"];
@@ -5807,6 +5948,29 @@ export interface components {
             clientId: string;
             realm: string;
             url: string;
+        };
+        "dto.LineupMemberDto": {
+            /** @enum {string} */
+            answer: "YES" | "MAYBE" | "OPEN" | "NO" | "ABSENT";
+            displayName: string;
+            userId: string;
+        };
+        "dto.LineupSectionDto": {
+            maybeCount: number;
+            /**
+             * @description Members is only filled for a single event, limited to the rows the
+             *     club's feedback visibility lets the caller see.
+             */
+            members?: components["schemas"]["dto.LineupMemberDto"][];
+            minLineup?: number;
+            /** @description NoCount covers declined members and those with an absence. */
+            noCount: number;
+            openCount: number;
+            sectionId: string;
+            sectionName: string;
+            /** @enum {string} */
+            status?: "OK" | "UNSURE" | "MISSING";
+            yesCount: number;
         };
         "dto.MappeTagResponse": {
             tagId?: string;
