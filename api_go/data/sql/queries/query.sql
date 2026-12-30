@@ -1053,6 +1053,23 @@ FROM club_event_program p
 WHERE p.event_id = ?
 ORDER BY p.position;
 
+-- name: ListEventProgramWorks :many
+-- Program rows with composer/arranger of the linked club score and of the linked
+-- library note. Scores only count within the event's own club, notes only while
+-- their owner is a member of it.
+SELECT p.id, p.title, p.duration_minutes,
+       score.composer AS score_composer, score.arranger AS score_arranger,
+       composer.name AS note_composer, arranger.name AS note_arranger
+FROM club_event_program p
+         JOIN club_events e ON e.id = p.event_id
+         LEFT JOIN club_score score ON score.id = p.score_id AND score.club_id = e.club_id
+         LEFT JOIN elements note ON note.id = p.note_id
+             AND EXISTS (SELECT 1 FROM club_participant cp WHERE cp.club_id = e.club_id AND cp.user_id = note.user_id_fk)
+         LEFT JOIN authors composer ON composer.id = note.composer_id_fk
+         LEFT JOIN authors arranger ON arranger.id = note.arranger_id_fk
+WHERE p.event_id = ? AND e.club_id = ?
+ORDER BY p.position;
+
 -- name: ListPlayableNotesForUser :many
 -- Lightweight library listing for setlist matching: never loads the PDF blob.
 SELECT id, name, wikidata_id, CAST(pdf_content IS NOT NULL AND LENGTH(pdf_content) > 0 AS SIGNED) AS has_pdf

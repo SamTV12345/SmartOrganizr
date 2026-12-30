@@ -5025,6 +5025,70 @@ func (q *Queries) ListEventProgramWithSource(ctx context.Context, eventID string
 	return items, nil
 }
 
+const listEventProgramWorks = `-- name: ListEventProgramWorks :many
+SELECT p.id, p.title, p.duration_minutes,
+       score.composer AS score_composer, score.arranger AS score_arranger,
+       composer.name AS note_composer, arranger.name AS note_arranger
+FROM club_event_program p
+         JOIN club_events e ON e.id = p.event_id
+         LEFT JOIN club_score score ON score.id = p.score_id AND score.club_id = e.club_id
+         LEFT JOIN elements note ON note.id = p.note_id
+             AND EXISTS (SELECT 1 FROM club_participant cp WHERE cp.club_id = e.club_id AND cp.user_id = note.user_id_fk)
+         LEFT JOIN authors composer ON composer.id = note.composer_id_fk
+         LEFT JOIN authors arranger ON arranger.id = note.arranger_id_fk
+WHERE p.event_id = ? AND e.club_id = ?
+ORDER BY p.position
+`
+
+type ListEventProgramWorksParams struct {
+	EventID string
+	ClubID  string
+}
+
+type ListEventProgramWorksRow struct {
+	ID              string
+	Title           string
+	DurationMinutes sql.NullInt32
+	ScoreComposer   sql.NullString
+	ScoreArranger   sql.NullString
+	NoteComposer    sql.NullString
+	NoteArranger    sql.NullString
+}
+
+// Program rows with composer/arranger of the linked club score and of the linked
+// library note. Scores only count within the event's own club, notes only while
+// their owner is a member of it.
+func (q *Queries) ListEventProgramWorks(ctx context.Context, arg ListEventProgramWorksParams) ([]ListEventProgramWorksRow, error) {
+	rows, err := q.db.QueryContext(ctx, listEventProgramWorks, arg.EventID, arg.ClubID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEventProgramWorksRow
+	for rows.Next() {
+		var i ListEventProgramWorksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.DurationMinutes,
+			&i.ScoreComposer,
+			&i.ScoreArranger,
+			&i.NoteComposer,
+			&i.NoteArranger,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEventsDueForReminder = `-- name: ListEventsDueForReminder :many
 SELECT e.id, e.club_id, e.summary, e.location, e.start_date, c.name AS club_name
 FROM club_events e

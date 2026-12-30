@@ -1207,6 +1207,46 @@
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/program/gema": {
+            "get": {
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Get the event program as a work list for a GEMA report (manager only)",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.GemaWorkListDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/program/playlist": {
             "get": {
                 "tags": [
@@ -6663,6 +6703,87 @@
                     },
                     "parentId": {
                         "type": "string"
+                    }
+                }
+            },
+            "dto.GemaWorkDto": {
+                "type": "object",
+                "required": [
+                    "entryId",
+                    "missing",
+                    "position",
+                    "source",
+                    "title"
+                ],
+                "properties": {
+                    "arranger": {
+                        "type": "string"
+                    },
+                    "composer": {
+                        "type": "string"
+                    },
+                    "durationMinutes": {
+                        "type": "integer"
+                    },
+                    "entryId": {
+                        "type": "string"
+                    },
+                    "missing": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "composer",
+                                "arranger",
+                                "duration"
+                            ]
+                        }
+                    },
+                    "position": {
+                        "description": "1-based",
+                        "type": "integer"
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "score",
+                            "note",
+                            "none"
+                        ]
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.GemaWorkListDto": {
+                "type": "object",
+                "required": [
+                    "clubName",
+                    "date",
+                    "eventName",
+                    "location",
+                    "works"
+                ],
+                "properties": {
+                    "clubName": {
+                        "type": "string"
+                    },
+                    "date": {
+                        "description": "RFC3339",
+                        "type": "string"
+                    },
+                    "eventName": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "works": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/dto.GemaWorkDto"
+                        }
                     }
                 }
             },

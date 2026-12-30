@@ -1123,6 +1123,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/program/gema": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Get the event program as a work list for a GEMA report (manager only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.GemaWorkListDto"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/program/playlist": {
             "get": {
                 "produces": [
@@ -6212,6 +6247,87 @@ const docTemplate = `{
                 },
                 "parentId": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.GemaWorkDto": {
+            "type": "object",
+            "required": [
+                "entryId",
+                "missing",
+                "position",
+                "source",
+                "title"
+            ],
+            "properties": {
+                "arranger": {
+                    "type": "string"
+                },
+                "composer": {
+                    "type": "string"
+                },
+                "durationMinutes": {
+                    "type": "integer"
+                },
+                "entryId": {
+                    "type": "string"
+                },
+                "missing": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "composer",
+                            "arranger",
+                            "duration"
+                        ]
+                    }
+                },
+                "position": {
+                    "description": "1-based",
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "score",
+                        "note",
+                        "none"
+                    ]
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.GemaWorkListDto": {
+            "type": "object",
+            "required": [
+                "clubName",
+                "date",
+                "eventName",
+                "location",
+                "works"
+            ],
+            "properties": {
+                "clubName": {
+                    "type": "string"
+                },
+                "date": {
+                    "description": "RFC3339",
+                    "type": "string"
+                },
+                "eventName": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "works": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.GemaWorkDto"
+                    }
                 }
             }
         },

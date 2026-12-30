@@ -336,6 +336,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Get("/:clubId/events/:eventId/program", controllers.GetClubEventProgram)
 		r.Put("/:clubId/events/:eventId/program", controllers.ReplaceClubEventProgram)
 		r.Get("/:clubId/events/:eventId/program/playlist", controllers.GetClubEventPlaylist)
+		r.Get("/:clubId/events/:eventId/program/gema", controllers.GetClubEventGemaWorkList)
 		r.Get("/:clubId/reminder-settings", controllers.GetClubReminderSettings)
 		r.Put("/:clubId/reminder-settings", controllers.UpdateClubReminderSettings)
 		r.Post("/:clubId/events/:eventId/remind", controllers.RemindOpenResponses)
