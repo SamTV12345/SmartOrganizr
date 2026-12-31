@@ -48,6 +48,13 @@ Leitung und Co-Leitung, ansehen, transponieren, anhören und spielen jedes Mitgl
   Auswahl gilt je Stück und bleibt im Browser. Die gespeicherten Noten ändern sich nicht.
 - **Offline** (`ui/src/offline/scoreStore.ts`): „Für offline speichern“ nimmt die gelesenen Noten mit.
 
+## Exportieren
+
+„Exportieren“ speichert die Noten so, wie sie gerade zu sehen sind, als MusicXML
+(`ui/src/score/exportMusicXml.ts`). MuseScore, Finale, Sibelius und Dorico öffnen die Datei direkt.
+Der Titel des Stücks steht darin, und `<transpose>` sagt dem Programm, wie die Noten klingen. Auch
+transponiert klingt die Datei deshalb wie das Original.
+
 ## Korrigieren
 
 Auf der Seite des Stücks „Korrigieren“ wählen und eine Note antippen (`ui/src/score/ScoreEditor.tsx`).

@@ -51,7 +51,7 @@ export const PartNotesView = () => {
             </div>
             {isError && <p role="alert" className="text-destructive text-sm">{t("noteScore.loadFailed")}</p>}
             {part && isOnline && permissions && (
-                <NoteScoreCard key={sheetKey} sheetKey={sheetKey} partName={part.name} hasPdf mayEdit={MANAGERS.includes(permissions.data.role)} />
+                <NoteScoreCard key={sheetKey} sheetKey={sheetKey} title={`${score?.title} – ${part.name}`} partName={part.name} hasPdf mayEdit={MANAGERS.includes(permissions.data.role)} />
             )}
         </main>
     )

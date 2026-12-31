@@ -61,6 +61,12 @@ const writePitch = (pitch: Element, { step, alter, octave }: NotatedPitch) => {
     pitch.replaceChildren(add("step", step), ...(alter ? [add("alter", alter)] : []), add("octave", octave))
 }
 
+/** How far the written notes move, in steps of the staff and in semitones. */
+export const writtenShift = ({ from, to, octave }: ScoreTransposition): { steps: number; semitones: number } => {
+    const c = transposePitch({ step: "C", alter: 0, octave: 0 }, shiftFor(0, FIFTHS[to] - FIFTHS[from]), octave)
+    return { steps: "CDEFGAB".indexOf(c.step) + 7 * c.octave, semitones: SEMITONES[c.step] + c.alter + 12 * c.octave }
+}
+
 /** Rewrites MusicXML for another instrument, so that it sounds the same as before. */
 export const transposeMusicXml = (musicXml: string, { from, to, octave }: ScoreTransposition): string => {
     const wanted = FIFTHS[to] - FIFTHS[from]
