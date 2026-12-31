@@ -38,19 +38,8 @@ const problemOf = (score: NoteScore, startError: Error | null) => {
   return score.error === "TIMEOUT" ? "noteScore.timeout" : "noteScore.failed"
 }
 
-type Props = {
-  /** The piece or the club's part (see notePdf.ts). */
-  sheetKey: string
-  /** Name of the part; it tells which instrument the notes are written for. */
-  partName?: string
-  hasPdf: boolean
-  /** Whether the user may read, correct and remove the notes. */
-  mayEdit: boolean
-}
-
-/** Reads the notes of a sheet from photos or its PDF and shows them freshly drawn. */
-export const NoteScoreCard = ({ sheetKey, partName, hasPdf, mayEdit }: Props) => {
-  const { t } = useTranslation()
+/** The notes of a sheet with what can be done to them. */
+const useNoteScore = (sheetKey: string) => {
   const queryClient = useQueryClient()
   const url = notesUrl(sheetKey)
   const queryKey = ["note-score", sheetKey]
@@ -77,13 +66,29 @@ export const NoteScoreCard = ({ sheetKey, partName, hasPdf, mayEdit }: Props) =>
     onSettled: reload,
   })
   const remove = useMutation({ mutationFn: () => axios.delete(url), onSettled: reload })
+  return { score, isError, start, remove, running: start.isPending || score?.status === "RUNNING" }
+}
+
+type Props = {
+  /** The piece or the club's part (see notePdf.ts). */
+  sheetKey: string
+  /** Name of the part; it tells which instrument the notes are written for. */
+  partName?: string
+  hasPdf: boolean
+  /** Whether the user may read, correct and remove the notes. */
+  mayEdit: boolean
+}
+
+/** Reads the notes of a sheet from photos or its PDF and shows them freshly drawn. */
+export const NoteScoreCard = ({ sheetKey, partName, hasPdf, mayEdit }: Props) => {
+  const { t } = useTranslation()
+  const { score, isError, start, remove, running } = useNoteScore(sheetKey)
 
   if (isError) return <p role="alert" className="text-destructive text-sm">{t("noteScore.loadFailed")}</p>
   // Without the networks there is nothing to offer, but notes read earlier stay visible.
   if (!score || (!score.available && !score.musicXml)) return null
-  if (!mayEdit && !score.musicXml && score.status !== "RUNNING") return <p className="text-muted-foreground text-sm">{t("partNotes.none")}</p>
+  if (!mayEdit && !score.musicXml && !running) return <p className="text-muted-foreground text-sm">{t("partNotes.none")}</p>
 
-  const running = start.isPending || score.status === "RUNNING"
   return (
     <Card>
       <CardHeader>
