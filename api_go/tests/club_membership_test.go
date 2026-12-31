@@ -1,9 +1,7 @@
 package tests
 
 import (
-	db2 "api_go/db"
 	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -17,23 +15,8 @@ import (
 // The API cannot do this because the auth stub pins the requester to user "12345".
 func seedClubMember(t *testing.T, clubID, userID, role string) {
 	t.Helper()
-	ctx := context.Background()
-	if _, err := testQueries.CreateUser(ctx, db2.CreateUserParams{
-		ID:               userID,
-		Username:         db2.NewSQLNullString(userID),
-		SideBarCollapsed: false,
-		Firstname:        db2.NewSQLNullString("Fremd"),
-		Lastname:         db2.NewSQLNullString("Nutzer"),
-	}); err != nil {
-		t.Fatalf("seed user %s: %v", userID, err)
-	}
-	if err := testQueries.CreateMemberInClub(ctx, db2.CreateMemberInClubParams{
-		UserID: userID,
-		ClubID: clubID,
-		Role:   db2.ClubParticipantRole(role),
-	}); err != nil {
-		t.Fatalf("seed membership %s: %v", userID, err)
-	}
+	execSQL(t, "INSERT INTO user (id, username, side_bar_collapsed, firstname, lastname) VALUES (?, ?, 0, ?, ?)", userID, userID, "Fremd", "Nutzer")
+	execSQL(t, "INSERT INTO club_participant (user_id, club_id, role) VALUES (?, ?, ?)", userID, clubID, role)
 }
 
 func patchRole(t *testing.T, app *fiber.App, clubID, userID, role string, wantStatus int) {
@@ -151,18 +134,9 @@ func TestLeaveClubAfterRoleTransfer(t *testing.T) {
 func TestPendingInvitationsListAndRevoke(t *testing.T) {
 	app := SetupTest(t)
 	clubID := createClubForTest(t, app)
-	ctx := context.Background()
 
 	seedInvitation := func(token, email string, expiresAt time.Time) {
-		if err := testQueries.CreateClubInvitation(ctx, db2.CreateClubInvitationParams{
-			Token:           token,
-			ClubID:          clubID,
-			InvitedEmail:    email,
-			InvitedByUserID: "12345",
-			ExpiresAt:       expiresAt,
-		}); err != nil {
-			t.Fatalf("seed invitation: %v", err)
-		}
+		execSQL(t, "INSERT INTO club_invitation (token, club_id, invited_email, invited_by_user_id, expires_at) VALUES (?, ?, ?, ?, ?)", token, clubID, email, "12345", expiresAt)
 	}
 	seedInvitation("inv-pending", "pending@example.com", time.Now().Add(14*24*time.Hour))
 	seedInvitation("inv-expired", "expired@example.com", time.Now().Add(-time.Hour))
@@ -207,19 +181,10 @@ func TestPendingInvitationsListAndRevoke(t *testing.T) {
 func TestDeleteClubCascades(t *testing.T) {
 	app := SetupTest(t)
 	clubID := createClubForTest(t, app)
-	ctx := context.Background()
 
 	seedClubMember(t, clubID, "member-2", "MITGLIED")
 	eventID := createEvent(t, app, clubID, "ToBeDeleted")
-	if err := testQueries.CreateClubInvitation(ctx, db2.CreateClubInvitationParams{
-		Token:           "inv-cascade",
-		ClubID:          clubID,
-		InvitedEmail:    "cascade@example.com",
-		InvitedByUserID: "12345",
-		ExpiresAt:       time.Now().Add(24 * time.Hour),
-	}); err != nil {
-		t.Fatalf("seed invitation: %v", err)
-	}
+	execSQL(t, "INSERT INTO club_invitation (token, club_id, invited_email, invited_by_user_id, expires_at) VALUES (?, ?, ?, ?, ?)", "inv-cascade", clubID, "cascade@example.com", "12345", time.Now().Add(24*time.Hour))
 
 	res := doRequest(t, app, "DELETE", "http://localhost/api/v1/clubs/"+clubID)
 	if res.StatusCode != http.StatusNoContent {
@@ -227,16 +192,16 @@ func TestDeleteClubCascades(t *testing.T) {
 		t.Fatalf("expected 204 deleting club, got %d: %s", res.StatusCode, string(raw))
 	}
 
-	if _, err := testQueries.FindClubByID(ctx, clubID); err == nil {
+	if rowExists(t, "SELECT 1 FROM clubs WHERE id = ?", clubID) {
 		t.Fatalf("expected club to be gone")
 	}
-	if members, err := testQueries.FindAllMembersOfClub(ctx, clubID); err != nil || len(members) != 0 {
-		t.Fatalf("expected participants to be gone, got %d (err %v)", len(members), err)
+	if rowExists(t, "SELECT 1 FROM club_participant WHERE club_id = ?", clubID) {
+		t.Fatal("expected participants to be gone")
 	}
-	if _, err := testQueries.FindClubInvitationByToken(ctx, "inv-cascade"); err == nil {
+	if rowExists(t, "SELECT 1 FROM club_invitation WHERE token = ?", "inv-cascade") {
 		t.Fatalf("expected invitation to be gone")
 	}
-	if _, err := testQueries.GetClubEventByID(ctx, db2.GetClubEventByIDParams{ID: eventID, ClubID: clubID}); err == nil {
+	if rowExists(t, "SELECT 1 FROM club_events WHERE id = ?", eventID) {
 		t.Fatalf("expected club event to cascade away")
 	}
 }

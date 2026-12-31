@@ -1,14 +1,62 @@
 version: "2"
 sql:
-  # Not yet moved into a context, see docs/architecture.md.
+  # Every context has its own queries for the tables it owns, see docs/architecture.md.
   - engine: "mysql"
-    queries: "data/sql/queries"
+    queries: "archive/persistence/queries"
     schema: "data/sql/migrations"
     gen:
       go:
-        package: "db"
-        out: "db"
-  # Every context has its own queries and sees only the tables it owns.
+        package: "sqlc"
+        out: "archive/persistence/sqlc"
+        omit_unused_structs: true
+  - engine: "mysql"
+    queries: "assistant/persistence/queries"
+    schema: "data/sql/migrations"
+    gen:
+      go:
+        package: "sqlc"
+        out: "assistant/persistence/sqlc"
+        omit_unused_structs: true
+  - engine: "mysql"
+    queries: "clubs/persistence/queries"
+    schema: "data/sql/migrations"
+    gen:
+      go:
+        package: "sqlc"
+        out: "clubs/persistence/sqlc"
+        omit_unused_structs: true
+  - engine: "mysql"
+    queries: "identity/persistence/queries"
+    schema: "data/sql/migrations"
+    gen:
+      go:
+        package: "sqlc"
+        out: "identity/persistence/sqlc"
+        omit_unused_structs: true
+  - engine: "mysql"
+    queries: "library/persistence/queries"
+    schema: "data/sql/migrations"
+    gen:
+      go:
+        package: "sqlc"
+        out: "library/persistence/sqlc"
+        omit_unused_structs: true
+  - engine: "mysql"
+    queries: "messaging/persistence/queries"
+    schema: "data/sql/migrations"
+    gen:
+      go:
+        package: "sqlc"
+        out: "messaging/persistence/sqlc"
+        omit_unused_structs: true
+  - engine: "mysql"
+    queries: "schedule/persistence/queries"
+    schema: "data/sql/migrations"
+    gen:
+      go:
+        package: "sqlc"
+        out: "schedule/persistence/sqlc"
+        omit_unused_structs: true
   - engine: "mysql"
     queries: "sheets/persistence/queries"
     schema: "data/sql/migrations"

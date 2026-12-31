@@ -18,13 +18,12 @@ type AppConfigDatabase struct {
 }
 
 type AppConfigSSO struct {
-	ClientID           string
-	ClientSecret       string
-	FrontendClientID   string
-	Issuer             string
-	Url                string
-	Realm              string
-	SSORefreshInternal int
+	ClientID         string
+	ClientSecret     string
+	FrontendClientID string
+	Issuer           string
+	Url              string
+	Realm            string
 }
 
 type AppParameters struct {
@@ -96,7 +95,6 @@ func ReadConfig() (AppConfig, error) {
 	viper.SetDefault(SSOClientSecret, "E0TbfxKMpx7xofUYn4OzFKfP0vq30Qsf")
 	viper.SetDefault(SSOFrontendClientID, "smartorganizr-frontend")
 	viper.SetDefault(SSORealm, "smartOrganizr")
-	viper.SetDefault(SSORefreshInternal, 250) // in seconds
 	viper.SetDefault(SMTPEnabled, true)
 	viper.SetDefault(SMTPHost, "localhost")
 	viper.SetDefault(SMTPPort, 1025)
@@ -118,20 +116,18 @@ func ReadConfig() (AppConfig, error) {
 		}{Host: viper.GetString(DatabaseHost), Port: viper.GetInt(DatabasePort), User: viper.GetString(DatabaseUser), Password: viper.GetString(DatabasePassword), Database: viper.GetString(DatabaseDatabase)},
 		Port: viper.GetInt(AppPort),
 		SSO: struct {
-			ClientID           string
-			ClientSecret       string
-			FrontendClientID   string
-			Issuer             string
-			Url                string
-			Realm              string
-			SSORefreshInternal int
+			ClientID         string
+			ClientSecret     string
+			FrontendClientID string
+			Issuer           string
+			Url              string
+			Realm            string
 		}{ClientID: viper.GetString(SSOClientID),
-			Issuer:             viper.GetString(SSOIssuer),
-			Url:                viper.GetString(SSOUrl),
-			FrontendClientID:   viper.GetString(SSOFrontendClientID),
-			Realm:              viper.GetString(SSORealm),
-			ClientSecret:       viper.GetString(SSOClientSecret),
-			SSORefreshInternal: viper.GetInt(SSORefreshInternal),
+			Issuer:           viper.GetString(SSOIssuer),
+			Url:              viper.GetString(SSOUrl),
+			FrontendClientID: viper.GetString(SSOFrontendClientID),
+			Realm:            viper.GetString(SSORealm),
+			ClientSecret:     viper.GetString(SSOClientSecret),
 		},
 		App: AppParameters{URL: viper.GetString(AppURL)},
 		SMTP: AppConfigSMTP{

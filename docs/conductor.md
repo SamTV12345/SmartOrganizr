@@ -23,7 +23,7 @@ Leitung und Co-Leitung, bei Registerproben auch die Registerführung.
 | `PUT` | `{ entryId }`: Stück aus dem Programm für alle öffnen |
 | `DELETE` | das eigene Dirigieren beenden |
 
-Der Stand liegt im Speicher des Servers (`api_go/service/conductService.go`). Nach einem Neustart meldet
+Der Stand liegt im Speicher des Servers (`api_go/schedule/services/conduct.go`). Nach einem Neustart meldet
 sich das Gerät am Pult spätestens nach fünf Minuten oder beim nächsten Stück wieder. Änderungen gehen als
 `club_event_conducted` über den Ereignisstrom an alle, die zum Termin gehören; die Geräte laden dann den
 Stand neu (`ui/src/player/useConduct.ts`).

@@ -2,11 +2,9 @@ package tests
 
 import (
 	"api_go/controllers/dto"
-	db2 "api_go/db"
 	"api_go/tests/builders"
 	"api_go/tests/encodingHelper"
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -104,25 +102,13 @@ func TestExportFolderMergesNotePDFs(t *testing.T) {
 
 func TestExportForeignFolderIsRejected(t *testing.T) {
 	app := SetupTest(t)
-	ctx := context.Background()
 
 	// Seed a folder owned by a different user directly in the DB — the auth
 	// stub pins the requesting user to "12345", so this folder is foreign.
 	foreignUser := faker.UUIDHyphenated()
-	if _, err := testQueries.CreateUser(ctx, db2.CreateUserParams{
-		ID:       foreignUser,
-		Username: db2.NewSQLNullString("foreign"),
-	}); err != nil {
-		t.Fatalf("failed to seed foreign user: %v", err)
-	}
+	execSQL(t, "INSERT INTO user (id, username, side_bar_collapsed, firstname, lastname) VALUES (?, ?, 0, ?, ?)", foreignUser, "foreign", "", "")
 	foreignFolder := faker.UUIDHyphenated()
-	if _, err := testQueries.CreateFolder(ctx, db2.CreateFolderParams{
-		ID:       foreignFolder,
-		Name:     db2.NewSQLNullString("foreign folder"),
-		UserIDFk: db2.NewSQLNullString(foreignUser),
-	}); err != nil {
-		t.Fatalf("failed to seed foreign folder: %v", err)
-	}
+	execSQL(t, "INSERT INTO elements (id, type, name, user_id_fk) VALUES (?, 'folder', ?, ?)", foreignFolder, "foreign folder", foreignUser)
 
 	exportReq, _ := http.NewRequest("GET", "http://localhost/api/v1/elements/"+foreignFolder+"/export", nil)
 	exportRes, err := app.Test(exportReq)

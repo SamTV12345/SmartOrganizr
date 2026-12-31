@@ -28,8 +28,8 @@ func (r reader) Read(_ context.Context, photos domain.Photos) (domain.MusicXML, 
 // useReader makes the next SetupTest use the given reader.
 func useReader(t *testing.T, r reader) {
 	t.Helper()
-	readers.Notes = r
-	t.Cleanup(func() { readers.Notes = nil })
+	outside.Notes = r
+	t.Cleanup(func() { outside.Notes = nil })
 }
 
 func createPiece(t *testing.T, app *fiber.App) string {

@@ -3,9 +3,6 @@ definitions:
   controllers.IdentifyMusicRequest:
     properties:
       imageBase64:
-        description: |-
-          ImageBase64 is the raw base64 payload, *without* the "data:image/..." prefix.
-          Frontends that have a data: URL should strip the prefix before sending.
         type: string
       mimeType:
         description: optional; defaults to image/jpeg
@@ -55,6 +52,23 @@ definitions:
         type: array
       windowDays:
         type: integer
+    type: object
+  dto.AttentionEntry:
+    properties:
+      folderId:
+        type: string
+      folderName:
+        type: string
+      inventoryNo:
+        type: integer
+      lastSeenAt:
+        type: string
+      lastSeenFolderName:
+        type: string
+      name:
+        type: string
+      noteId:
+        type: string
     type: object
   dto.Author:
     properties:
@@ -1315,6 +1329,24 @@ definitions:
     - id
     - url
     type: object
+  dto.IdentifyCandidate:
+    properties:
+      confidence:
+        type: integer
+      folderId:
+        type: string
+      inventoryNo:
+        type: integer
+      matchedVia:
+        description: OCR or AI
+        type: string
+      name:
+        type: string
+      noteId:
+        type: string
+      numberOfPages:
+        type: integer
+    type: object
   dto.InventoryApplyMovesRequest:
     properties:
       noteIds:
@@ -1323,6 +1355,17 @@ definitions:
         type: array
     required:
     - noteIds
+    type: object
+  dto.InventoryAttention:
+    properties:
+      incomplete:
+        items:
+          $ref: '#/definitions/dto.AttentionEntry'
+        type: array
+      missing:
+        items:
+          $ref: '#/definitions/dto.AttentionEntry'
+        type: array
     type: object
   dto.InventoryIdentifyRequest:
     properties:
@@ -1335,6 +1378,23 @@ definitions:
       ocrText:
         description: OcrText is the client-side tesseract output for the photographed
           page.
+        type: string
+    type: object
+  dto.InventoryLookup:
+    properties:
+      folderId:
+        type: string
+      folderName:
+        type: string
+      inventoryNo:
+        type: integer
+      lastSeenAt:
+        type: string
+      lastSeenFolder:
+        type: string
+      name:
+        type: string
+      noteId:
         type: string
     type: object
   dto.InventorySightingRequest:
@@ -1464,6 +1524,19 @@ definitions:
       sectionName:
         type: string
       userId:
+        type: string
+    type: object
+  dto.MusicIdentification:
+    properties:
+      arranger:
+        type: string
+      composer:
+        type: string
+      confidence:
+        type: number
+      notes:
+        type: string
+      title:
         type: string
     type: object
   dto.MyClubEquipmentLoanDto:
@@ -1852,6 +1925,30 @@ definitions:
       title:
         type: string
     type: object
+  dto.ReportEntry:
+    properties:
+      incomplete:
+        type: boolean
+      inventoryNo:
+        type: integer
+      lastSeenAt:
+        type: string
+      lastSeenFolderName:
+        type: string
+      name:
+        type: string
+      noteId:
+        type: string
+      previousFolderName:
+        type: string
+    type: object
+  dto.ResolvedTag:
+    properties:
+      folderId:
+        type: string
+      folderName:
+        type: string
+    type: object
   dto.SectionAttendanceDto:
     properties:
       attendedTotal:
@@ -1910,6 +2007,15 @@ definitions:
     required:
     - key
     - pages
+    type: object
+  dto.SightingResult:
+    properties:
+      alreadySighted:
+        type: boolean
+      inventoryNo:
+        type: integer
+      noteName:
+        type: string
     type: object
   dto.SubstituteAnswerDto:
     properties:
@@ -2058,6 +2164,66 @@ definitions:
     - instrument
     - name
     type: object
+  dto.SweepDetail:
+    properties:
+      completedAt:
+        type: string
+      folderId:
+        type: string
+      folderName:
+        type: string
+      sightings:
+        items:
+          $ref: '#/definitions/dto.SweepSighting'
+        type: array
+      sweepId:
+        type: string
+    type: object
+  dto.SweepHistoryEntry:
+    properties:
+      completedAt:
+        type: string
+      folderId:
+        type: string
+      folderName:
+        type: string
+      sightingCount:
+        type: integer
+      sweepId:
+        type: string
+    type: object
+  dto.SweepReport:
+    properties:
+      incomplete:
+        items:
+          $ref: '#/definitions/dto.ReportEntry'
+        type: array
+      missing:
+        items:
+          $ref: '#/definitions/dto.ReportEntry'
+        type: array
+      newHere:
+        items:
+          $ref: '#/definitions/dto.ReportEntry'
+        type: array
+      present:
+        items:
+          $ref: '#/definitions/dto.ReportEntry'
+        type: array
+    type: object
+  dto.SweepSighting:
+    properties:
+      incomplete:
+        type: boolean
+      inventoryNo:
+        type: integer
+      matchedVia:
+        type: string
+      name:
+        type: string
+      noteId:
+        type: string
+    type: object
   dto.TempoDto:
     properties:
       beatsPerBar:
@@ -2177,264 +2343,6 @@ definitions:
     required:
     - parentId
     - wikidataId
-    type: object
-  models.Author:
-    properties:
-      birthYear:
-        type: integer
-      deathYear:
-        type: integer
-      extraInformation:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      user:
-        $ref: '#/definitions/models.User'
-      wikidataId:
-        type: string
-    type: object
-  models.Folder:
-    properties:
-      creationDate:
-        type: string
-      creator:
-        $ref: '#/definitions/models.User'
-      description:
-        type: string
-      elements:
-        items: {}
-        type: array
-      id:
-        type: string
-      name:
-        type: string
-      parent:
-        $ref: '#/definitions/models.Folder'
-    type: object
-  models.Note:
-    properties:
-      arranger:
-        $ref: '#/definitions/models.Author'
-      author:
-        $ref: '#/definitions/models.Author'
-      compositionYear:
-        type: integer
-      creationDate:
-        type: string
-      creator:
-        $ref: '#/definitions/models.User'
-      description:
-        type: string
-      genre:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      numberOfPages:
-        type: integer
-      parent:
-        $ref: '#/definitions/models.Folder'
-      pdfAvailable:
-        type: boolean
-      pdfContent:
-        items:
-          type: integer
-        type: array
-      wikidataId:
-        type: string
-    type: object
-  models.User:
-    properties:
-      email:
-        type: string
-      firstname:
-        type: string
-      lastname:
-        type: string
-      profilePicUrl:
-        items:
-          type: integer
-        type: array
-      sideBarCollapsed:
-        type: boolean
-      telephoneNumber:
-        type: string
-      userId:
-        type: string
-      username:
-        type: string
-    type: object
-  service.AttentionEntry:
-    properties:
-      folderId:
-        type: string
-      folderName:
-        type: string
-      inventoryNo:
-        type: integer
-      lastSeenAt:
-        type: string
-      lastSeenFolderName:
-        type: string
-      name:
-        type: string
-      noteId:
-        type: string
-    type: object
-  service.IdentifyCandidate:
-    properties:
-      confidence:
-        type: integer
-      folderId:
-        type: string
-      inventoryNo:
-        type: integer
-      matchedVia:
-        description: OCR or AI
-        type: string
-      name:
-        type: string
-      noteId:
-        type: string
-      numberOfPages:
-        type: integer
-    type: object
-  service.InventoryAttention:
-    properties:
-      incomplete:
-        items:
-          $ref: '#/definitions/service.AttentionEntry'
-        type: array
-      missing:
-        items:
-          $ref: '#/definitions/service.AttentionEntry'
-        type: array
-    type: object
-  service.InventoryLookup:
-    properties:
-      folderId:
-        type: string
-      folderName:
-        type: string
-      inventoryNo:
-        type: integer
-      lastSeenAt:
-        type: string
-      lastSeenFolder:
-        type: string
-      name:
-        type: string
-      noteId:
-        type: string
-    type: object
-  service.MusicIdentification:
-    properties:
-      arranger:
-        type: string
-      composer:
-        type: string
-      confidence:
-        type: number
-      notes:
-        type: string
-      title:
-        type: string
-    type: object
-  service.ReportEntry:
-    properties:
-      incomplete:
-        type: boolean
-      inventoryNo:
-        type: integer
-      lastSeenAt:
-        type: string
-      lastSeenFolderName:
-        type: string
-      name:
-        type: string
-      noteId:
-        type: string
-      previousFolderName:
-        type: string
-    type: object
-  service.ResolvedTag:
-    properties:
-      folderId:
-        type: string
-      folderName:
-        type: string
-    type: object
-  service.SightingResult:
-    properties:
-      alreadySighted:
-        type: boolean
-      inventoryNo:
-        type: integer
-      noteName:
-        type: string
-    type: object
-  service.SweepDetail:
-    properties:
-      completedAt:
-        type: string
-      folderId:
-        type: string
-      folderName:
-        type: string
-      sightings:
-        items:
-          $ref: '#/definitions/service.SweepSighting'
-        type: array
-      sweepId:
-        type: string
-    type: object
-  service.SweepHistoryEntry:
-    properties:
-      completedAt:
-        type: string
-      folderId:
-        type: string
-      folderName:
-        type: string
-      sightingCount:
-        type: integer
-      sweepId:
-        type: string
-    type: object
-  service.SweepReport:
-    properties:
-      incomplete:
-        items:
-          $ref: '#/definitions/service.ReportEntry'
-        type: array
-      missing:
-        items:
-          $ref: '#/definitions/service.ReportEntry'
-        type: array
-      newHere:
-        items:
-          $ref: '#/definitions/service.ReportEntry'
-        type: array
-      present:
-        items:
-          $ref: '#/definitions/service.ReportEntry'
-        type: array
-    type: object
-  service.SweepSighting:
-    properties:
-      incomplete:
-        type: boolean
-      inventoryNo:
-        type: integer
-      matchedVia:
-        type: string
-      name:
-        type: string
-      noteId:
-        type: string
     type: object
 info:
   contact: {}
@@ -2624,7 +2532,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/service.MusicIdentification'
+            $ref: '#/definitions/dto.MusicIdentification'
         "502":
           description: AI upstream error
           schema:
@@ -2784,7 +2692,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/models.Note'
+              $ref: '#/definitions/dto.Note'
             type: array
       summary: List notes belonging to an author
       tags:
@@ -5416,7 +5324,8 @@ paths:
         "200":
           description: OK
           schema:
-            items: {}
+            items:
+              $ref: '#/definitions/dto.Note'
             type: array
       summary: List children (folders + notes) of a folder
       tags:
@@ -5599,7 +5508,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/models.Note'
+            $ref: '#/definitions/dto.Note'
       summary: Create a note
       tags:
       - elements
@@ -5830,7 +5739,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/service.InventoryAttention'
+            $ref: '#/definitions/dto.InventoryAttention'
       summary: Notes missing from or incomplete in their folder's latest completed
         sweep
       tags:
@@ -5871,7 +5780,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/service.IdentifyCandidate'
+              $ref: '#/definitions/dto.IdentifyCandidate'
             type: array
       summary: Match a photographed first page against the user's notes
       tags:
@@ -5890,7 +5799,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/service.InventoryLookup'
+            $ref: '#/definitions/dto.InventoryLookup'
       summary: Resolve a stamped inventory number (orphan page) to its piece and Mappe
       tags:
       - inventory
@@ -5908,7 +5817,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/service.InventoryLookup'
+            $ref: '#/definitions/dto.InventoryLookup'
       summary: Last completed-sweep sighting of a note
       tags:
       - inventory
@@ -5946,7 +5855,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/service.SweepHistoryEntry'
+              $ref: '#/definitions/dto.SweepHistoryEntry'
             type: array
       summary: List the caller's recent completed sweeps
       tags:
@@ -6006,7 +5915,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/service.SweepDetail'
+            $ref: '#/definitions/dto.SweepDetail'
         "404":
           description: unknown or foreign sweep
           schema:
@@ -6050,7 +5959,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/service.SweepReport'
+            $ref: '#/definitions/dto.SweepReport'
       summary: Complete a sweep and get the reconciliation report
       tags:
       - inventory
@@ -6076,7 +5985,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/service.SightingResult'
+            $ref: '#/definitions/dto.SightingResult'
       summary: Record a sighted note in a running sweep (assigns the inventory number)
       tags:
       - inventory
@@ -6094,7 +6003,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/service.ResolvedTag'
+            $ref: '#/definitions/dto.ResolvedTag'
       summary: Resolve a scanned tag to its folder
       tags:
       - inventory

@@ -1,9 +1,7 @@
 package tests
 
 import (
-	db2 "api_go/db"
 	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -45,11 +43,7 @@ func TestOnlyAuthorizedVisibilityFollowsFlag(t *testing.T) {
 		t.Fatalf("respond expected 204, got %d", res.StatusCode)
 	}
 	seedClubMember(t, clubID, "auth-peer", "MITGLIED")
-	if err := testQueries.UpsertClubEventResponse(context.Background(), db2.UpsertClubEventResponseParams{
-		EventID: eventID, UserID: "auth-peer", Status: "NO", Reason: db2.NewSQLNullString("krank"),
-	}); err != nil {
-		t.Fatalf("seed foreign response: %v", err)
-	}
+	giveAnswer(t, eventID, "auth-peer", "NO", "krank")
 
 	// LEITER without the flag: strictly excluded from others' rows.
 	att := getAttendance(t, app, clubID, eventID)

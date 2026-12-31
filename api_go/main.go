@@ -2,10 +2,9 @@ package main
 
 import (
 	"api_go/config"
-	db2 "api_go/db"
 	_ "api_go/docs"
 	"api_go/logger"
-	"api_go/reoccuring"
+	"api_go/platform/database"
 	"api_go/routers"
 	"api_go/wiring"
 	"strconv"
@@ -30,10 +29,10 @@ func main() {
 
 	setupLogger.Infof("Connecting with user %s to database %s:%d", appConfig.Database.User, appConfig.Database.Host, appConfig.Database.Port)
 
-	var queries, database = db2.Setup(appConfig.Database)
-	var app = routers.SetupRouter(queries, database, wiring.NewReaders(appConfig.OMR.Models, setupLogger), appConfig, setupLogger)
-
-	reoccuring.ExecuteOncePerHour(queries, setupLogger)
+	db := database.Open(appConfig.Database)
+	parts := wiring.New(db, wiring.NewOutside(appConfig.OMR.Models, setupLogger), appConfig, setupLogger)
+	parts.Start()
+	app := routers.SetupRouter(parts, appConfig, setupLogger)
 
 	err = app.Listen("0.0.0.0:" + strconv.Itoa(appConfig.Port))
 	if err != nil {

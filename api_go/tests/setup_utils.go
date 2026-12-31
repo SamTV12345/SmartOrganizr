@@ -2,8 +2,8 @@ package tests
 
 import (
 	"api_go/config"
-	db2 "api_go/db"
 	"api_go/logger"
+	"api_go/platform/database"
 	"api_go/routers"
 	"api_go/wiring"
 	"context"
@@ -84,17 +84,45 @@ func greets(host, port string) bool {
 	return err == nil && n == 1
 }
 
-// testQueries gives tests direct DB access, e.g. to seed data owned by a
-// different user than the fixed test user "12345".
-var testQueries *db2.Queries
-
-// testDB is the same connection behind testQueries, for the rare seeding step
-// that has no generated query — e.g. stamping rows with explicit timestamps.
-// Production SQL stays free of test-only helpers this way.
+// testDB lets tests write what no request can, such as what other users do, and look at
+// what is really stored.
 var testDB *sql.DB
 
-// readers stand in for the networks, which have their own tests. See useReader.
-var readers wiring.Readers
+// testApp are the contexts behind the API, for what cannot be seen through it, such as
+// the news of other users.
+var testApp wiring.App
+
+func execSQL(t *testing.T, query string, args ...any) {
+	t.Helper()
+	if _, err := testDB.Exec(query, args...); err != nil {
+		t.Fatalf("%s: %v", query, err)
+	}
+}
+
+func rowExists(t *testing.T, query string, args ...any) bool {
+	t.Helper()
+	var one int
+	err := testDB.QueryRow(query, args...).Scan(&one)
+	if err != nil && err != sql.ErrNoRows {
+		t.Fatalf("%s: %v", query, err)
+	}
+	return err == nil
+}
+
+func setSection(t *testing.T, club, user, section string, leads bool) {
+	t.Helper()
+	execSQL(t, "UPDATE club_participant SET section_fk = ?, section_leader = ? WHERE club_id = ? AND user_id = ?", section, leads, club, user)
+}
+
+// giveAnswer answers an invitation for somebody else.
+func giveAnswer(t *testing.T, event, user, status, reason string) {
+	t.Helper()
+	execSQL(t, `INSERT INTO club_event_response (event_id, user_id, status, reason) VALUES (?, ?, ?, NULLIF(?, ''))
+		ON DUPLICATE KEY UPDATE status = VALUES(status), reason = VALUES(reason)`, event, user, status, reason)
+}
+
+// outside stands in for networks and other servers. See useReader.
+var outside wiring.Outside
 
 func SetupTest(t *testing.T) *fiber.App {
 	ctx := context.Background()
@@ -125,11 +153,10 @@ func SetupTest(t *testing.T) *fiber.App {
 		},
 	}
 
-	var db, rawDB = db2.Setup(appconfig.Database)
-	testQueries = db
-	testDB = rawDB
+	testDB = database.Open(appconfig.Database)
 	setupLogger := logger.SetupLogger()
-	var app = routers.SetupRouter(db, rawDB, readers, appconfig, setupLogger)
+	testApp = wiring.New(testDB, outside, appconfig, setupLogger)
+	var app = routers.SetupRouter(testApp, appconfig, setupLogger)
 	var syncUser, _ = http.NewRequest("PUT", "http://localhost/api/v1/users/", nil)
 	app.Test(syncUser)
 	if app == nil {
@@ -137,27 +164,13 @@ func SetupTest(t *testing.T) *fiber.App {
 	}
 
 	t.Cleanup(func() {
-		rawDB.Exec("SET FOREIGN_KEY_CHECKS = 0;")
-		rawDB.Exec("DELETE FROM note_in_concert")
-		err := db.DeleteAllConcerts(ctx)
-		if err != nil {
-			t.Fatalf("failed to delete all concerts: %v", err)
-		}
-		err = db.DeleteAllElements(ctx)
-		if err != nil {
-			t.Fatalf("failed to delete all data: %v", err)
-		}
-		err = db.DeleteAllAuthors(ctx)
-		if err != nil {
-			t.Fatalf("failed to delete all data: %v", err)
-		}
-		err = db.DeleteAllUser(ctx)
-		if err != nil {
-			t.Fatalf("failed to delete all data: %v", err)
-		}
-		// Club-related tables have no generated DeleteAll queries; clear them with
-		// raw deletes (FK checks are disabled above) so club tests stay isolated.
+		testDB.Exec("SET FOREIGN_KEY_CHECKS = 0;")
 		for _, table := range []string{
+			"note_in_concert",
+			"concert",
+			"elements",
+			"authors",
+			"user",
 			"push_subscription",
 			"push_key",
 			"note_score",
@@ -181,12 +194,12 @@ func SetupTest(t *testing.T) *fiber.App {
 			"ai_chat_message",
 			"ai_chat_session",
 		} {
-			rawDB.Exec("DELETE FROM " + table)
+			testDB.Exec("DELETE FROM " + table)
 		}
-		rawDB.Exec("SET FOREIGN_KEY_CHECKS = 1;")
+		testDB.Exec("SET FOREIGN_KEY_CHECKS = 1;")
 		// Every test opens its own pool; left open, they add up to more than
 		// MySQL's connection limit.
-		rawDB.Close()
+		testDB.Close()
 	})
 
 	return app

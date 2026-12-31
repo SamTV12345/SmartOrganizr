@@ -1,8 +1,6 @@
 package tests
 
 import (
-	db2 "api_go/db"
-	"context"
 	"io"
 	"net/http"
 	"testing"
@@ -49,11 +47,7 @@ func wantStatus(t *testing.T, what string, res *http.Response, status int) {
 
 func moveTestUserToSection(t *testing.T, clubID, sectionID string) {
 	t.Helper()
-	if err := testQueries.UpdateClubMemberSection(context.Background(), db2.UpdateClubMemberSectionParams{
-		SectionFk: db2.NewSQLNullString(sectionID), ClubID: clubID, UserID: "12345",
-	}); err != nil {
-		t.Fatalf("move test user to section: %v", err)
-	}
+	setSection(t, clubID, "12345", sectionID, false)
 }
 
 func TestRehearsalHintCrudOrderAndValidation(t *testing.T) {
@@ -140,9 +134,7 @@ func TestRehearsalHintForeignEventAndClub(t *testing.T) {
 
 	// A non-member gets nothing at all.
 	seedClubMember(t, clubID, "hint-boss", "LEITER")
-	if err := testQueries.DeleteClubMember(context.Background(), db2.DeleteClubMemberParams{ClubID: clubID, UserID: "12345"}); err != nil {
-		t.Fatalf("leave club: %v", err)
-	}
+	execSQL(t, "DELETE FROM club_participant WHERE club_id = ? AND user_id = ?", clubID, "12345")
 	wantStatus(t, "outsider list", doRequest(t, app, "GET", hintsURL(clubID, eventID)), http.StatusForbidden)
 	wantStatus(t, "outsider create", postJSON(t, app, hintsURL(clubID, eventID), map[string]any{"title": "X"}), http.StatusForbidden)
 	wantStatus(t, "outsider practiced", sendJSON(t, app, "PUT", hintsURL(clubID, eventID)+"/"+hint+"/practiced", map[string]any{"practiced": true}), http.StatusForbidden)
@@ -174,9 +166,7 @@ func TestRehearsalHintMemberReadsAndTicksPrivately(t *testing.T) {
 	}
 
 	// Another member's tick never shows up for the caller.
-	if err := testQueries.MarkRehearsalHintPracticed(context.Background(), db2.MarkRehearsalHintPracticedParams{HintID: hints[1].ID, UserID: "hint-boss"}); err != nil {
-		t.Fatalf("seed foreign tick: %v", err)
-	}
+	execSQL(t, "INSERT INTO club_rehearsal_hint_practiced (hint_id, user_id) VALUES (?, ?)", hints[1].ID, "hint-boss")
 	for range 2 { // ticking twice is fine
 		wantStatus(t, "tick", sendJSON(t, app, "PUT", first+"/practiced", map[string]any{"practiced": true}), http.StatusNoContent)
 	}

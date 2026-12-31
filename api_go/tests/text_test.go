@@ -41,9 +41,9 @@ func TestReadTextFromPhoto(t *testing.T) {
 		t.Errorf("no networks: %d", res.StatusCode)
 	}
 
-	t.Cleanup(func() { readers.Text = nil })
+	t.Cleanup(func() { outside.Text = nil })
 	var problem error
-	readers.Text = photoReader(func(file []byte) ([]domain.TextLine, error) {
+	outside.Text = photoReader(func(file []byte) ([]domain.TextLine, error) {
 		if string(file) != jpegPage {
 			t.Errorf("got %q", file)
 		}

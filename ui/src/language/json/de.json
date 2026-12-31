@@ -607,8 +607,7 @@
     "badgeTitle": "Aus Wikidata angereichert ({{id}})",
     "parentRequired": "Bitte zuerst einen übergeordneten Ordner wählen.",
     "createFailed": "Werk konnte nicht angelegt werden.",
-    "linkFailed": "Verknüpfen fehlgeschlagen.",
-    "alreadyExists": "Dieses Werk hast du schon in deiner Sammlung."
+    "linkFailed": "Verknüpfen fehlgeschlagen."
   },
   "authorConflict": {
     "title": "Komponist*in schon vorhanden?",

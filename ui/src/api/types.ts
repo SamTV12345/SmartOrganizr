@@ -53,15 +53,15 @@ export type ClubEquipment = Schemas["dto.ClubEquipmentDto"];
 export type ClubEquipmentKind = Schemas["dto.ClubEquipmentUpsertDto"]["kind"];
 export type ClubEquipmentLoan = Schemas["dto.ClubEquipmentLoanDto"];
 
-export type IdentifyCandidate = Schemas["service.IdentifyCandidate"];
-export type SweepReport = Schemas["service.SweepReport"];
-export type SweepReportEntry = Schemas["service.ReportEntry"];
-export type SightingResult = Schemas["service.SightingResult"];
-export type InventoryLookup = Schemas["service.InventoryLookup"];
-export type SweepHistoryEntry = Schemas["service.SweepHistoryEntry"];
-export type SweepDetail = Schemas["service.SweepDetail"];
-export type SweepSighting = Schemas["service.SweepSighting"];
-export type ResolvedTag = Schemas["service.ResolvedTag"];
+export type IdentifyCandidate = Schemas["dto.IdentifyCandidate"];
+export type SweepReport = Schemas["dto.SweepReport"];
+export type SweepReportEntry = Schemas["dto.ReportEntry"];
+export type SightingResult = Schemas["dto.SightingResult"];
+export type InventoryLookup = Schemas["dto.InventoryLookup"];
+export type SweepHistoryEntry = Schemas["dto.SweepHistoryEntry"];
+export type SweepDetail = Schemas["dto.SweepDetail"];
+export type SweepSighting = Schemas["dto.SweepSighting"];
+export type ResolvedTag = Schemas["dto.ResolvedTag"];
 export type MappeTagResponse = Schemas["dto.MappeTagResponse"];
 
 export type AutocompleteAuthor = Schemas["dto.AutocompleteAuthor"];

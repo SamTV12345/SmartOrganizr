@@ -1,8 +1,6 @@
 package tests
 
 import (
-	db2 "api_go/db"
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -45,15 +43,10 @@ func startChat(t *testing.T, app *fiber.App, clubID, recipientID string) string 
 // far cheaper than n HTTP round trips, and it lets the test control the order.
 func seedMessages(t *testing.T, chatID, senderID string, count int) {
 	t.Helper()
-	ctx := context.Background()
 	base := time.Now().Add(-time.Duration(count+1) * time.Minute)
 	for i := 0; i < count; i++ {
 		id := uuid.NewString()
-		if err := testQueries.CreateClubChatMessage(ctx, db2.CreateClubChatMessageParams{
-			ID: id, ChatID: chatID, SenderUserID: senderID, Content: fmt.Sprintf("Nachricht %02d", i),
-		}); err != nil {
-			t.Fatalf("seed message %d: %v", i, err)
-		}
+		execSQL(t, "INSERT INTO club_chat_message (id, chat_id, sender_user_id, content) VALUES (?, ?, ?, ?)", id, chatID, senderID, fmt.Sprintf("Nachricht %02d", i))
 		// created_at defaults to now for every row and has second resolution,
 		// which would make the ordering ambiguous; stamp them apart explicitly.
 		if _, err := testDB.Exec("UPDATE club_chat_message SET created_at = ? WHERE id = ?",

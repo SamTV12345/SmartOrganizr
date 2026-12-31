@@ -1,63 +1,65 @@
 package tests
 
 import (
-	"api_go/controllers/dto"
-	"api_go/service"
-	"database/sql"
+	"context"
 	"errors"
 	"net/http"
 	"testing"
 	"time"
+
+	clubs "api_go/clubs/domain"
+	"api_go/kernel"
+	news "api_go/messaging/domain"
+	"api_go/schedule/domain"
+	"api_go/schedule/services"
 
 	"github.com/gofiber/fiber/v3"
 )
 
 // conductTest is a concert with two pieces, a deputy and a flutist who listens.
 type conductTest struct {
-	*service.ConductService
-	t               *testing.T
-	clubID, eventID string
-	pieces          []programEntry
-	flutist         <-chan service.NotificationEvent
-	now             time.Time
+	*services.Programs
+	t       *testing.T
+	club    kernel.ClubID
+	event   kernel.EventID
+	pieces  []programEntry
+	flutist <-chan news.News
+	now     time.Time
 }
 
 func newConductTest(t *testing.T) *conductTest {
 	app := SetupTest(t)
 	c := &conductTest{t: t, now: time.Now()}
-	c.clubID = createClubForTest(t, app)
-	seedClubMember(t, c.clubID, "flutist", "MITGLIED")
-	seedClubMember(t, c.clubID, "deputy", "CO_LEITER")
-	c.eventID = createEvent(t, app, c.clubID, "Concert")
-	putProgram(t, app, c.clubID, c.eventID, `{"entries":[{"title":"Overture"},{"title":"March"}]}`)
-	c.pieces = getProgram(t, app, c.clubID, c.eventID)
+	clubID := createClubForTest(t, app)
+	seedClubMember(t, clubID, "flutist", "MITGLIED")
+	seedClubMember(t, clubID, "deputy", "CO_LEITER")
+	eventID := createEvent(t, app, clubID, "Concert")
+	putProgram(t, app, clubID, eventID, `{"entries":[{"title":"Overture"},{"title":"March"}]}`)
+	c.club, c.event, c.pieces = kernel.ClubID(clubID), kernel.EventID(eventID), getProgram(t, app, clubID, eventID)
 
-	hub, events, _ := newHubBackedServices(t)
-	c.ConductService = service.NewConductService(testQueries, &events)
+	c.Programs = testApp.Schedule.Programs
 	c.SetClock(func() time.Time { return c.now })
-	flutist, unsubscribe := hub.Subscribe("flutist")
-	t.Cleanup(unsubscribe)
-	c.flutist = flutist
+	c.flutist = listen(t, "flutist")
 	return c
 }
 
-func (c *conductTest) lead(userID string, piece int) {
+func (c *conductTest) lead(user kernel.UserID, piece int) {
 	c.t.Helper()
-	if err := c.Lead(c.clubID, userID, c.eventID, c.pieces[piece].ID); err != nil {
+	if err := c.Lead(context.Background(), c.club, user, c.event, c.pieces[piece].ID); err != nil {
 		c.t.Fatalf("lead: %v", err)
 	}
 }
 
-func (c *conductTest) stop(userID string) {
+func (c *conductTest) stop(user kernel.UserID) {
 	c.t.Helper()
-	if err := c.Stop(c.clubID, userID, c.eventID); err != nil {
+	if err := c.Rest(context.Background(), c.club, user, c.event); err != nil {
 		c.t.Fatalf("stop: %v", err)
 	}
 }
 
-func (c *conductTest) seenBy(userID string) dto.ConductDto {
+func (c *conductTest) seenBy(user kernel.UserID) services.ConductState {
 	c.t.Helper()
-	state, err := c.Get(c.clubID, userID, c.eventID)
+	state, err := c.Conduct(context.Background(), c.club, user, c.event)
 	if err != nil {
 		c.t.Fatalf("get: %v", err)
 	}
@@ -66,13 +68,13 @@ func (c *conductTest) seenBy(userID string) dto.ConductDto {
 
 func TestConductTellsTheOthers(t *testing.T) {
 	c := newConductTest(t)
-	if state := c.seenBy("flutist"); state != (dto.ConductDto{}) {
+	if state := c.seenBy("flutist"); state != (services.ConductState{}) {
 		t.Fatalf("before: %+v", state)
 	}
 
 	// The start carries the name of the event, turning pages does not.
 	c.lead("12345", 0)
-	if ev := expectEvent(t, c.flutist, "club_event_conducted"); ev.Preview != "Concert" || ev.EventID != c.eventID {
+	if ev := expectEvent(t, c.flutist, "club_event_conducted"); ev.Preview != "Concert" || ev.Event != c.event {
 		t.Errorf("start: %+v", ev)
 	}
 	c.lead("12345", 1)
@@ -83,7 +85,7 @@ func TestConductTellsTheOthers(t *testing.T) {
 	c.lead("12345", 1)
 	expectNoEvent(t, c.flutist)
 
-	want := dto.ConductDto{Active: true, Name: c.seenBy("12345").Name, EntryID: c.pieces[1].ID}
+	want := services.ConductState{Conduct: domain.Conduct{User: "12345", Name: c.seenBy("12345").Name, Entry: c.pieces[1].ID, Seen: c.now}, Active: true}
 	if state := c.seenBy("flutist"); state != want || state.Name == "" {
 		t.Errorf("member sees %+v", state)
 	}
@@ -95,13 +97,13 @@ func TestConductTellsTheOthers(t *testing.T) {
 
 func TestConductRights(t *testing.T) {
 	c := newConductTest(t)
-	if err := c.Lead(c.clubID, "flutist", c.eventID, c.pieces[0].ID); !errors.Is(err, service.ErrManageForbidden) {
+	if err := c.Lead(context.Background(), c.club, "flutist", c.event, c.pieces[0].ID); !errors.Is(err, domain.ErrMayNotManage) {
 		t.Errorf("member leads: %v", err)
 	}
-	if err := c.Lead(c.clubID, "12345", c.eventID, "unknown"); !errors.Is(err, sql.ErrNoRows) {
+	if err := c.Lead(context.Background(), c.club, "12345", c.event, "unknown"); !errors.Is(err, domain.ErrEntryNotFound) {
 		t.Errorf("unknown piece: %v", err)
 	}
-	if _, err := c.Get(c.clubID, "stranger", c.eventID); !errors.Is(err, service.ErrNoClubAccess) {
+	if _, err := c.Conduct(context.Background(), c.club, "stranger", c.event); !errors.Is(err, clubs.ErrNoAccess) {
 		t.Errorf("stranger: %v", err)
 	}
 }
@@ -124,7 +126,7 @@ func TestConductTakeOverAndEnd(t *testing.T) {
 
 	// Without a sign of life it ends by itself.
 	c.lead("12345", 0)
-	c.now = c.now.Add(service.ConductKeep + time.Second)
+	c.now = c.now.Add(domain.ConductKeep + time.Second)
 	if c.seenBy("flutist").Active {
 		t.Error("still active without a sign of life")
 	}
@@ -143,14 +145,15 @@ func TestSectionLeaderConductsOnlyTheirRehearsal(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, events, _ := newHubBackedServices(t)
-	conducts := service.NewConductService(testQueries, &events)
+	see := func(user kernel.UserID, event string) (services.ConductState, error) {
+		return testApp.Schedule.Programs.Conduct(context.Background(), kernel.ClubID(clubID), user, kernel.EventID(event))
+	}
 	for eventID, want := range map[string]bool{whole: false, own: true} {
-		if state, err := conducts.Get(clubID, "leader", eventID); err != nil || state.MayConduct != want {
+		if state, err := see("leader", eventID); err != nil || state.MayConduct != want {
 			t.Errorf("may conduct: %+v %v, want %v", state, err, want)
 		}
 	}
-	if _, err := conducts.Get(clubID, "trumpeter", own); !errors.Is(err, sql.ErrNoRows) {
+	if _, err := see("trumpeter", own); !errors.Is(err, domain.ErrEventNotFound) {
 		t.Errorf("another section: %v", err)
 	}
 }

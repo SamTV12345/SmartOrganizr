@@ -25,7 +25,7 @@ Zeigt der Vereinsleitung vor einem Termin, in welchen Registern jemand fehlt.
 - Registertermine prüfen nur das eigene Register.
 - Mitglieder ohne Register zählen nicht mit; ihre Anzahl steht als Hinweis dabei.
 
-Die Logik liegt ohne Datenbankzugriff in `api_go/service/clubLineup.go`.
+Die Logik liegt ohne Datenbankzugriff in `api_go/schedule/domain/lineup.go`.
 
 ## Datenmodell
 
