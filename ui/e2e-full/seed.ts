@@ -11,6 +11,9 @@ const inDays = (days: number, hour = 19, minute = 30) => {
 };
 const dateIn = (days: number) => inDays(days).slice(0, 10);
 
+/** People paste such addresses into every text field; they must not burst the layout. */
+const LINK = "https://web.konzertmeister.app/appointment/4235991?utm_source=calendar_subscription_export";
+
 export type Seed = Awaited<ReturnType<typeof seed>>;
 
 export async function seed(request: APIRequestContext) {
@@ -51,7 +54,7 @@ export async function seed(request: APIRequestContext) {
     const section = await call("post", `${c}/sections`, { name: "Klarinetten" });
     await call("put", `${c}/sections/${section.id}/min-lineup`, { minLineup: 2 });
     const event = (summary: string, eventType: string, from: string, to?: string) =>
-        call("post", `${c}/events`, { summary: `${summary} ${run}`, eventType, startDate: from, endDate: to, location: "Vereinsheim", description: "Bitte pünktlich" });
+        call("post", `${c}/events`, { summary: `${summary} ${run}`, eventType, startDate: from, endDate: to, location: "Vereinsheim", description: `Bitte pünktlich ${LINK}` });
     const rehearsal = await event("Generalprobe", "REHEARSAL", inDays(2), inDays(2, 21));
     const show = await event("Festkonzert", "CONCERT", inDays(5), inDays(5, 22));
     const weekend = await event("Probenwochenende", "OTHER", inDays(12, 9), inDays(14, 16));
@@ -60,7 +63,7 @@ export async function seed(request: APIRequestContext) {
         entries: [{ title: "Einspielen", durationMinutes: 10 }, { title: `Second Suite in F ${run}`, noteId: suite.id, durationMinutes: 11 }],
     });
     await call("post", `${c}/events/${rehearsal.id}/rehearsal-hints`, { title: "Second Suite in F", barFrom: 41, barTo: 56, text: "Achtel leicht und kurz" });
-    await call("post", `${c}/pinboard`, { title: `Uniformen mitbringen ${run}`, body: "Am Freitag", pinned: true });
+    await call("post", `${c}/pinboard`, { title: `Uniformen mitbringen ${run}`, body: `Am Freitag ${LINK}`, pinned: true });
     await call("post", `${c}/scores`, { title: `Florentiner Marsch ${run}`, composer: "Julius Fučík", arranger: "" });
     await call("post", `${c}/polls`, { question: `Grillfest? ${run}`, options: ["Ja", "Nein"], multipleChoice: false });
     await call("post", `${c}/equipment`, { kind: "INSTRUMENT", name: `Tuba ${run}`, inventoryNumber: run, manufacturer: "Miraphone" });

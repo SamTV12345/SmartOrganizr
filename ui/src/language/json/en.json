@@ -987,15 +987,13 @@
     "start": "Start",
     "end": "End",
     "time": "Time",
-    "geo": "Coordinates",
     "statusOk": "Accepted",
     "statusDeny": "Declined",
     "statusMaybe": "Maybe",
     "statusOpen": "Open",
     "noDescription": "No description available.",
     "openLink": "Open event link",
-    "openInOsm": "Open in OpenStreetMap",
-    "noCoordinates": "No coordinates available for the map view."
+    "openInOsm": "Open in OpenStreetMap"
   },
   "profilePage": {
     "title": "Profile",

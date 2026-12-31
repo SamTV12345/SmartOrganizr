@@ -405,7 +405,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                     <div className="max-w-md rounded-xl border border-current/20 bg-background/80 p-8 text-center text-foreground shadow-lg">
                         <FileQuestion className="mx-auto mb-4 h-10 w-10 opacity-70" />
                         <h2 className="mb-2 text-2xl font-semibold">{current.title}</h2>
-                        {current.hint && <p className="mb-3 italic opacity-80">{current.hint}</p>}
+                        {current.hint && <p className="mb-3 italic opacity-80 wrap-anywhere">{current.hint}</p>}
                         <p className="text-sm opacity-70">
                             {currentDoc?.status === "error"
                                 ? t("player.pdfFailed")

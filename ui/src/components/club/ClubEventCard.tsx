@@ -167,7 +167,7 @@ const EventDetails = ({
 
   return (
     <div className="space-y-6">
-      {event.description && <p className="max-w-prose whitespace-pre-wrap">{event.description}</p>}
+      {event.description && <p className="max-w-prose whitespace-pre-wrap wrap-anywhere">{event.description}</p>}
       {mayRespond && upcoming && (
         <Column title={t("clubEvents.card.myAnswer")}>
           <ClubEventResponseControls event={event} />
