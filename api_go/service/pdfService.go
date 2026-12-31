@@ -43,9 +43,9 @@ func GeneratePDFForFolder(folderId string, userId string, folderservice FolderSe
 		if !ok || len(note.PDFContent) == 0 {
 			continue
 		}
-		pdf := decodeStoredPDF(note.PDFContent)
-		if !bytes.HasPrefix(pdf, []byte("%PDF")) {
-			continue // ponytail: silently skip non-PDF content instead of failing the whole export
+		pdf, err := sheetPDF(note.PDFContent)
+		if err != nil {
+			continue // one unreadable piece must not stop the whole export
 		}
 		pdfs = append(pdfs, bytes.NewReader(pdf))
 	}

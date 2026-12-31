@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Folder, Loader2 } from "lucide-react";
 import { $api } from "@/src/api/client";
 import { TreeElement, useMoveElement } from "@/src/components/Tree";
-import { FileUploadModal } from "@/src/components/modals/FileUploadModal";
 import { CreateFolderOrNote } from "@/src/components/CreateFolderOrNote";
 import { cn } from "@/src/lib/utils";
 
@@ -28,7 +27,6 @@ export const FolderView = () => {
             <div className="flex justify-end">
                 <CreateFolderOrNote />
             </div>
-            <FileUploadModal />
             {!selected ? (
                 <p className="text-muted-foreground py-8 text-center">{t("sheets.emptyFolders")}</p>
             ) : (

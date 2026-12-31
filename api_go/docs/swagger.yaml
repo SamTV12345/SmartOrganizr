@@ -1659,6 +1659,15 @@ definitions:
     - totalElements
     - totalPages
     type: object
+  dto.PageOrderDto:
+    properties:
+      order:
+        items:
+          type: integer
+        type: array
+    required:
+    - order
+    type: object
   dto.PagedAuthorRepresentationModelList:
     properties:
       _embedded:
@@ -5635,6 +5644,60 @@ paths:
           schema:
             $ref: '#/definitions/dto.Note'
       summary: Update a note
+      tags:
+      - elements
+  /v1/elements/notes/{noteId}/pages:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Note ID
+        in: path
+        name: noteId
+        required: true
+        type: string
+      - description: PDF, JPEG or PNG
+        in: formData
+        name: files
+        required: true
+        type: file
+      - description: Replace the present pages
+        in: query
+        name: replace
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.Note'
+      summary: 'Add pages to a piece: photos and PDFs, in order'
+      tags:
+      - elements
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Note ID
+        in: path
+        name: noteId
+        required: true
+        type: string
+      - description: Pages, counted from 1
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.PageOrderDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.Note'
+      summary: Put the pages of a piece in another order; pages left out are removed
       tags:
       - elements
   /v1/elements/notes/{noteId}/score:

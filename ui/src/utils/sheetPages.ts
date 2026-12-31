@@ -38,6 +38,25 @@ export async function toPages(files: Blob[]): Promise<Blob[]> {
     return pages
 }
 
+/** How many pages a PDF has; a photo is one. */
+export const countPages = async (file: Blob) => (file.type === "application/pdf" ? withPdf(file, async (pdf) => pdf.numPages) : 1)
+
+/** The first page as a picture. */
+export const firstPageOf = async (file: Blob) => (file.type === "application/pdf" ? withPdf(file, (pdf) => drawPage(pdf, 1)) : file)
+
+async function withPdf<T>(file: Blob, use: (pdf: PDFDocumentProxy) => Promise<T>): Promise<T> {
+    const pdfjs = await loadPdfjs()
+    const loading = pdfjs.getDocument({ data: await file.arrayBuffer() })
+    try {
+        return await use(await loading.promise)
+    } finally {
+        await loading.destroy()
+    }
+}
+
+/** A photo as it is stored: upright and not larger than reading the notes needs. */
+export const toStoredPhoto = (photo: Blob) => resizeToJpeg(photo, MAX_EDGE, QUALITY)
+
 async function drawPage(pdf: PDFDocumentProxy, number: number): Promise<Blob> {
     const page = await pdf.getPage(number)
     const { width, height } = page.getViewport({ scale: 1 })

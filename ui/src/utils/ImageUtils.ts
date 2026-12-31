@@ -6,7 +6,7 @@
 const MAX_EDGE = 1600;
 const JPEG_QUALITY = 0.85;
 
-export async function compressImageForAI(file: File): Promise<{ base64: string; mimeType: string }> {
+export async function compressImageForAI(file: Blob): Promise<{ base64: string; mimeType: string }> {
     return { base64: await blobToBase64(await resizeToJpeg(file, MAX_EDGE, JPEG_QUALITY)), mimeType: "image/jpeg" };
 }
 

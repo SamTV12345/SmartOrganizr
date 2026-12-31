@@ -6,9 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, ClipboardCheck, Copy, Eye, FileMusic, Folder, Pencil, Upload } from "lucide-react";
 import { ElementItem, isFolder, isNote } from "../models/ElementItem";
 import { http as axios, parentDecksQueryKey } from "@/src/api/client";
-import { useAppDispatch } from "../store/hooks";
+import { fetchPdfBlob } from "@/src/player/notePdf";
+import { AddPagesDialog } from "@/src/components/notes/AddPagesDialog";
 import { apiURL } from "../Keycloak";
-import { setNotePDFUploadOpen, setSelectedFolder } from "../ModalSlice";
 import { addChild, deleteChild, handleNewElements, traverseTree } from "../utils/ElementUtils";
 import { UpdateFolderOrNote } from "@/src/components/UpdateFolderOrNote";
 import { FolderItem } from "@/src/models/Folder";
@@ -260,7 +260,6 @@ const FolderActions = ({ folder }: { folder: FolderItem }) => {
 
 const NoteActions = ({ note }: { note: NoteItem }) => {
     const { t } = useTranslation();
-    const dispatch = useAppDispatch();
     const isOnline = useOnlineStatus();
     const [copied, setCopied] = useState(false);
 
@@ -272,14 +271,7 @@ const NoteActions = ({ note }: { note: NoteItem }) => {
 
     return (
         <>
-            <Action
-                label={t("upload-pdf")}
-                icon={<Upload />}
-                onClick={() => {
-                    dispatch(setSelectedFolder(note));
-                    dispatch(setNotePDFUploadOpen(true));
-                }}
-            />
+            {isOnline && <AddPagesDialog note={note} trigger={<Action label={t("sheetPages.add")} icon={<Upload />} />} />}
             {note.pdfAvailable && isOnline && <Action label={t("show-pdf")} icon={<Eye />} onClick={() => void openPdf(note.id)} />}
             <Action label={t(copied ? "folderPage.linkCopied" : "folderPage.copyLink")} icon={<Copy />} onClick={copyLink} />
         </>
@@ -291,9 +283,9 @@ const openPdf = async (noteId: string) => {
     const win = window.open();
     if (!win) return;
     try {
-        const { data } = await axios.get<string>(`${apiURL}/v1/elements/${noteId}/pdf`);
+        const url = URL.createObjectURL(await fetchPdfBlob(noteId));
         const frame = win.document.createElement("iframe");
-        frame.src = data;
+        frame.src = url;
         frame.style.cssText = "border:0;position:fixed;inset:0;width:100%;height:100%";
         win.document.body.append(frame);
     } catch (error) {

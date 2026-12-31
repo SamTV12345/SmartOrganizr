@@ -16,6 +16,9 @@ describe("title page of a piece", () => {
     it.each([
         ["Bearb.: Hans Müller", "Hans Müller"], ["Arr.: Siegfried Rundel", "Siegfried Rundel"], ["arranged by John Higgins", "John Higgins"],
         ["Satz: Friedrich Deisenroth", "Friedrich Deisenroth"], ["Bearbeitung: Ernst Mosch", "Ernst Mosch"], ["Arrangement von Franz Watz", "Franz Watz"],
+        ["(arr. Siegfried Rundel)", "Siegfried Rundel"], ["Arrangeur: Kees Vlak", "Kees Vlak"], ["Arranger: John Higgins", "John Higgins"], ["ARR. FRANZ WATZ", "FRANZ WATZ"],
+        ["Arr.Siegfried Rundel", "Siegfried Rundel"], ["Instrumentierung: Alexander Pfluger", "Alexander Pfluger"], ["Blasorchesterfassung: Hans Müller", "Hans Müller"],
+        ["bearbeitet für Blasorchester von Hans Müller", "Hans Müller"],
     ])("reads the arranger from %s", (text, arranger) => {
         expect(readTitlePage([line("Titel des Stücks", 0.1, 0.03), line(text, 0.2)])).toMatchObject({ arranger, composer: "", notes: [] })
     })
@@ -29,6 +32,12 @@ describe("title page of a piece", () => {
 
     it("splits a line with both names", () => {
         expect(readTitlePage([line("Alte Kameraden", 0.1, 0.03), line("Carl Teike / arr. Hans Müller", 0.2)])).toMatchObject({ title: "Alte Kameraden", composer: "Carl Teike", arranger: "Hans Müller" })
+    })
+
+    it("reads a name below its label, and one person who did both", () => {
+        expect(readTitlePage([line("Titel des Stücks", 0.1, 0.03), line("Arrangement:", 0.2), line("Siegfried Rundel", 0.22)])).toMatchObject({ arranger: "Siegfried Rundel", composer: "" })
+        expect(readTitlePage([line("Titel des Stücks", 0.1, 0.03), line("Musik und Arrangement: Peter Schad", 0.2)])).toMatchObject({ arranger: "Peter Schad", composer: "Peter Schad", notes: [] })
+        expect(readTitlePage([line("Titel des Stücks", 0.1, 0.03), line("Norbert Gälle Arrangement: Hans Müller", 0.2)])).toMatchObject({ arranger: "Hans Müller", composer: "Norbert Gälle" })
     })
 
     it("joins a title of two lines", () => {

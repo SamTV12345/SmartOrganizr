@@ -7,7 +7,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import { Camera, Loader, PlusIcon, ScanText } from "lucide-react";
+import { Loader, PlusIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/src/language/i18n";
 import { z } from "zod";
@@ -40,8 +40,10 @@ import {
     setElementSelectedAuthorName,
 } from "@/src/ElementCreateSlice";
 import { useAppDispatch } from "@/src/store/hooks";
-import { readTextLines } from "@/src/utils/readText";
-import { readTitlePage } from "@/src/utils/titlePage";
+import { pagesProblem, uploadPages } from "@/src/api/notePages";
+import { SheetFilesPicker } from "@/src/components/notes/SheetFilesPicker";
+import { useFirstPage } from "@/src/components/notes/useFirstPage";
+import { firstPageOf } from "@/src/utils/sheetPages";
 import { Author } from "@/src/models/Author";
 import { Page } from "@/src/models/Page";
 import { AuthorEmbeddedContainer } from "@/src/models/AuthorEmbeddedContainer";
@@ -88,7 +90,7 @@ const noteSchema = z.object({
 
 const schema = z.discriminatedUnion("type", [folderSchema, noteSchema]);
 
-type FormValues = z.infer<typeof schema>;
+export type FormValues = z.infer<typeof schema>;
 
 /* ------------------------------------------------------------------ */
 /* Default values                                                      */
@@ -144,6 +146,9 @@ const createFolder = async (folder: FolderPostDto): Promise<FolderItem> => {
     return response.data;
 };
 
+const updateNote = async (id: string, note: NotePostDto): Promise<NoteItem> =>
+    (await axios.patch<NoteItem>(`${apiURL}/v1/elements/notes/${id}`, note)).data;
+
 const createNote = async (note: NotePostDto): Promise<NoteItem> => {
     const response = await axios.post(`${apiURL}/v1/elements/notes`, note);
     return response.data;
@@ -192,9 +197,12 @@ export function CreateFolderOrNote() {
     const queryClient = useQueryClient();
     const dispatch = useAppDispatch();
     const [open, setOpen] = useState(false);
-    const [isScanning, setIsScanning] = useState(false);
-    const [scanError, setScanError] = useState<string | null>(null);
-    const [scannedPdfContent, setScannedPdfContent] = useState("");
+    /** Photos and PDFs that become the pages of the piece. */
+    const [files, setFiles] = useState<File[]>([]);
+    const [pagesError, setPagesError] = useState<string | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
+    /** Saved already, but something after that failed: saving again must not create a second one. */
+    const created = useRef<NoteItem | null>(null);
     const [createAnother, setCreateAnotherState] = useState<boolean>(readCreateAnother);
     const [justSaved, setJustSaved] = useState(false);
     const justSavedTimerRef = useRef<number | null>(null);
@@ -229,12 +237,12 @@ export function CreateFolderOrNote() {
         };
     }, []);
 
-    const cameraInputRef = useRef<HTMLInputElement | null>(null);
-
     const form = useForm<FormValues>({
         resolver: standardSchemaResolver(schema),
         defaultValues: FOLDER_DEFAULTS,
     });
+
+    const firstPage = useFirstPage(form, files);
 
     const watchType = useWatch({ control: form.control, name: "type" });
 
@@ -247,6 +255,12 @@ export function CreateFolderOrNote() {
         dispatch(setElementSelectedAuthorName(""));
     };
 
+    const clearPages = () => {
+        setFiles([]);
+        setPagesError(null);
+        created.current = null;
+    };
+
     const closeAndResetForm = () => {
         if (justSavedTimerRef.current !== null) {
             window.clearTimeout(justSavedTimerRef.current);
@@ -254,8 +268,12 @@ export function CreateFolderOrNote() {
         }
         setJustSaved(false);
         setOpen(false);
-        setScanError(null);
-        setScannedPdfContent("");
+        clearPages();
+        firstPage.forget();
+        setPendingWikidata(null);
+        setWikidataError(null);
+        setAiSuggestion(null);
+        setAiScanError(null);
         form.reset(FOLDER_DEFAULTS);
         resetDispatch();
     };
@@ -280,8 +298,8 @@ export function CreateFolderOrNote() {
     };
 
     const handlePostSubmit = () => {
-        setScanError(null);
-        setScannedPdfContent("");
+        clearPages();
+        firstPage.keepAsOld();
         // AI / Wikidata state is per-piece — discard so the next entry
         // starts fresh and the next KI-Scan can re-prefill empty fields.
         setAiSuggestion(null);
@@ -331,27 +349,43 @@ export function CreateFolderOrNote() {
         }
     );
 
-    const createNoteMutation = useMutation<NoteItem, Error, NotePostDto>({
-        mutationFn: createNote,
-        onSuccess: (data) => {
-            updateCache(data);
-            handlePostSubmit();
-        },
-        onError: (err) => {
-            // Surface backend errors instead of failing silently — without
-            // this the user saw the button briefly return to 'Save' with no
-            // explanation when, e.g., the description was too long for the
-            // old VARCHAR(255) column.
-            const e = err as Error & { response?: { status: number; data?: { error?: string } } };
-            console.error("createNote failed:", e.response?.status, e.response?.data, err);
-            const msg = e.response?.data?.error
-                ?? (e.response?.status ? `Server-Fehler ${e.response.status}` : err.message);
-            form.setError("name", { type: "manual", message: msg });
-        },
-    });
+    const showSaveError = (err: unknown) => {
+        const e = err as Error & { response?: { status: number; data?: { error?: string } } };
+        console.error("saving the piece failed:", e.response?.status, e.response?.data, err);
+        const msg = e.response?.data?.error
+            ?? (e.response?.status ? `Server-Fehler ${e.response.status}` : e.message);
+        form.setError("name", { type: "manual", message: msg });
+    };
+
+    /** The piece first, then its pages. After a failure saving again goes on where it stopped. */
+    const saveNote = async (note: NotePostDto) => {
+        setIsSaving(true);
+        setPagesError(null);
+        try {
+            const isNew = !created.current;
+            created.current = isNew ? await createNote(note) : await updateNote(created.current!.id, note);
+        } catch (err) {
+            showSaveError(err);
+            setIsSaving(false);
+            return;
+        }
+        let saved = created.current;
+        try {
+            if (files.length > 0) saved = await uploadPages(saved.id, files);
+        } catch (err) {
+            console.error(err);
+            setPagesError(`${t("sheetPages.savedWithout")} ${t(pagesProblem(err))}`);
+            updateCache(saved);
+            return;
+        } finally {
+            setIsSaving(false);
+        }
+        updateCache(saved);
+        handlePostSubmit();
+    };
 
     const isPending =
-        createFolderMutation.isPending || createNoteMutation.isPending;
+        createFolderMutation.isPending || isSaving;
 
     /* ------------------------------------------------------------------ */
     /* Wikidata external-pick flow                                         */
@@ -401,10 +435,11 @@ export function CreateFolderOrNote() {
                 setConflict(result.conflict);
                 return;
             }
-            updateCache(result.note);
+            created.current = result.note;
             setConflict(null);
             setPendingWikidata(null);
-            handlePostSubmit();
+            // Wikidata knows neither arranger nor pages, and the form may have been changed.
+            await completeWikidataNote(result.note, work);
         } catch (err) {
             console.error(err);
             const e = err as { response?: { status: number; data: { error?: string } } };
@@ -416,6 +451,14 @@ export function CreateFolderOrNote() {
                 setWikidataError(t("wikidata.createFailed") as string);
             }
         }
+    };
+
+    const completeWikidataNote = async (note: NoteItem, work: AutocompleteWork) => {
+        const values = form.getValues() as Extract<FormValues, { type: "note" }>;
+        const sameComposer = !values.authorName || values.authorName === work.composer?.name;
+        const authorId = sameComposer ? (note.author?.id ?? "") : values.authorId || await findOrCreateAuthorId(values.authorName);
+        const sameDescription = !values.description || values.description === work.description;
+        await submitNoteWithAuthorId(authorId, { ...values, description: sameDescription ? note.description : values.description });
     };
 
     const handleConflictLinkExisting = async (candidate: AutocompleteAuthor) => {
@@ -453,6 +496,7 @@ export function CreateFolderOrNote() {
     /* ------------------------------------------------------------------ */
 
     const onSubmit = async (values: FormValues) => {
+        setPagesError(null);
         // Wikidata branch: short-circuit the normal create path. The backend
         // resolves the composer (and may return 409 -> conflict dialog).
         if (values.type === "note" && pendingWikidata) {
@@ -542,14 +586,13 @@ export function CreateFolderOrNote() {
                 return;
             }
         }
-        createNoteMutation.mutate({
+        await saveNote({
             name: values.name,
             description: values.description ?? "",
             numberOfPages: values.numberOfPages,
             parentId: values.parentId,
             authorId,
             arrangerId,
-            pdfContent: scannedPdfContent || undefined,
         });
     };
 
@@ -597,11 +640,6 @@ export function CreateFolderOrNote() {
     /* Camera / OCR                                                        */
     /* ------------------------------------------------------------------ */
 
-    const triggerCameraScan = () => {
-        setScanError(null);
-        cameraInputRef.current?.click();
-    };
-
     const triggerAIScan = () => {
         setAiScanError(null);
         setAiSuggestion(null);
@@ -627,7 +665,9 @@ export function CreateFolderOrNote() {
             });
             dispatch(setElementSelectedAuthorName(""));
         }
-        aiCameraInputRef.current?.click();
+        // The first page is what the AI has to look at; without one it is photographed now.
+        if (files.length > 0) void identifyWithAI(files[0]);
+        else aiCameraInputRef.current?.click();
     };
 
     // After the user picks a photo for AI identification, compress it, send
@@ -639,11 +679,15 @@ export function CreateFolderOrNote() {
         // Reset the input so the same file can be picked again later.
         if (event.target) event.target.value = "";
         if (!file) return;
+        setFiles([file]);
+        await identifyWithAI(file);
+    };
 
+    const identifyWithAI = async (file: File) => {
         setIsAIScanning(true);
         setAiScanError(null);
         try {
-            const { base64, mimeType } = await compressImageForAI(file);
+            const { base64, mimeType } = await compressImageForAI(await firstPageOf(file));
             const id = await identifyMusicFromImage({ imageBase64: base64, mimeType });
             setAiSuggestion({ title: id.title, composer: id.composer, arranger: id.arranger, confidence: id.confidence });
 
@@ -678,6 +722,8 @@ export function CreateFolderOrNote() {
             const e = err as { response?: { status: number; data?: { error?: string } } };
             if (e.response?.status === 503) {
                 setAiScanError(t("ai.notConfigured") as string);
+            } else if (e.response?.status === 402) {
+                setAiScanError(t("ai.noBudget") as string);
             } else if (e.response?.status === 502) {
                 setAiScanError(t("ai.upstreamError") as string);
             } else {
@@ -685,59 +731,6 @@ export function CreateFolderOrNote() {
             }
         } finally {
             setIsAIScanning(false);
-        }
-    };
-
-    const readFileAsDataUrl = (file: File): Promise<string> =>
-        new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result ?? ""));
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(file);
-        });
-
-    const handleCameraFileChange = async (
-        event: ChangeEvent<HTMLInputElement>
-    ) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-
-        setIsScanning(true);
-        setScanError(null);
-
-        try {
-            const scannedImageDataUrl = await readFileAsDataUrl(file);
-            setScannedPdfContent(scannedImageDataUrl);
-
-            const found = readTitlePage(await readTextLines(file));
-            if (!found.title && !found.composer && found.notes.length === 0) {
-                setScanError(t("scanNoTextFound"));
-                return;
-            }
-            // What was typed already stays.
-            const current = form.getValues() as Extract<FormValues, { type: "note" }>;
-            const fill = (name: "name" | "description" | "authorName" | "arrangerName", value: string) => {
-                if (value && !current[name]) form.setValue(name, value, { shouldDirty: true, shouldValidate: name === "authorName" });
-            };
-            fill("name", found.title);
-            // One photo is one page, unless something else was entered.
-            if (!current.numberOfPages) form.setValue("numberOfPages", 1);
-            fill("description", found.notes.join("\n"));
-            fill("authorName", found.composer);
-            fill("arrangerName", found.arranger);
-            if (found.composer && !current.authorName) {
-                form.setValue("authorId", "", { shouldDirty: true });
-                dispatch(setElementSelectedAuthorName(found.composer));
-            }
-            if (found.arranger && !current.arrangerName) {
-                form.setValue("arrangerId", "", { shouldDirty: true });
-            }
-        } catch (error) {
-            console.error(error);
-            setScanError(t("scanFailed"));
-        } finally {
-            setIsScanning(false);
-            if (event.target) event.target.value = "";
         }
     };
 
@@ -908,20 +901,16 @@ export function CreateFolderOrNote() {
                                 />
 
                                 <div className="space-y-2 rounded-md border p-3">
-                                    <div className="text-sm font-medium">
-                                        {t("scanNoteSheet")}
-                                    </div>
-                                    <div className="text-muted-foreground text-xs">
-                                        {t("scanNoteSheetHint")}
-                                    </div>
-                                    <input
-                                        ref={cameraInputRef}
-                                        type="file"
-                                        accept="image/*"
-                                        capture="environment"
-                                        className="hidden"
-                                        onChange={handleCameraFileChange}
-                                    />
+                                    <div className="text-sm font-medium">{t("sheetPages.title")}</div>
+                                    <div className="text-muted-foreground text-xs">{t("sheetPages.hint")}</div>
+                                    <SheetFilesPicker files={files} onChange={setFiles} disabled={isPending} />
+                                    {firstPage.reading && (
+                                        <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+                                            <Loader className="size-4 animate-spin" />
+                                            {t("sheetPages.reading")}
+                                        </p>
+                                    )}
+                                    {firstPage.problem && <p role="status" className="text-sm">{t(firstPage.problem)}</p>}
                                     <input
                                         ref={aiCameraInputRef}
                                         type="file"
@@ -933,28 +922,8 @@ export function CreateFolderOrNote() {
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        onClick={triggerCameraScan}
-                                        disabled={isScanning || isAIScanning}
-                                        className="w-full"
-                                    >
-                                        {isScanning ? (
-                                            <>
-                                                <Loader className="mr-2 animate-spin" />
-                                                {t("scanning")}
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Camera className="mr-2" />
-                                                <ScanText className="mr-2" />
-                                                {t("scanWithCamera")}
-                                            </>
-                                        )}
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
                                         onClick={triggerAIScan}
-                                        disabled={isScanning || isAIScanning}
+                                        disabled={firstPage.reading || isAIScanning}
                                         className="w-full"
                                     >
                                         {isAIScanning ? (
@@ -969,16 +938,6 @@ export function CreateFolderOrNote() {
                                             </>
                                         )}
                                     </Button>
-                                    {scanError && (
-                                        <p className="text-sm text-destructive">
-                                            {scanError}
-                                        </p>
-                                    )}
-                                    {!scanError && scannedPdfContent && (
-                                        <p className="text-sm text-ok">
-                                            {t("scanImageWillBeUploaded")}
-                                        </p>
-                                    )}
                                     {aiScanError && (
                                         <p className="text-sm text-destructive">
                                             {aiScanError}
@@ -1038,6 +997,8 @@ export function CreateFolderOrNote() {
                                 />
                             </div>
                         )}
+
+                        {pagesError && <p role="alert" className="text-destructive text-sm">{pagesError}</p>}
 
                         <DialogFooter className="sm:justify-between">
                             <label className="flex items-center gap-2 text-sm">

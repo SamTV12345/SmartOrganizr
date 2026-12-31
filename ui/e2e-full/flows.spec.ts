@@ -9,7 +9,7 @@ test.describe("Noten", () => {
         const row = page.getByRole("listitem").filter({ hasText: `Alte Kameraden ${data.run}` }).last();
         await expect(row).toContainText(`Carl Teike ${data.run}, arr. Hans Bearbeiter ${data.run}`);
         // Saved without a file, so there is nothing to look at.
-        await expect(row.getByRole("button", { name: "PDF hochladen" })).toBeVisible();
+        await expect(row.getByRole("button", { name: "Seiten hinzufügen" })).toBeVisible();
         await expect(row.getByRole("button", { name: "PDF anzeigen" })).toHaveCount(0);
         await row.getByRole("link").click();
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Alte Kameraden ${data.run}`);
@@ -85,12 +85,45 @@ test.describe("Noten", () => {
         await page.goto("/ui/noteManagement/folders");
         await page.getByRole("list", { name: "Ordner" }).getByRole("button", { name: `Konzertstücke ${data.run}` }).click();
         const row = page.getByRole("listitem").filter({ hasText: `Jupiter ${data.run}` }).last();
-        await row.getByRole("button", { name: "PDF hochladen" }).click();
-        await page.locator("input[type=file][accept='.pdf']").setInputFiles({
-            name: "jupiter.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF"),
-        });
-        await page.getByRole("button", { name: "Absenden" }).click();
+        await row.getByRole("button", { name: "Seiten hinzufügen" }).click();
+        await page.getByLabel("Fotos oder PDF wählen").setInputFiles("../api_go/omr/testdata/title.jpg");
+        await page.getByRole("button", { name: "Hochladen" }).click();
         await expect(row.getByRole("button", { name: "PDF anzeigen" })).toBeVisible();
+    });
+
+    test("a piece created from a photo can be played, and gets more pages later", async ({ page, data }) => {
+        test.setTimeout(120_000);
+        const photo = "../api_go/omr/testdata/title.jpg";
+        await page.goto("/ui/noteManagement/folders");
+        await page.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("radio", { name: "Stück" }).click();
+        await dialog.getByLabel("Foto aufnehmen").setInputFiles(photo);
+        // Read by the real network.
+        await expect(dialog.getByLabel("Titel")).toHaveValue(/Kurfürsten/, { timeout: 40_000 });
+        await dialog.getByLabel("Titel").fill(`Reitermarsch ${data.run}`);
+        await dialog.getByLabel("Komponist*in", { exact: true }).fill(`Cuno Graf von Moltke ${data.run}`);
+        await dialog.getByLabel("Arrangeur*in", { exact: true }).fill(`Hans Bearbeiter ${data.run}`);
+        await dialog.getByLabel("Übergeordneter Ordner").fill(`Suiten ${data.run}`);
+        await dialog.getByRole("button", { name: `Suiten ${data.run}` }).click();
+        await dialog.getByRole("button", { name: "Speichern" }).click();
+        await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+        await page.goto("/ui/noteManagement/notes");
+        await page.getByPlaceholder("Titel suchen…").fill(`Reitermarsch ${data.run}`);
+        await page.getByText(`Reitermarsch ${data.run}`).locator("visible=true").first().click();
+        await expect(page.getByText(`Hans Bearbeiter ${data.run}`).first()).toBeVisible();
+        await page.getByRole("button", { name: "Seiten hinzufügen" }).click();
+        await page.getByLabel("Fotos oder PDF wählen").setInputFiles([photo, photo]);
+        await page.getByRole("button", { name: "Hochladen" }).click();
+        await expect(page.getByRole("dialog")).toBeHidden({ timeout: 15_000 });
+        await page.getByRole("button", { name: "Seiten ordnen" }).click();
+        await expect(page.locator("canvas")).toHaveCount(3);
+        await page.getByRole("button", { name: "Seite 3 löschen" }).click();
+        await page.getByRole("button", { name: "Änderungen speichern" }).click();
+        await page.getByRole("button", { name: "Spielen", exact: true }).click();
+        await expect(page.getByTestId("player-status")).toHaveText(/Seiten? 1(–2)?\/2/);
+        await expect(page.locator("canvas").first()).toBeVisible();
     });
 
     test("editing a piece in the folder keeps its arranger", async ({ page, data }) => {
@@ -125,7 +158,7 @@ test.describe("Noten", () => {
     test("a new piece needs a folder and shows up there with its new composer", async ({ page, data }) => {
         await page.goto("/ui/noteManagement/folders");
         await page.getByRole("list", { name: "Ordner" }).getByRole("button", { name: `Leer ${data.run}` }).click();
-        await page.getByRole("button", { name: "Hinzufügen" }).click();
+        await page.getByRole("button", { name: "Hinzufügen", exact: true }).click();
         const dialog = page.getByRole("dialog");
         await dialog.getByRole("radio", { name: "Stück" }).click();
         await dialog.getByLabel("Titel").fill(`Abel Tasman ${data.run}`);
@@ -151,7 +184,7 @@ test.describe("Noten", () => {
 
     test("a new composer appears in the list right away", async ({ page, data }) => {
         await page.goto(`/ui/noteManagement/authors?name=${data.run}`);
-        await page.getByRole("button", { name: "Hinzufügen" }).click();
+        await page.getByRole("button", { name: "Hinzufügen", exact: true }).click();
         const dialog = page.getByRole("dialog");
         await dialog.getByLabel("Name").fill(`Jacob de Haan ${data.run}`);
         await dialog.getByRole("button", { name: "Speichern" }).click();
@@ -187,7 +220,7 @@ test.describe("Noten", () => {
 
     test("the title of the add-concert dialog is readable", async ({ page }) => {
         await page.goto("/ui/noteManagement/concerts");
-        await page.getByRole("button", { name: "Hinzufügen" }).click();
+        await page.getByRole("button", { name: "Hinzufügen", exact: true }).click();
         const title = page.getByRole("heading", { name: "Konzert hinzufügen" });
         const [text, background] = await title.evaluate((element) => {
             const box = element.closest(".bg-popover") as HTMLElement;
@@ -298,7 +331,7 @@ test.describe("Titelseite fotografieren", () => {
 
     test("a new piece gets title, composer and arranger", async ({ page }) => {
         await page.goto("/ui/noteManagement/folders");
-        await page.getByRole("button", { name: "Hinzufügen" }).click();
+        await page.getByRole("button", { name: "Hinzufügen", exact: true }).click();
         const dialog = page.getByRole("dialog");
         await dialog.getByRole("radio", { name: "Stück" }).click();
         await dialog.locator('input[type="file"][capture]').first().setInputFiles(photo);

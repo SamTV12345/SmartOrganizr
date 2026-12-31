@@ -12,7 +12,6 @@ interface ModalProps {
     selectedAuthorNotes: NoteItem[]| undefined,
     selectedFolder: ElementItem|undefined,
     createdAuthor: Author,
-    openNotePDFUpload: boolean
 }
 
 // Define the initial state using that type
@@ -23,7 +22,6 @@ const initialState: ModalProps = {
     selectedAuthorNotes: undefined,
     selectedFolder: undefined,
     createdAuthor: {name:'',extraInformation:'',id: "0"},
-    openNotePDFUpload: false
 }
 
 export const modalSlice = createSlice({
@@ -79,9 +77,6 @@ export const modalSlice = createSlice({
                 state.selectedFolder.author = action.payload
             }
         },
-        setNotePDFUploadOpen: (state, action:PayloadAction<boolean>)=>{
-            state.openNotePDFUpload = action.payload
-        },
         setSelectedAuthorName: (state, action)=>{
             if(state.selectedFolder && isNote(state.selectedFolder)) {
                 state.selectedFolder.author.name = action.payload
@@ -91,7 +86,6 @@ export const modalSlice = createSlice({
 })
 
 export const {setModalOpen, setSelectedAuthorName, setSelectedFolderAuthor, setSelectedAuthorNotes, setAuthorName, setAuthorExtraInformation, setOpenAddModal,
-             setCreatedAuthorExtraInformation, setCreatedAuthorName, setSelectedFolderDescription, setSelectedFolder, setSelectedFolderName,
-    setNotePDFUploadOpen} = modalSlice.actions
+             setCreatedAuthorExtraInformation, setCreatedAuthorName, setSelectedFolderDescription, setSelectedFolder, setSelectedFolderName} = modalSlice.actions
 
 export default modalSlice.reducer

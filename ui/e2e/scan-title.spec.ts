@@ -9,10 +9,10 @@ const line = (text: string, y: number, height: number, x: number, width: number)
 
 const scan = async (page: Page) => {
     await page.goto("/ui/noteManagement/folders");
-    await page.getByRole("button", { name: "Hinzufügen" }).click();
+    await page.getByRole("button", { name: "Hinzufügen", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("radio", { name: "Stück" }).click();
-    await dialog.locator('input[type="file"][capture]').first().setInputFiles({ name: "titel.jpg", mimeType: "image/jpeg", buffer: PHOTO });
+    await dialog.getByLabel("Foto aufnehmen").setInputFiles({ name: "titel.jpg", mimeType: "image/jpeg", buffer: PHOTO });
     return dialog;
 };
 
@@ -57,5 +57,5 @@ test("without the networks on the server the browser reads itself", async ({ pag
 test("a photo without text says so", async ({ page }) => {
     await page.route("**/api/v1/text", (route) => route.fulfill({ json: { lines: [] } }));
     const dialog = await scan(page);
-    await expect(dialog.getByText("Auf diesem Bild wurde kein Text erkannt.")).toBeVisible();
+    await expect(dialog.getByText(/kein Titel erkannt/)).toBeVisible();
 });

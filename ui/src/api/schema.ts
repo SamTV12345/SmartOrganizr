@@ -4862,6 +4862,86 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/elements/notes/{noteId}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put the pages of a piece in another order; pages left out are removed */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Note ID */
+                    noteId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Pages, counted from 1 */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.PageOrderDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.Note"];
+                    };
+                };
+            };
+        };
+        /** Add pages to a piece: photos and PDFs, in order */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Replace the present pages */
+                    replace?: boolean;
+                };
+                header?: never;
+                path: {
+                    /** @description Note ID */
+                    noteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description PDF, JPEG or PNG
+                         */
+                        files: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.Note"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/elements/notes/{noteId}/score": {
         parameters: {
             query?: never;
@@ -7578,6 +7658,9 @@ export interface components {
             size: number;
             totalElements: number;
             totalPages: number;
+        };
+        "dto.PageOrderDto": {
+            order: number[];
         };
         "dto.PagedAuthorRepresentationModelList": {
             _embedded: {

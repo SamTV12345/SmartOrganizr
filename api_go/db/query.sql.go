@@ -1675,6 +1675,20 @@ func (q *Queries) DeleteSheetAnnotation(ctx context.Context, arg DeleteSheetAnno
 	return err
 }
 
+const deleteSheetAnnotations = `-- name: DeleteSheetAnnotations :exec
+DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ?
+`
+
+type DeleteSheetAnnotationsParams struct {
+	UserID string
+	PdfKey string
+}
+
+func (q *Queries) DeleteSheetAnnotations(ctx context.Context, arg DeleteSheetAnnotationsParams) error {
+	_, err := q.db.ExecContext(ctx, deleteSheetAnnotations, arg.UserID, arg.PdfKey)
+	return err
+}
+
 const deleteSubstituteRequest = `-- name: DeleteSubstituteRequest :execrows
 DELETE FROM club_substitute_request WHERE id = ? AND event_id = ?
 `
