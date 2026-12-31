@@ -1,6 +1,7 @@
-import { ChangeEvent, useRef } from "react"
+import { ChangeEvent, useMemo, useRef, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { FileText, ImageUp, Loader2, Music, Trash2 } from "lucide-react"
+import { FileText, ArrowDownUp, ImageUp, Loader2, Music, Play, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import {
   AlertDialog,
@@ -17,6 +18,9 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { http as axios } from "@/src/api/client"
 import { apiURL } from "@/src/Keycloak"
+import { TranspositionControls } from "@/src/score/TranspositionControls"
+import { NO_TRANSPOSITION, transposeMusicXml } from "@/src/score/transpose"
+import { useScoreTransposition } from "@/src/score/useScoreTransposition"
 import { MusicXmlView } from "@/src/components/notes/MusicXmlView"
 import { fetchNotePdfBlob } from "@/src/player/notePdf"
 import { TooManyPagesError, toPages } from "@/src/utils/sheetPages"
@@ -50,7 +54,10 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
     queryFn: async () => (await axios.get<NoteScore>(url)).data,
     refetchInterval: (query) => (query.state.data?.status === "RUNNING" ? 3000 : false),
   })
-  const reload = () => queryClient.invalidateQueries({ queryKey })
+  const reload = async () => {
+    void queryClient.invalidateQueries({ queryKey: ["note-score-xml", noteId] })
+    await queryClient.invalidateQueries({ queryKey })
+  }
 
   const start = useMutation({
     // Without files the PDF of the piece is read.
@@ -77,10 +84,10 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
           <Music className="text-primary size-5" />
           {t("noteScore.title")}
         </CardTitle>
-        <CardDescription>{score.musicXml ? t("noteScore.check") : t("noteScore.hint")}</CardDescription>
+        {!score.musicXml && <CardDescription>{t("noteScore.hint")}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-4">
-        {score.musicXml && <MusicXmlView musicXml={score.musicXml} label={t("noteScore.title")} />}
+        {score.musicXml && <Notes noteId={noteId} musicXml={score.musicXml} />}
         {running ? <Progress uploading={start.isPending} /> : <Problem text={problemOf(score, start.error)} />}
         {score.available && (
           <Actions
@@ -93,6 +100,37 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** The notes themselves, transposed if wanted. */
+const Notes = ({ noteId, musicXml }: { noteId: string; musicXml: string }) => {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [transposition, setTransposition] = useScoreTransposition(noteId)
+  const isTransposed = transposition.from !== transposition.to || transposition.octave !== NO_TRANSPOSITION.octave
+  const [open, setOpen] = useState(isTransposed)
+  const shown = useMemo(() => transposeMusicXml(musicXml, transposition), [musicXml, transposition])
+  return (
+    <>
+      <p className="text-muted-foreground text-sm">{t(isTransposed ? "scoreView.transposed" : "noteScore.check")}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={() => navigate(`/play/note/${noteId}`)}>
+          <Play className="mr-2 size-4" />
+          {t("player.play")}
+        </Button>
+        <Button variant="outline" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <ArrowDownUp className="mr-2 size-4" />
+          {t("scoreView.transpose")}
+        </Button>
+      </div>
+      {open && (
+        <div className="max-w-sm rounded-lg border p-4">
+          <TranspositionControls value={transposition} onChange={setTransposition} />
+        </div>
+      )}
+      <MusicXmlView musicXml={shown} label={t("noteScore.title")} />
+    </>
   )
 }
 

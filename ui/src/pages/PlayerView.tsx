@@ -10,7 +10,9 @@ import {
     CloudCheck,
     CloudDownload,
     Columns2,
+    FileMusic,
     FileQuestion,
+    FileText,
     ListMusic,
     Loader2,
     Maximize,
@@ -23,13 +25,14 @@ import {
     PenLine,
     Type,
     Undo2,
+    SlidersHorizontal,
     Square,
     Sun,
     X,
 } from "lucide-react"
 import { PdfPageCanvas } from "@/src/player/PdfPageCanvas"
 import { openPdf } from "@/src/player/pdfjs"
-import { type PlaylistSource, sourceKey, usePlaylist } from "@/src/player/usePlaylist"
+import { type PlayItem, type PlaylistSource, sourceKey, usePlaylist } from "@/src/player/usePlaylist"
 import { useOfflineSetlist } from "@/src/player/useOfflineSetlist"
 import { useAnnotations } from "@/src/player/useAnnotations"
 import { AnnotationLayer } from "@/src/player/AnnotationLayer"
@@ -37,6 +40,11 @@ import { emptyPage, PEN_COLORS, type PageAnnotations, type Tool } from "@/src/pl
 import { BeatIndicator } from "@/src/player/practice/BeatIndicator"
 import { PracticePanel, type PracticePrefs } from "@/src/player/practice/PracticePanel"
 import { DEFAULT_A4 } from "@/src/player/practice/tuning"
+import { useScores, scoreNoteId } from "@/src/player/useScores"
+import { DEFAULT_SCORE_ZOOM, ScorePanel } from "@/src/score/ScorePanel"
+import { ScorePages } from "@/src/score/ScorePages"
+import { transposeMusicXml } from "@/src/score/transpose"
+import { useScoreTransposition } from "@/src/score/useScoreTransposition"
 import { useMetronome } from "@/src/player/practice/useMetronome"
 import { formatBytes } from "@/src/utils/formatBytes"
 import { $api } from "@/src/api/client"
@@ -62,6 +70,9 @@ type SpreadMode = "auto" | Spread
 interface PlayerPrefs extends PracticePrefs {
     spreadMode: SpreadMode
     night: boolean
+    /** Show read notes instead of the PDF where there are both. */
+    readNotes: boolean
+    scoreZoom: number
 }
 
 // localStorage can be unavailable (private mode, embedded webviews): every
@@ -177,7 +188,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     useWakeLock()
 
     const [prefs, setPrefs] = useState<PlayerPrefs>(() =>
-        readStorage<PlayerPrefs>(PREFS_KEY, { spreadMode: "auto", night: false, muted: false, a4: DEFAULT_A4, transposition: "concert" }),
+        readStorage<PlayerPrefs>(PREFS_KEY, { spreadMode: "auto", night: false, readNotes: false, scoreZoom: DEFAULT_SCORE_ZOOM, muted: false, a4: DEFAULT_A4, transposition: "concert" }),
     )
     useEffect(() => writeStorage(PREFS_KEY, prefs), [prefs])
 
@@ -208,25 +219,48 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         [],
     )
 
-    const pageCounts = useMemo(
-        () =>
-            items.map((item) => {
-                const state = item.pdfKey ? docs[item.pdfKey] : undefined
-                return state?.status === "ready" ? state.doc.numPages : 1
-            }),
-        [items, docs],
-    )
-
     const [rawPosition, setRawPosition] = useState<PlayerPosition>(() => {
         const start = Number(searchParams.get("start"))
         if (Number.isInteger(start) && start > 0) return { piece: start - 1, page: 1 }
         return readStorage<PlayerPosition>(positionKey(source), { piece: 0, page: 1 })
     })
+
+    // Notes read from photos: used when there is no PDF, or when the player prefers them.
+    const scores = useScores([items[rawPosition.piece], items[rawPosition.piece + 1]])
+    const [scorePageCounts, setScorePageCounts] = useState<Record<string, number>>({})
+    const showsScore = useCallback(
+        (item: PlayItem | undefined) => {
+            const noteId = scoreNoteId(item)
+            return !!noteId && !!scores[noteId] && (prefs.readNotes || !item?.pdfAvailable)
+        },
+        [scores, prefs.readNotes],
+    )
+
+    const pageCounts = useMemo(
+        () =>
+            items.map((item) => {
+                if (showsScore(item)) return scorePageCounts[item.key] ?? 1
+                const state = item.pdfKey ? docs[item.pdfKey] : undefined
+                return state?.status === "ready" ? state.doc.numPages : 1
+            }),
+        [items, docs, showsScore, scorePageCounts],
+    )
+
     const position = clampPosition(rawPosition, pageCounts, spread)
     useEffect(() => writeStorage(positionKey(source), position), [source, position.piece, position.page])
 
     const current = items[position.piece]
     const currentDoc = current?.pdfKey ? docs[current.pdfKey] : undefined
+
+    const currentNoteId = scoreNoteId(current)
+    const currentScore = currentNoteId ? scores[currentNoteId] : null
+    const scoreShown = showsScore(current)
+    const [transposition, setTransposition] = useScoreTransposition(currentNoteId)
+    const musicXml = useMemo(
+        () => (scoreShown && currentScore ? transposeMusicXml(currentScore, transposition) : undefined),
+        [scoreShown, currentScore, transposition],
+    )
+    const [scorePanelOpen, setScorePanelOpen] = useState(false)
 
     // Annotations (pen, highlighter, text) of the current piece. While editing,
     // taps draw instead of turning pages; pedals and keys still turn pages.
@@ -399,6 +433,26 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                 </div>
             )
         }
+        const gap = 8
+        const boxWidth = (stage.width - gap * (pagesNow.length - 1)) / spread
+        if (musicXml) {
+            return (
+                <div className="flex h-full w-full items-center justify-center" style={pageFilter}>
+                    <ScorePages
+                        key={current.key}
+                        musicXml={musicXml}
+                        pages={pagesNow}
+                        width={Math.floor(boxWidth)}
+                        height={stage.height}
+                        zoom={prefs.scoreZoom}
+                        onPageCount={(count) => setScorePageCounts((counts) => ({ ...counts, [current.key]: count }))}
+                    />
+                </div>
+            )
+        }
+        if (!current.pdfAvailable && currentNoteId && currentScore === undefined) {
+            return <CenteredMessage icon={<Loader2 className="h-8 w-8 animate-spin" />} text={current.title} />
+        }
         if (!current.pdfAvailable || !current.pdfKey || currentDoc?.status === "error") {
             return (
                 <div className="flex h-full w-full items-center justify-center p-6">
@@ -420,8 +474,6 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         if (!currentDoc || currentDoc.status === "loading") {
             return <CenteredMessage icon={<Loader2 className="h-8 w-8 animate-spin" />} text={current.title} />
         }
-        const gap = 8
-        const boxWidth = (stage.width - gap * (pagesNow.length - 1)) / spread
         return (
             <div className="flex h-full w-full items-center justify-center" style={{ gap }}>
                 {pagesNow.map((p) => (
@@ -473,7 +525,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                 {current ? `${current.title} – ${statusText}` : ""}
             </div>
 
-            {annotating && currentDoc?.status === "ready" && (
+            {annotating && !scoreShown && currentDoc?.status === "ready" && (
                 <div
                     className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border bg-background/95 px-2 py-1 text-foreground shadow-xl backdrop-blur"
                     onPointerDown={(e) => e.stopPropagation()}
@@ -601,12 +653,39 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                                 setPracticeOpen((o) => !o)
                                 setPartsPanelOpen(false)
                                 setOfflinePanelOpen(false)
+                                setScorePanelOpen(false)
                             }}
                         >
                             <Metronome className={`h-5 w-5 ${metronome.running ? "text-primary" : ""}`} />
                         </ToolbarButton>
                     )}
-                    {currentDoc?.status === "ready" && (
+                    {currentScore && current?.pdfAvailable && (
+                        <ToolbarButton
+                            label={t(scoreShown ? "scoreView.showPdf" : "scoreView.showRead")}
+                            onClick={() => {
+                                setAnnotating(false)
+                                setScorePanelOpen(false)
+                                setPrefs((p) => ({ ...p, readNotes: !p.readNotes }))
+                            }}
+                        >
+                            {scoreShown ? <FileText className="h-5 w-5" /> : <FileMusic className="h-5 w-5" />}
+                        </ToolbarButton>
+                    )}
+                    {scoreShown && (
+                        <ToolbarButton
+                            label={t("scoreView.settings")}
+                            onClick={() => {
+                                setScorePanelOpen((o) => !o)
+                                setPracticeOpen(false)
+                                setPartsPanelOpen(false)
+                                setOfflinePanelOpen(false)
+                            }}
+                        >
+                            <SlidersHorizontal className="h-5 w-5" />
+                        </ToolbarButton>
+                    )}
+                    {/* Drawings belong to a place on the PDF; the read notes flow differently on every screen. */}
+                    {!scoreShown && currentDoc?.status === "ready" && (
                         <ToolbarButton
                             label={t("player.annotate.toggle")}
                             onClick={() => {
@@ -617,7 +696,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                             <PenLine className={`h-5 w-5 ${annotating ? "text-primary" : ""}`} />
                         </ToolbarButton>
                     )}
-                    {items.some((i) => i.pdfAvailable) && (
+                    {(items.some((i) => i.pdfAvailable) || currentScore) && (
                         <OfflineButton
                             state={offline.state}
                             onSave={() => void offline.save()}
@@ -643,6 +722,16 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                     prefs={prefs}
                     onPrefsChange={(change) => setPrefs((p) => ({ ...p, ...change }))}
                     onClose={() => setPracticeOpen(false)}
+                />
+            )}
+
+            {scorePanelOpen && scoreShown && (
+                <ScorePanel
+                    transposition={transposition}
+                    zoom={prefs.scoreZoom}
+                    onTranspositionChange={setTransposition}
+                    onZoomChange={(scoreZoom) => setPrefs((p) => ({ ...p, scoreZoom }))}
+                    onClose={() => setScorePanelOpen(false)}
                 />
             )}
 

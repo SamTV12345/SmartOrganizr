@@ -42,6 +42,16 @@ test.describe("Noten lesen", () => {
         await page.goto(`/ui/noteManagement/notes/${data.march.id}`);
         await page.getByRole("button", { name: "Aus dem PDF lesen" }).click();
         await expect(scoreCard(page).locator(".vf-stavenote").nth(70)).toBeVisible({ timeout: 240_000 });
+
+        // On the music stand: the PDF first, the read notes on request.
+        await page.getByRole("button", { name: "Spielen", exact: true }).first().click();
+        await expect(page.locator("canvas")).toHaveCount(1);
+        // The toolbar hides by itself after a moment; Escape brings it back.
+        await expect(page.getByRole("button", { name: "Gelesene Noten zeigen" })).toBeHidden();
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Gelesene Noten zeigen" }).click();
+        await expect(scoreCard(page).locator(".vf-stavenote").nth(70)).toBeAttached();
+        await expect(page.locator("canvas")).toHaveCount(0);
     });
 
     test("a picture without notes says so", async ({ page, data }) => {

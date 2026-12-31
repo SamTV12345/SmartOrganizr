@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay"
+import { prepareScore } from "@/src/score/drawScore"
 
 const zoomFor = (width: number) => (width < 640 ? 0.6 : 0.85)
 
@@ -25,22 +26,9 @@ export const MusicXmlView = ({ musicXml, label }: { musicXml: string; label: str
     }
     const load = async () => {
       setFailed(false)
-      // Large, so only loaded when there are notes to draw.
-      const { OpenSheetMusicDisplay } = await import("opensheetmusicdisplay")
+      const prepared = await prepareScore(element, musicXml)
       if (cancelled) return
-      const osmd = new OpenSheetMusicDisplay(element, {
-        autoResize: false,
-        backend: "svg",
-        drawTitle: false,
-        drawPartNames: false,
-        drawingParameters: "default",
-      })
-      // The card around it has margins already.
-      const rules = osmd.EngravingRules
-      rules.PageLeftMargin = rules.PageRightMargin = rules.PageTopMargin = rules.PageBottomMargin = 1
-      await osmd.load(musicXml)
-      if (cancelled) return
-      display = osmd
+      display = prepared
       draw()
     }
     load().catch(() => !cancelled && setFailed(true))

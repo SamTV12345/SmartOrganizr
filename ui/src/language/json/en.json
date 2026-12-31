@@ -928,6 +928,21 @@
     "timeout": "Reading took too long. Try fewer pages.",
     "failed": "The notes could not be read. Try a sharper photo."
   },
+  "scoreView": {
+    "settings": "Transpose and size",
+    "writtenFor": "Notes written for",
+    "playedOn": "You play",
+    "octave": "Octave",
+    "octaveDown": "One octave lower",
+    "octaveUp": "One octave higher",
+    "size": "Size of the notes",
+    "smaller": "Smaller",
+    "larger": "Larger",
+    "showRead": "Show the notes that were read",
+    "showPdf": "Show the original (PDF)",
+    "transpose": "Transpose",
+    "transposed": "Transposed for your instrument. Compare the notes with the original before you play."
+  },
   "noteDetail": {
     "notFound": "Piece not found",
     "notFoundHint": "The piece does not exist or you have no access to it.",
