@@ -76,6 +76,16 @@ test("club areas are grouped and events are created in a dialog", async ({ page,
     ]);
     expect(created.postDataJSON()).toMatchObject({ summary: "Gesamtprobe", eventType: "REHEARSAL" });
     await expect(dialog).toBeHidden();
+
+    await page.getByRole("button", { name: "Termin bearbeiten" }).first().click();
+    await expect(dialog.getByLabel("Titel")).toHaveValue("Generalprobe");
+    await dialog.getByLabel("Ort").fill("Pfarrsaal");
+    const [updated] = await Promise.all([
+        page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith(`/clubs/${CLUB_ID}/events/ev1`)),
+        dialog.getByRole("button", { name: "Speichern" }).click(),
+    ]);
+    expect(updated.postDataJSON()).toMatchObject({ summary: "Generalprobe", location: "Pfarrsaal" });
+    await expect(dialog).toBeHidden();
 });
 
 test("sheet music opens on the first folder with its pieces", async ({ page, api }) => {
