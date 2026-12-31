@@ -9,8 +9,11 @@ import (
 	"api_go/db"
 	"api_go/models"
 	"api_go/service"
+	"api_go/sheets/services"
 	"api_go/ui"
+	"api_go/wiring"
 	"context"
+	"database/sql"
 	"io/fs"
 	"strings"
 	"sync"
@@ -26,7 +29,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.SugaredLogger) *fiber.App {
+func SetupRouter(queries *db.Queries, database *sql.DB, readers wiring.Readers, config config.AppConfig, logger *zap.SugaredLogger) *fiber.App {
 
 	app := fiber.New(fiber.Config{
 		BodyLimit: 30 * 1024 * 1024, // allow club file uploads up to 25 MB plus overhead
@@ -175,8 +178,6 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	var clubEventProgramService = service.NewClubEventProgramService(queries, clubMemberService)
 	var rehearsalPrepService = service.NewRehearsalPrepService(queries, clubMemberService)
 	var clubScoreService = service.NewClubScoreService(queries, clubMemberService)
-	var annotationService = service.NewAnnotationService(queries)
-	var noteTempoService = service.NewNoteTempoService(queries)
 	var reminderService = service.NewReminderService(queries, clubMemberService, &mailService, notificationHub, config.App.URL, logger)
 	// Automatic reminders for open event responses (clubs opt in; off by default).
 	reminderService.StartJob(15 * time.Minute)
@@ -184,10 +185,8 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	var clubSubstituteService = service.NewClubSubstituteService(queries, clubMemberService, &mailService, config.App.URL)
 
 	noteService.FolderService = &folderService
+	var sheets = wiring.Sheets(database, readers, noteService, clubScoreService, logger)
 	var conductService = service.NewConductService(queries, &clubEventService)
-	var noteScoreService = service.NewNoteScoreService(queries, clubMemberService, service.NewSheetReader(config.OMR.Models))
-
-	var textService = service.NewTextService(service.NewPhotoReader(config.OMR.Models))
 
 	var concertService = service.ConcertService{
 		Queries:     queries,
@@ -224,12 +223,9 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		SetLocal[service.ClubEventProgramService](c, constants.ClubEventProgramService, clubEventProgramService)
 		SetLocal[service.RehearsalPrepService](c, constants.RehearsalPrepService, rehearsalPrepService)
 		SetLocal[service.ClubScoreService](c, constants.ClubScoreService, clubScoreService)
-		SetLocal[service.AnnotationService](c, constants.AnnotationService, annotationService)
-		SetLocal[service.NoteTempoService](c, constants.NoteTempoService, noteTempoService)
 		SetLocal[*service.ConductService](c, constants.ConductService, conductService)
-		SetLocal[*service.NoteScoreService](c, constants.NoteScoreService, noteScoreService)
+		SetLocal[*services.Notes](c, constants.SheetNotes, sheets.Notes)
 		SetLocal[*service.PushService](c, constants.PushService, pushService)
-		SetLocal[*service.TextService](c, constants.TextService, textService)
 		SetLocal[service.ReminderService](c, constants.ReminderService, reminderService)
 		SetLocal[service.ClubStatsService](c, constants.ClubStatsService, clubStatsService)
 		SetLocal[service.ClubSubstituteService](c, constants.ClubSubstituteService, clubSubstituteService)
@@ -396,10 +392,10 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Patch("/:clubId/scores/:scoreId/parts/:partId", controllers.UpdateClubScorePart)
 		r.Delete("/:clubId/scores/:scoreId/parts/:partId", controllers.DeleteClubScorePart)
 		r.Get("/:clubId/scores/:scoreId/parts/:partId/pdf", controllers.GetClubScorePartPDF)
-		r.Get("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.GetPartScore)
-		r.Post("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.PostPartScore)
-		r.Put("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.PutPartScore)
-		r.Delete("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.DeletePartScore)
+		r.Get("/:clubId/scores/:scoreId/parts/:partId/notes", sheets.GetPartScore)
+		r.Post("/:clubId/scores/:scoreId/parts/:partId/notes", sheets.PostPartScore)
+		r.Put("/:clubId/scores/:scoreId/parts/:partId/notes", sheets.PutPartScore)
+		r.Delete("/:clubId/scores/:scoreId/parts/:partId/notes", sheets.DeletePartScore)
 		r.Put("/:clubId/scores/:scoreId/choice", controllers.ChooseClubScorePart)
 		// "/absences/overview" must be registered before the "/absences/:absenceId" param route
 		r.Get("/:clubId/absences/overview", controllers.ListClubAbsences)
@@ -444,18 +440,18 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	})
 
 	profile.Route("v1/annotations", func(r fiber.Router) {
-		r.Get("/", controllers.GetSheetAnnotations)
-		r.Put("/page", controllers.PutSheetAnnotationPage)
+		r.Get("/", sheets.GetSheetAnnotations)
+		r.Put("/page", sheets.PutSheetAnnotationPage)
 	})
 	profile.Route("v1/push", func(r fiber.Router) {
 		r.Get("/key", controllers.GetPushKey)
 		r.Put("/subscriptions", controllers.PutPushSubscription)
 		r.Delete("/subscriptions/:id", controllers.DeletePushSubscription)
 	})
-	profile.Post("v1/text", controllers.PostText)
+	profile.Post("v1/text", sheets.PostText)
 	profile.Route("v1/note-tempo", func(r fiber.Router) {
-		r.Get("/", controllers.GetNoteTempo)
-		r.Put("/", controllers.PutNoteTempo)
+		r.Get("/", sheets.GetNoteTempo)
+		r.Put("/", sheets.PutNoteTempo)
 	})
 	profile.Route("v1/inventory", func(r fiber.Router) {
 		r.Post("/identify", controllers.PostInventoryIdentify)
@@ -494,15 +490,15 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Post("/notes", controllers.CreateNote)
 		r.Patch("/folders/:folderId", controllers.UpdateFolder)
 		r.Patch("/notes/:noteId", controllers.UpdateNote)
-		r.Get("/notes/:noteId/score", controllers.GetNoteScore)
-		r.Post("/notes/:noteId/score", controllers.PostNoteScore)
-		r.Put("/notes/:noteId/score", controllers.PutNoteScore)
-		r.Delete("/notes/:noteId/score", controllers.DeleteNoteScore)
-		r.Post("/notes/:noteId/pages", controllers.PostNotePages)
-		r.Put("/notes/:noteId/pages", controllers.PutNotePages)
+		r.Get("/notes/:noteId/score", sheets.GetNoteScore)
+		r.Post("/notes/:noteId/score", sheets.PostNoteScore)
+		r.Put("/notes/:noteId/score", sheets.PutNoteScore)
+		r.Delete("/notes/:noteId/score", sheets.DeleteNoteScore)
+		r.Post("/notes/:noteId/pages", sheets.PostNotePages)
+		r.Put("/notes/:noteId/pages", sheets.PutNotePages)
 		r.Get("/:noteId/parent", controllers.GetParentOfNote)
-		r.Get("/:noteId/pdf", controllers.GetNoteasPDF)
-		r.Post("/:noteId/pdf", controllers.UpdatePDFOfNote)
+		r.Get("/:noteId/pdf", sheets.GetNoteasPDF)
+		r.Post("/:noteId/pdf", sheets.UpdatePDFOfNote)
 		r.Get("/:folderId/export", controllers.ExportPDFFromNotes)
 		r.Patch("/:firstElement/:lastElement", controllers.MoveToFolder)
 	})

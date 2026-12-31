@@ -7,6 +7,7 @@ import (
 	"api_go/logger"
 	"api_go/reoccuring"
 	"api_go/routers"
+	"api_go/wiring"
 	"strconv"
 )
 
@@ -29,10 +30,10 @@ func main() {
 
 	setupLogger.Infof("Connecting with user %s to database %s:%d", appConfig.Database.User, appConfig.Database.Host, appConfig.Database.Port)
 
-	var db, _ = db2.Setup(appConfig.Database)
-	var app = routers.SetupRouter(db, appConfig, setupLogger)
+	var queries, database = db2.Setup(appConfig.Database)
+	var app = routers.SetupRouter(queries, database, wiring.NewReaders(appConfig.OMR.Models, setupLogger), appConfig, setupLogger)
 
-	reoccuring.ExecuteOncePerHour(db, setupLogger)
+	reoccuring.ExecuteOncePerHour(queries, setupLogger)
 
 	err = app.Listen("0.0.0.0:" + strconv.Itoa(appConfig.Port))
 	if err != nil {

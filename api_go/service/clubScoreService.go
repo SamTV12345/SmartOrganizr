@@ -98,7 +98,6 @@ func (s *ClubScoreService) Get(clubID, userID, scoreID string) (dto.ClubScoreDto
 		parts = append(parts, dto.ClubScorePartDto{
 			ID: p.ID, ScoreID: p.ScoreID, Name: p.Name, SectionID: nullStringPtr(p.SectionFk),
 			SectionName: nullStringPtr(p.SectionName), Position: int(p.Position), SizeBytes: p.SizeBytes,
-			HasNotes: p.HasNotes, NotesStatus: p.NotesStatus,
 		})
 	}
 	return dto.ClubScoreDto{
@@ -298,4 +297,14 @@ func (s *ClubScoreService) memberSelections(clubID, userID string) (map[string]S
 		out[scoreID] = SelectScorePart(ps, participant.SectionFk.String, chosen[scoreID])
 	}
 	return out, names, nil
+}
+
+// PartAccess tells whether the user may see a part, and whether they may change it.
+func (s *ClubScoreService) PartAccess(ctx context.Context, clubID, userID, scoreID, partID string) (exists, manages bool, err error) {
+	role, err := s.members.GetRoleInClub(clubID, userID)
+	if err != nil {
+		return false, false, ErrNoClubAccess
+	}
+	exists, err = s.queries.ClubHasScorePart(ctx, db.ClubHasScorePartParams{ID: partID, ScoreID: scoreID, ClubID: clubID})
+	return exists, canManage(role), err
 }

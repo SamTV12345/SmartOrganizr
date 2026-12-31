@@ -71,7 +71,9 @@ cd api_go
 go run .            # migrations (goose) run automatically on startup
 ```
 
-Regenerate the DB layer after editing `data/sql/queries/query.sql` or migrations:
+How the code is organised: [`docs/architecture.md`](docs/architecture.md) (German).
+
+Regenerate the DB layer after editing a `*.sql` file with queries or migrations:
 
 ```bash
 cd api_go && sqlc generate

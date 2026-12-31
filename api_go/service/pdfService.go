@@ -2,31 +2,10 @@ package service
 
 import (
 	"api_go/models"
-	"bytes"
-	"context"
-	"encoding/base64"
-	"io"
+	"api_go/sheets/pdf"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/pdfcpu/pdfcpu/pkg/api"
 )
-
-func init() {
-	// Keep pdfcpu from writing a config dir under os.UserConfigDir on first use.
-	api.DisableConfigDir()
-}
-
-// decodeStoredPDF returns the raw PDF bytes for a note's stored content.
-// Uploads from the web UI store a base64 data URL
-// ("data:application/pdf;base64,..."), older/raw content is passed through.
-func decodeStoredPDF(content []byte) []byte {
-	if i := bytes.IndexByte(content, ','); i >= 0 && bytes.HasPrefix(content, []byte("data:")) {
-		if decoded, err := base64.StdEncoding.DecodeString(string(content[i+1:])); err == nil {
-			return decoded
-		}
-	}
-	return content
-}
 
 // GeneratePDFForFolder merges the stored PDFs of all notes directly inside the
 // folder into a single PDF. The folder must belong to userId. Notes without a
@@ -37,25 +16,21 @@ func GeneratePDFForFolder(folderId string, userId string, folderservice FolderSe
 		return nil, fiber.NewError(fiber.StatusNotFound, "folder not found")
 	}
 
-	var pdfs []io.ReadSeeker
+	var pdfs [][]byte
 	for _, element := range folderToExport.Elements {
 		note, ok := element.(models.Note)
 		if !ok || len(note.PDFContent) == 0 {
 			continue
 		}
-		pdf, err := sheetPDF(note.PDFContent)
+		pages, err := pdf.Tool{}.FromStored(note.PDFContent)
 		if err != nil {
 			continue // one unreadable piece must not stop the whole export
 		}
-		pdfs = append(pdfs, bytes.NewReader(pdf))
+		pdfs = append(pdfs, pages)
 	}
 	if len(pdfs) == 0 {
 		return nil, fiber.NewError(fiber.StatusNotFound, "folder contains no notes with a PDF")
 	}
 
-	var merged bytes.Buffer
-	if err := api.MergeRaw(context.Background(), pdfs, &merged, false, nil); err != nil {
-		return nil, err
-	}
-	return merged.Bytes(), nil
+	return pdf.Merge(pdfs)
 }

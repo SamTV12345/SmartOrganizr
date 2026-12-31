@@ -2,8 +2,7 @@ package tests
 
 import (
 	"api_go/controllers/dto"
-	"api_go/omr"
-	"api_go/service"
+	"api_go/sheets/domain"
 	"bytes"
 	"context"
 	"errors"
@@ -15,9 +14,11 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-type photoReader func(file []byte) ([]omr.TextLine, error)
+type photoReader func(file []byte) ([]domain.TextLine, error)
 
-func (r photoReader) ReadText(_ context.Context, file []byte) ([]omr.TextLine, error) { return r(file) }
+func (r photoReader) ReadText(_ context.Context, file []byte) ([]domain.TextLine, error) {
+	return r(file)
+}
 
 func postPhoto(t *testing.T, app *fiber.App, content string) *http.Response {
 	t.Helper()
@@ -40,17 +41,14 @@ func TestReadTextFromPhoto(t *testing.T) {
 		t.Errorf("no networks: %d", res.StatusCode)
 	}
 
-	original := service.NewPhotoReader
-	t.Cleanup(func() { service.NewPhotoReader = original })
+	t.Cleanup(func() { readers.Text = nil })
 	var problem error
-	service.NewPhotoReader = func(string) service.PhotoReader {
-		return photoReader(func(file []byte) ([]omr.TextLine, error) {
-			if string(file) != jpegPage {
-				t.Errorf("got %q", file)
-			}
-			return []omr.TextLine{{Text: "Böhmischer Traum", Confidence: 0.99, X: 0.2, Y: 0.1, Width: 0.6, Height: 0.03}}, problem
-		})
-	}
+	readers.Text = photoReader(func(file []byte) ([]domain.TextLine, error) {
+		if string(file) != jpegPage {
+			t.Errorf("got %q", file)
+		}
+		return []domain.TextLine{{Text: "Böhmischer Traum", Confidence: 0.99, X: 0.2, Y: 0.1, Width: 0.6, Height: 0.03}}, problem
+	})
 	app := SetupTest(t)
 	text := decodeJSON[dto.TextDto](t, postPhoto(t, app, jpegPage), http.StatusOK)
 	if len(text.Lines) != 1 || text.Lines[0].Text != "Böhmischer Traum" || text.Lines[0].Height != 0.03 {

@@ -2,7 +2,7 @@
 
 | Was | Befehl | Prüft |
 | --- | --- | --- |
-| Go | `cd api_go && go test ./...` | API gegen ein echtes MySQL (Testcontainers, braucht Docker) |
+| Go | `cd api_go && go test ./...` | Regeln und Anwendungsfälle ohne Datenbank, Aufbau des Codes (`architecture.md`), API gegen ein echtes MySQL (Testcontainers, braucht Docker) |
 | Vitest | `cd ui && pnpm test` | Logik der Oberfläche, Vollständigkeit und Ansprache der Übersetzungen |
 | Playwright, API simuliert | `cd ui && pnpm e2e` | Einzelne Funktionen im Detail, ohne Backend |
 | Playwright, echtes Backend | `cd ui && pnpm e2e:full` | Ob Oberfläche und API zusammenpassen: jede Seite und die wichtigsten Abläufe |

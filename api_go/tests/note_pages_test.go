@@ -12,6 +12,8 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strconv"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
@@ -209,4 +211,50 @@ func TestPieceWithoutComposer(t *testing.T) {
 		t.Errorf("change: %d", res.StatusCode)
 	}
 	decodeJSON[pagesNote](t, sendPages(t, app, noteID, "", tinyPDF()), http.StatusOK)
+}
+
+// Two devices adding pages at the same moment must not overwrite each other.
+func TestPagesAddedAtTheSameTime(t *testing.T) {
+	app := SetupTest(t)
+	noteID := createNotesForConcertTest(t, app, 1)[0]
+	const devices = 6
+	var wg sync.WaitGroup
+	for range devices {
+		wg.Go(func() {
+			if res := sendPages(t, app, noteID, "", tinyPDF()); res.StatusCode != http.StatusOK {
+				t.Errorf("add: %d", res.StatusCode)
+			}
+		})
+	}
+	wg.Wait()
+	if got := storedPages(t, app, noteID); len(got) != devices {
+		t.Errorf("%d pages, want %d", len(got), devices)
+	}
+}
+
+// Changing what is written about a piece must not touch its pages.
+func TestEditingAPieceKeepsPagesAddedMeanwhile(t *testing.T) {
+	app := SetupTest(t)
+	noteID := createNotesForConcertTest(t, app, 1)[0]
+	sendPages(t, app, noteID, "", tinyPDF())
+	res := sendJSON(t, app, "PATCH", "http://localhost/api/v1/elements/notes/"+noteID, dto.NotePostDto{Name: "New name", NumberOfPages: 1})
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("edit: %d", res.StatusCode)
+	}
+	expectPages(t, app, noteID, letter)
+}
+
+// What goes wrong inside is for the log, not for the browser.
+func TestInternalProblemsAreNotShown(t *testing.T) {
+	app := SetupTest(t)
+	noteID := createNotesForConcertTest(t, app, 1)[0]
+	if _, err := testDB.Exec("RENAME TABLE note_score TO note_score_gone"); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = testDB.Exec("RENAME TABLE note_score_gone TO note_score") }()
+	res := doRequest(t, app, "GET", scoreURL(noteID))
+	body, _ := io.ReadAll(res.Body)
+	if res.StatusCode != http.StatusInternalServerError || strings.Contains(string(body), "note_score") {
+		t.Errorf("%d %s", res.StatusCode, body)
+	}
 }

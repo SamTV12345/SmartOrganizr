@@ -1,5 +1,6 @@
 version: "2"
 sql:
+  # Not yet moved into a context, see docs/architecture.md.
   - engine: "mysql"
     queries: "data/sql/queries"
     schema: "data/sql/migrations"
@@ -7,3 +8,12 @@ sql:
       go:
         package: "db"
         out: "db"
+  # Every context has its own queries and sees only the tables it owns.
+  - engine: "mysql"
+    queries: "sheets/persistence/queries"
+    schema: "data/sql/migrations"
+    gen:
+      go:
+        package: "sqlc"
+        out: "sheets/persistence/sqlc"
+        omit_unused_structs: true

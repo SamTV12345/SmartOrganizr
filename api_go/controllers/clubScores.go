@@ -3,7 +3,9 @@ package controllers
 import (
 	"api_go/constants"
 	"api_go/controllers/dto"
+	"api_go/kernel"
 	"api_go/service"
+	"api_go/sheets/services"
 	"errors"
 	"io"
 
@@ -23,6 +25,25 @@ func mapScoreError(err error) error {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 	return mapServiceError(err)
+}
+
+// sendClubScore adds what the sheets context knows about the parts.
+func sendClubScore(c fiber.Ctx, score dto.ClubScoreDto) error {
+	notes := GetLocal[*services.Notes](c, constants.SheetNotes)
+	score.CanReadNotes = notes.Available()
+	parts := make([]kernel.PartID, 0, len(score.Parts))
+	for _, part := range score.Parts {
+		parts = append(parts, kernel.PartID(part.ID))
+	}
+	read, err := notes.OfParts(c.Context(), parts)
+	if err != nil {
+		return problem(c, err)
+	}
+	for i := range score.Parts {
+		of := read[parts[i]]
+		score.Parts[i].HasNotes, score.Parts[i].NotesStatus = of.HasNotes, string(of.Status)
+	}
+	return c.JSON(score)
 }
 
 // ListClubScores godoc
@@ -58,7 +79,7 @@ func CreateClubScore(c fiber.Ctx) error {
 	if err != nil {
 		return mapScoreError(err)
 	}
-	return c.JSON(out)
+	return sendClubScore(c, out)
 }
 
 // GetClubScore godoc
@@ -74,8 +95,7 @@ func GetClubScore(c fiber.Ctx) error {
 	if err != nil {
 		return mapScoreError(err)
 	}
-	out.CanReadNotes = noteScoreService(c).Available()
-	return c.JSON(out)
+	return sendClubScore(c, out)
 }
 
 // UpdateClubScore godoc
@@ -97,7 +117,7 @@ func UpdateClubScore(c fiber.Ctx) error {
 	if err != nil {
 		return mapScoreError(err)
 	}
-	return c.JSON(out)
+	return sendClubScore(c, out)
 }
 
 // DeleteClubScore godoc
@@ -151,7 +171,7 @@ func AddClubScorePart(c fiber.Ctx) error {
 	if err != nil {
 		return mapScoreError(err)
 	}
-	return c.JSON(out)
+	return sendClubScore(c, out)
 }
 
 // UpdateClubScorePart godoc
@@ -174,7 +194,7 @@ func UpdateClubScorePart(c fiber.Ctx) error {
 	if err != nil {
 		return mapScoreError(err)
 	}
-	return c.JSON(out)
+	return sendClubScore(c, out)
 }
 
 // DeleteClubScorePart godoc

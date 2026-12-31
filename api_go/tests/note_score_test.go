@@ -2,9 +2,7 @@ package tests
 
 import (
 	"api_go/controllers/dto"
-	"api_go/db"
-	"api_go/omr"
-	"api_go/service"
+	"api_go/sheets/domain"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -22,17 +20,16 @@ import (
 // reader stands in for the recognition, which has its own tests.
 type reader func(pages [][]byte) (string, error)
 
-func (r reader) Recognize(_ context.Context, pages [][]byte) ([]byte, error) {
-	out, err := r(pages)
-	return []byte(out), err
+func (r reader) Read(_ context.Context, photos domain.Photos) (domain.MusicXML, error) {
+	out, err := r(photos)
+	return domain.MusicXML(out), err
 }
 
 // useReader makes the next SetupTest use the given reader.
 func useReader(t *testing.T, r reader) {
 	t.Helper()
-	original := service.NewSheetReader
-	service.NewSheetReader = func(string) service.SheetReader { return r }
-	t.Cleanup(func() { service.NewSheetReader = original })
+	readers.Notes = r
+	t.Cleanup(func() { readers.Notes = nil })
 }
 
 func createPiece(t *testing.T, app *fiber.App) string {
@@ -138,7 +135,7 @@ func TestNoteScoreFailureKeepsLastResult(t *testing.T) {
 	answers := []struct {
 		err    error
 		expect string
-	}{{nil, ""}, {omr.ErrNoStaves, "NO_STAVES"}, {context.DeadlineExceeded, "TIMEOUT"}, {errors.New("broken image"), "FAILED"}}
+	}{{nil, ""}, {domain.ErrNoStaves, "NO_STAVES"}, {context.DeadlineExceeded, "TIMEOUT"}, {errors.New("broken image"), "FAILED"}}
 	next := 0
 	useReader(t, func([][]byte) (string, error) { return xmlScore, answers[next].err })
 	app := SetupTest(t)
@@ -206,7 +203,7 @@ func TestNoteScoreInterruptedByRestart(t *testing.T) {
 	if status := postScore(t, app, note, jpegPage); status != http.StatusServiceUnavailable {
 		t.Errorf("no networks: %d", status)
 	}
-	if _, err := testQueries.InsertRunningNoteScore(t.Context(), db.InsertRunningNoteScoreParams{ID: note, NoteID: db.NewSQLNullString(note)}); err != nil {
+	if _, err := testDB.Exec("INSERT INTO note_score (id, note_id, status) VALUES (?, ?, 'RUNNING')", note, note); err != nil {
 		t.Fatal(err)
 	}
 	if score := getScore(t, SetupTest(t), note); score.Status != "FAILED" {
@@ -216,9 +213,15 @@ func TestNoteScoreInterruptedByRestart(t *testing.T) {
 	if res := doRequest(t, app, "DELETE", "http://localhost/api/v1/elements/"+note); res.StatusCode != http.StatusNoContent {
 		t.Errorf("delete piece: %d", res.StatusCode)
 	}
-	if _, err := testQueries.GetNoteScore(t.Context(), note); err == nil {
+	if _, err := storedNotes(t, note); err == nil {
 		t.Error("score still there")
 	}
+}
+
+func storedNotes(t *testing.T, id string) (status string, err error) {
+	t.Helper()
+	err = testDB.QueryRow("SELECT status FROM note_score WHERE id = ?", id).Scan(&status)
+	return status, err
 }
 
 func putScore(t *testing.T, app *fiber.App, noteID, musicXML string) int {
@@ -345,7 +348,7 @@ func TestPartScore(t *testing.T) {
 	if _, err := testDB.Exec("DELETE FROM club_score_part"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := testQueries.GetNoteScore(t.Context(), uploaded.Parts[0].ID); err == nil {
+	if _, err := storedNotes(t, uploaded.Parts[0].ID); err == nil {
 		t.Error("notes still there")
 	}
 }

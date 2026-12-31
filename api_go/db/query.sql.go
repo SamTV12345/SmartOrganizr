@@ -94,20 +94,6 @@ func (q *Queries) CompleteInventorySweep(ctx context.Context, id string) error {
 	return err
 }
 
-const correctNoteScore = `-- name: CorrectNoteScore :exec
-UPDATE note_score SET music_xml = ? WHERE id = ? AND status <> 'RUNNING' AND music_xml IS NOT NULL
-`
-
-type CorrectNoteScoreParams struct {
-	MusicXml sql.NullString
-	ID       string
-}
-
-func (q *Queries) CorrectNoteScore(ctx context.Context, arg CorrectNoteScoreParams) error {
-	_, err := q.db.ExecContext(ctx, correctNoteScore, arg.MusicXml, arg.ID)
-	return err
-}
-
 const countClubEventsPerSeries = `-- name: CountClubEventsPerSeries :many
 SELECT series_id, COUNT(*) AS occurrences
 FROM club_events
@@ -223,17 +209,6 @@ func (q *Queries) CountFindAllNotesByCreatorWithSearch(ctx context.Context, arg 
 	return count, err
 }
 
-const countNoteTemposForUser = `-- name: CountNoteTemposForUser :one
-SELECT COUNT(*) FROM note_tempo WHERE user_id = ?
-`
-
-func (q *Queries) CountNoteTemposForUser(ctx context.Context, userID string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countNoteTemposForUser, userID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const countSearchByFolderName = `-- name: CountSearchByFolderName :one
 SELECT COUNT(*) FROM elements WHERE name LIKE CONCAT('%', ?, '%') and type = 'folder' AND user_id_fk = ?
 `
@@ -245,17 +220,6 @@ type CountSearchByFolderNameParams struct {
 
 func (q *Queries) CountSearchByFolderName(ctx context.Context, arg CountSearchByFolderNameParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, countSearchByFolderName, arg.CONCAT, arg.UserIDFk)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
-const countSheetAnnotationsForUser = `-- name: CountSheetAnnotationsForUser :one
-SELECT COUNT(*) FROM sheet_annotation WHERE user_id = ?
-`
-
-func (q *Queries) CountSheetAnnotationsForUser(ctx context.Context, userID string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countSheetAnnotationsForUser, userID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -1575,18 +1539,6 @@ func (q *Queries) DeleteNoteInConcert(ctx context.Context, arg DeleteNoteInConce
 	return err
 }
 
-const deleteNoteScore = `-- name: DeleteNoteScore :execrows
-DELETE FROM note_score WHERE id = ? AND status <> 'RUNNING'
-`
-
-func (q *Queries) DeleteNoteScore(ctx context.Context, id string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteNoteScore, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
 const deleteNotesInConcert = `-- name: DeleteNotesInConcert :exec
 DELETE FROM note_in_concert WHERE concert_id_fk = ?
 `
@@ -1660,35 +1612,6 @@ func (q *Queries) DeleteRehearsalHint(ctx context.Context, arg DeleteRehearsalHi
 	return result.RowsAffected()
 }
 
-const deleteSheetAnnotation = `-- name: DeleteSheetAnnotation :exec
-DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? AND page = ?
-`
-
-type DeleteSheetAnnotationParams struct {
-	UserID string
-	PdfKey string
-	Page   int32
-}
-
-func (q *Queries) DeleteSheetAnnotation(ctx context.Context, arg DeleteSheetAnnotationParams) error {
-	_, err := q.db.ExecContext(ctx, deleteSheetAnnotation, arg.UserID, arg.PdfKey, arg.Page)
-	return err
-}
-
-const deleteSheetAnnotations = `-- name: DeleteSheetAnnotations :exec
-DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ?
-`
-
-type DeleteSheetAnnotationsParams struct {
-	UserID string
-	PdfKey string
-}
-
-func (q *Queries) DeleteSheetAnnotations(ctx context.Context, arg DeleteSheetAnnotationsParams) error {
-	_, err := q.db.ExecContext(ctx, deleteSheetAnnotations, arg.UserID, arg.PdfKey)
-	return err
-}
-
 const deleteSubstituteRequest = `-- name: DeleteSubstituteRequest :execrows
 DELETE FROM club_substitute_request WHERE id = ? AND event_id = ?
 `
@@ -1717,29 +1640,6 @@ type DeleteUserClubPollVotesParams struct {
 
 func (q *Queries) DeleteUserClubPollVotes(ctx context.Context, arg DeleteUserClubPollVotesParams) error {
 	_, err := q.db.ExecContext(ctx, deleteUserClubPollVotes, arg.PollID, arg.UserID)
-	return err
-}
-
-const failInterruptedNoteScores = `-- name: FailInterruptedNoteScores :exec
-UPDATE note_score SET status = 'FAILED', error_code = 'FAILED' WHERE status = 'RUNNING'
-`
-
-func (q *Queries) FailInterruptedNoteScores(ctx context.Context) error {
-	_, err := q.db.ExecContext(ctx, failInterruptedNoteScores)
-	return err
-}
-
-const failNoteScore = `-- name: FailNoteScore :exec
-UPDATE note_score SET status = 'FAILED', error_code = ? WHERE id = ?
-`
-
-type FailNoteScoreParams struct {
-	ErrorCode string
-	ID        string
-}
-
-func (q *Queries) FailNoteScore(ctx context.Context, arg FailNoteScoreParams) error {
-	_, err := q.db.ExecContext(ctx, failNoteScore, arg.ErrorCode, arg.ID)
 	return err
 }
 
@@ -3698,20 +3598,6 @@ func (q *Queries) FindUserById(ctx context.Context, id string) (User, error) {
 	return i, err
 }
 
-const finishNoteScore = `-- name: FinishNoteScore :exec
-UPDATE note_score SET status = 'DONE', music_xml = ? WHERE id = ?
-`
-
-type FinishNoteScoreParams struct {
-	MusicXml sql.NullString
-	ID       string
-}
-
-func (q *Queries) FinishNoteScore(ctx context.Context, arg FinishNoteScoreParams) error {
-	_, err := q.db.ExecContext(ctx, finishNoteScore, arg.MusicXml, arg.ID)
-	return err
-}
-
 const getClubAbsenceByID = `-- name: GetClubAbsenceByID :one
 SELECT id, club_id, user_id, start_date, end_date, reason, created_at FROM club_absence WHERE id = ? AND club_id = ?
 `
@@ -4148,48 +4034,6 @@ func (q *Queries) GetIndexAuthorsOnPage(ctx context.Context, name sql.NullString
 	return items, nil
 }
 
-const getNoteScore = `-- name: GetNoteScore :one
-SELECT status, error_code, music_xml, updated_at, id, note_id, part_id FROM note_score WHERE id = ?
-`
-
-func (q *Queries) GetNoteScore(ctx context.Context, id string) (NoteScore, error) {
-	row := q.db.QueryRowContext(ctx, getNoteScore, id)
-	var i NoteScore
-	err := row.Scan(
-		&i.Status,
-		&i.ErrorCode,
-		&i.MusicXml,
-		&i.UpdatedAt,
-		&i.ID,
-		&i.NoteID,
-		&i.PartID,
-	)
-	return i, err
-}
-
-const getNoteTempo = `-- name: GetNoteTempo :one
-
-SELECT bpm, beats_per_bar FROM note_tempo WHERE user_id = ? AND pdf_key = ?
-`
-
-type GetNoteTempoParams struct {
-	UserID string
-	PdfKey string
-}
-
-type GetNoteTempoRow struct {
-	Bpm         int32
-	BeatsPerBar int32
-}
-
-// ==== metronome tempo per piece ====
-func (q *Queries) GetNoteTempo(ctx context.Context, arg GetNoteTempoParams) (GetNoteTempoRow, error) {
-	row := q.db.QueryRowContext(ctx, getNoteTempo, arg.UserID, arg.PdfKey)
-	var i GetNoteTempoRow
-	err := row.Scan(&i.Bpm, &i.BeatsPerBar)
-	return i, err
-}
-
 const getPinboardPost = `-- name: GetPinboardPost :one
 SELECT
     p.id,
@@ -4427,24 +4271,6 @@ type InsertPushKeyParams struct {
 func (q *Queries) InsertPushKey(ctx context.Context, arg InsertPushKeyParams) error {
 	_, err := q.db.ExecContext(ctx, insertPushKey, arg.PublicKey, arg.PrivateKey)
 	return err
-}
-
-const insertRunningNoteScore = `-- name: InsertRunningNoteScore :execrows
-INSERT IGNORE INTO note_score (id, note_id, part_id, status) VALUES (?, ?, ?, 'RUNNING')
-`
-
-type InsertRunningNoteScoreParams struct {
-	ID     string
-	NoteID sql.NullString
-	PartID sql.NullString
-}
-
-func (q *Queries) InsertRunningNoteScore(ctx context.Context, arg InsertRunningNoteScoreParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, insertRunningNoteScore, arg.ID, arg.NoteID, arg.PartID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
 }
 
 const listClubAbsences = `-- name: ListClubAbsences :many
@@ -5456,11 +5282,9 @@ func (q *Queries) ListClubScorePartChoicesForUser(ctx context.Context, arg ListC
 }
 
 const listClubScoreParts = `-- name: ListClubScoreParts :many
-SELECT p.id, p.score_id, p.name, p.section_fk, sec.name AS section_name, p.position, p.size_bytes,
-       COALESCE(n.status, '') AS notes_status, n.music_xml IS NOT NULL AS has_notes
+SELECT p.id, p.score_id, p.name, p.section_fk, sec.name AS section_name, p.position, p.size_bytes
 FROM club_score_part p
          LEFT JOIN club_section sec ON sec.id = p.section_fk
-         LEFT JOIN note_score n ON n.part_id = p.id
 WHERE p.score_id = ?
 ORDER BY p.position, p.name
 `
@@ -5473,8 +5297,6 @@ type ListClubScorePartsRow struct {
 	SectionName sql.NullString
 	Position    int32
 	SizeBytes   int64
-	NotesStatus string
-	HasNotes    bool
 }
 
 // Part metadata only — never the PDF blob.
@@ -5495,8 +5317,6 @@ func (q *Queries) ListClubScoreParts(ctx context.Context, scoreID string) ([]Lis
 			&i.SectionName,
 			&i.Position,
 			&i.SizeBytes,
-			&i.NotesStatus,
-			&i.HasNotes,
 		); err != nil {
 			return nil, err
 		}
@@ -6530,46 +6350,6 @@ func (q *Queries) ListRehearsalHints(ctx context.Context, arg ListRehearsalHints
 	return items, nil
 }
 
-const listSheetAnnotations = `-- name: ListSheetAnnotations :many
-
-SELECT page, data, updated_at FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? ORDER BY page
-`
-
-type ListSheetAnnotationsParams struct {
-	UserID string
-	PdfKey string
-}
-
-type ListSheetAnnotationsRow struct {
-	Page      int32
-	Data      string
-	UpdatedAt time.Time
-}
-
-// ==== sheet music annotations ====
-func (q *Queries) ListSheetAnnotations(ctx context.Context, arg ListSheetAnnotationsParams) ([]ListSheetAnnotationsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listSheetAnnotations, arg.UserID, arg.PdfKey)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListSheetAnnotationsRow
-	for rows.Next() {
-		var i ListSheetAnnotationsRow
-		if err := rows.Scan(&i.Page, &i.Data, &i.UpdatedAt); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listSightingsForSweep = `-- name: ListSightingsForSweep :many
 SELECT s.note_fk,
        s.matched_via,
@@ -7006,7 +6786,6 @@ func (q *Queries) NextRehearsalHintPosition(ctx context.Context, eventID string)
 }
 
 const ownsNote = `-- name: OwnsNote :one
-
 SELECT EXISTS(SELECT 1 FROM elements WHERE id = ? AND user_id_fk = ? AND type = 'note')
 `
 
@@ -7015,7 +6794,6 @@ type OwnsNoteParams struct {
 	UserIDFk sql.NullString
 }
 
-// ==== recognized notes (MusicXML) of a piece ====
 func (q *Queries) OwnsNote(ctx context.Context, arg OwnsNoteParams) (bool, error) {
 	row := q.db.QueryRowContext(ctx, ownsNote, arg.ID, arg.UserIDFk)
 	var exists bool
@@ -7068,18 +6846,6 @@ type ReplaceSubstituteTokenParams struct {
 
 func (q *Queries) ReplaceSubstituteToken(ctx context.Context, arg ReplaceSubstituteTokenParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, replaceSubstituteToken, arg.TokenHash, arg.ID, arg.EventID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const restartNoteScore = `-- name: RestartNoteScore :execrows
-UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE id = ? AND status <> 'RUNNING'
-`
-
-func (q *Queries) RestartNoteScore(ctx context.Context, id string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, restartNoteScore, id)
 	if err != nil {
 		return 0, err
 	}
@@ -7735,7 +7501,7 @@ func (q *Queries) UpdateLastSyncOfIcal(ctx context.Context, arg UpdateLastSyncOf
 }
 
 const updateNote = `-- name: UpdateNote :exec
-UPDATE elements SET name = ?, description = ?, composer_id_fk = ?, arranger_id_fk = ?, number_of_pages = ?, pdf_content = ? WHERE id = ?
+UPDATE elements SET name = ?, description = ?, composer_id_fk = ?, arranger_id_fk = ?, number_of_pages = ? WHERE id = ?
 `
 
 type UpdateNoteParams struct {
@@ -7744,7 +7510,6 @@ type UpdateNoteParams struct {
 	ComposerIDFk  sql.NullString
 	ArrangerIDFk  sql.NullString
 	NumberOfPages sql.NullInt32
-	PdfContent    sql.NullString
 	ID            string
 }
 
@@ -7755,7 +7520,6 @@ func (q *Queries) UpdateNote(ctx context.Context, arg UpdateNoteParams) error {
 		arg.ComposerIDFk,
 		arg.ArrangerIDFk,
 		arg.NumberOfPages,
-		arg.PdfContent,
 		arg.ID,
 	)
 	return err
@@ -7943,28 +7707,6 @@ func (q *Queries) UpsertClubScorePartChoice(ctx context.Context, arg UpsertClubS
 	return err
 }
 
-const upsertNoteTempo = `-- name: UpsertNoteTempo :exec
-INSERT INTO note_tempo (user_id, pdf_key, bpm, beats_per_bar) VALUES (?, ?, ?, ?)
-ON DUPLICATE KEY UPDATE bpm = VALUES(bpm), beats_per_bar = VALUES(beats_per_bar)
-`
-
-type UpsertNoteTempoParams struct {
-	UserID      string
-	PdfKey      string
-	Bpm         int32
-	BeatsPerBar int32
-}
-
-func (q *Queries) UpsertNoteTempo(ctx context.Context, arg UpsertNoteTempoParams) error {
-	_, err := q.db.ExecContext(ctx, upsertNoteTempo,
-		arg.UserID,
-		arg.PdfKey,
-		arg.Bpm,
-		arg.BeatsPerBar,
-	)
-	return err
-}
-
 const upsertPushSubscription = `-- name: UpsertPushSubscription :execrows
 INSERT INTO push_subscription (id, user_id, endpoint, p256dh, auth, language, events, messages)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -7998,26 +7740,4 @@ func (q *Queries) UpsertPushSubscription(ctx context.Context, arg UpsertPushSubs
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const upsertSheetAnnotation = `-- name: UpsertSheetAnnotation :exec
-INSERT INTO sheet_annotation (user_id, pdf_key, page, data) VALUES (?, ?, ?, ?)
-ON DUPLICATE KEY UPDATE data = VALUES(data)
-`
-
-type UpsertSheetAnnotationParams struct {
-	UserID string
-	PdfKey string
-	Page   int32
-	Data   string
-}
-
-func (q *Queries) UpsertSheetAnnotation(ctx context.Context, arg UpsertSheetAnnotationParams) error {
-	_, err := q.db.ExecContext(ctx, upsertSheetAnnotation,
-		arg.UserID,
-		arg.PdfKey,
-		arg.Page,
-		arg.Data,
-	)
-	return err
 }

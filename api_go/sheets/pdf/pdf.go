@@ -1,53 +1,69 @@
-package service
+// Package pdf makes and rearranges PDFs with pdfcpu.
+package pdf
 
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/binary"
-	"errors"
 	"image"
 	_ "image/jpeg" // photos
 	_ "image/png"  // photos
 	"io"
 	"strconv"
 
+	"api_go/sheets/domain"
+
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
 )
 
-var (
-	// ErrNoSheet means that a file is neither a PDF nor a photo we can read.
-	ErrNoSheet = errors.New("only PDF, JPEG and PNG files")
-	// ErrBrokenPDF means that a PDF is damaged or protected with a password.
-	ErrBrokenPDF = errors.New("the PDF cannot be read")
-	// ErrPageOrder means that an order names pages that do not exist.
-	ErrPageOrder = errors.New("unknown page")
-)
+func init() {
+	// Keep pdfcpu from writing a config dir under os.UserConfigDir on first use.
+	api.DisableConfigDir()
+}
 
-func isPDF(content []byte) bool { return bytes.HasPrefix(content, []byte("%PDF")) }
+type Tool struct{}
 
-// sheetPDF makes a PDF of what was uploaded or stored for a piece. Until 2026 the photo
-// taken while creating a piece was stored as it is; such pieces work again this way.
-func sheetPDF(content []byte) ([]byte, error) {
-	content = decodeStoredPDF(content)
-	if isPDF(content) {
+var _ domain.PDFs = Tool{}
+
+// Raw returns stored content as it is. Older uploads were stored as a data URL
+// ("data:application/pdf;base64,...").
+func (Tool) Raw(content []byte) []byte {
+	if i := bytes.IndexByte(content, ','); i >= 0 && bytes.HasPrefix(content, []byte("data:")) {
+		if decoded, err := base64.StdEncoding.DecodeString(string(content[i+1:])); err == nil {
+			return decoded
+		}
+	}
+	return content
+}
+
+// FromStored makes a PDF of what was uploaded or stored. Until 2026 the photo taken while
+// creating a piece was stored as it is; such pieces work again this way.
+func (t Tool) FromStored(content []byte) ([]byte, error) {
+	content = t.Raw(content)
+	if bytes.HasPrefix(content, []byte("%PDF")) {
 		return content, nil
 	}
-	config, _, err := image.DecodeConfig(bytes.NewReader(content))
+	return fromPhoto(content)
+}
+
+func fromPhoto(photo []byte) ([]byte, error) {
+	config, _, err := image.DecodeConfig(bytes.NewReader(photo))
 	if err != nil {
-		return nil, ErrNoSheet
+		return nil, domain.ErrNoSheet
 	}
-	turn := photoRotation(content)
 	page := pdfcpu.DefaultImportConfig()
 	page.Pos, page.Scale = types.Center, 1
 	if config.Width > config.Height {
 		page.PageSize, page.PageDim = "A4L", &types.Dim{Width: page.PageDim.Height, Height: page.PageDim.Width}
 	}
 	var out bytes.Buffer
-	if err := api.ImportImages(context.Background(), nil, &out, []io.Reader{bytes.NewReader(content)}, page, nil); err != nil {
-		return nil, ErrNoSheet
+	if err := api.ImportImages(context.Background(), nil, &out, []io.Reader{bytes.NewReader(photo)}, page, nil); err != nil {
+		return nil, domain.ErrNoSheet
 	}
+	turn := photoRotation(photo)
 	if turn == 0 {
 		return out.Bytes(), nil
 	}
@@ -58,53 +74,57 @@ func sheetPDF(content []byte) ([]byte, error) {
 	return turned.Bytes(), nil
 }
 
-// joinSheets makes one PDF of several PDFs and photos, in order.
-func joinSheets(sheets [][]byte) ([]byte, error) {
-	pdfs := make([]io.ReadSeeker, 0, len(sheets))
-	var only []byte
-	for _, sheet := range sheets {
-		pdf, err := sheetPDF(sheet)
+// Join makes one PDF of several PDFs and photos, in order.
+func (t Tool) Join(files [][]byte) (domain.Pages, error) {
+	pdfs, count := make([][]byte, 0, len(files)), 0
+	for _, file := range files {
+		pdf, err := t.FromStored(file)
 		if err != nil {
-			return nil, err
+			return domain.Pages{}, err
 		}
-		if count, err := pageCount(pdf); err != nil || count == 0 {
-			return nil, ErrBrokenPDF
+		pages, err := t.Count(pdf)
+		if err != nil {
+			return domain.Pages{}, err
 		}
-		only = pdf
-		pdfs = append(pdfs, bytes.NewReader(pdf))
+		pdfs = append(pdfs, pdf)
+		count += pages
 	}
+	pdf, err := Merge(pdfs)
+	return domain.Pages{PDF: pdf, Count: count}, err
+}
+
+// Merge puts PDFs behind each other.
+func Merge(pdfs [][]byte) ([]byte, error) {
 	if len(pdfs) == 1 {
-		return only, nil
+		return pdfs[0], nil
+	}
+	readers := make([]io.ReadSeeker, 0, len(pdfs))
+	for _, pdf := range pdfs {
+		readers = append(readers, bytes.NewReader(pdf))
 	}
 	var out bytes.Buffer
-	if err := api.MergeRaw(context.Background(), pdfs, &out, false, nil); err != nil {
-		return nil, ErrBrokenPDF
+	if err := api.MergeRaw(context.Background(), readers, &out, false, nil); err != nil {
+		return nil, domain.ErrBrokenPDF
 	}
 	return out.Bytes(), nil
 }
 
-func pageCount(pdf []byte) (int, error) {
-	return api.PageCount(context.Background(), bytes.NewReader(pdf), nil)
+func (Tool) Count(pdf []byte) (int, error) {
+	count, err := api.PageCount(context.Background(), bytes.NewReader(pdf), nil)
+	if err != nil || count == 0 {
+		return 0, domain.ErrBrokenPDF
+	}
+	return count, nil
 }
 
-// orderPages keeps the given pages (from 1) in the given order.
-func orderPages(pdf []byte, order []int) ([]byte, error) {
-	count, err := pageCount(pdf)
-	if err != nil {
-		return nil, ErrBrokenPDF
-	}
-	seen := make(map[int]bool, len(order))
+func (Tool) Arrange(pdf []byte, order domain.Order) ([]byte, error) {
 	pages := make([]string, 0, len(order))
 	for _, page := range order {
-		if page < 1 || page > count || seen[page] {
-			return nil, ErrPageOrder
-		}
-		seen[page] = true
 		pages = append(pages, strconv.Itoa(page))
 	}
 	var out bytes.Buffer
 	if err := api.Collect(context.Background(), bytes.NewReader(pdf), &out, pages, nil); err != nil {
-		return nil, ErrBrokenPDF
+		return nil, domain.ErrBrokenPDF
 	}
 	return out.Bytes(), nil
 }
