@@ -941,6 +941,8 @@
     "failed": "The notes could not be read. Try a sharper photo."
   },
   "scoreView": {
+    "export": "Export",
+    "exportHint": "Save as MusicXML, for example for MuseScore",
     "settings": "Transpose and size",
     "writtenFor": "Notes written for",
     "playedOn": "You play",

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { MusicXmlView } from "@/src/components/notes/MusicXmlView"
 import { useSavedTempo } from "@/src/player/practice/useSavedTempo"
+import { ExportButton } from "@/src/score/ExportButton"
 import { PlaybackControls } from "@/src/score/PlaybackControls"
 import { ScoreEditor } from "@/src/score/ScoreEditor"
 import { NO_TRANSPOSITION, transposeMusicXml } from "@/src/score/transpose"
@@ -15,13 +16,14 @@ import { useScoreTransposition } from "@/src/score/useScoreTransposition"
 
 type Props = {
   noteId: string
+  title: string
   musicXml: string
   /** While the notes are read again they cannot be corrected. */
   locked: boolean
 }
 
 /** The notes read from photos: transposed, played or corrected. */
-export const ReadNotes = ({ noteId, musicXml: saved, locked }: Props) => {
+export const ReadNotes = ({ noteId, title, musicXml: saved, locked }: Props) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const draft = useScoreDraft(noteId, saved)
@@ -70,6 +72,7 @@ export const ReadNotes = ({ noteId, musicXml: saved, locked }: Props) => {
               <Pencil className="mr-2 size-4" />
               {t("scoreEdit.start")}
             </Button>
+            <ExportButton musicXml={musicXml} transposition={transposition} title={title} />
           </>
         )}
       </div>

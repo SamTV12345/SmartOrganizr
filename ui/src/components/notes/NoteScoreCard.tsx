@@ -40,7 +40,7 @@ const problemOf = (score: NoteScore, startError: Error | null) => {
 }
 
 /** Reads the notes of a piece from photos or its PDF and shows them freshly drawn. */
-export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: boolean }) => {
+export const NoteScoreCard = ({ noteId, title, hasPdf }: { noteId: string; title: string; hasPdf: boolean }) => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const url = `${apiURL}/v1/elements/notes/${noteId}/score`
@@ -84,7 +84,7 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
         {!score.musicXml && <CardDescription>{t("noteScore.hint")}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-4">
-        {score.musicXml && <ReadNotes noteId={noteId} musicXml={score.musicXml} locked={running} />}
+        {score.musicXml && <ReadNotes noteId={noteId} title={title} musicXml={score.musicXml} locked={running} />}
         {running ? <Progress uploading={start.isPending} /> : <Problem text={problemOf(score, start.error)} />}
         {score.available && (
           <Actions
