@@ -7,9 +7,10 @@ import { MusicXmlView } from "@/src/components/notes/MusicXmlView"
 import { playPath } from "@/src/player/notePdf"
 import { useSavedTempo } from "@/src/player/practice/useSavedTempo"
 import { ExportButton } from "@/src/score/ExportButton"
+import { printedBpm } from "@/src/score/playback"
 import { PlaybackControls } from "@/src/score/PlaybackControls"
 import { ScoreEditor } from "@/src/score/ScoreEditor"
-import { NO_TRANSPOSITION, transposeMusicXml } from "@/src/score/transpose"
+import { NO_TRANSPOSITION, type ScoreTransposition, transposeMusicXml } from "@/src/score/transpose"
 import { TranspositionControls } from "@/src/score/TranspositionControls"
 import { useScoreDraft } from "@/src/score/useScoreDraft"
 import { useScorePlayback } from "@/src/score/useScorePlayback"
@@ -33,13 +34,14 @@ export const ReadNotes = ({ sheetKey, title, partName, musicXml: saved, locked, 
   const { musicXml } = draft
   const [transposition, setTransposition] = useScoreTransposition(sheetKey, writtenFor({ partName }))
   const isTransposed = transposition.from !== transposition.to || transposition.octave !== NO_TRANSPOSITION.octave
-  const [transposeOpen, setTransposeOpen] = useState(isTransposed)
+  const [transposeToggled, setTransposeOpen] = useState<boolean>()
+  const transposeOpen = transposeToggled ?? isTransposed
   const [listenOpen, setListenOpen] = useState(false)
   const [correcting, setCorrecting] = useState(false)
   const [selected, setSelected] = useState<number>()
   const editing = correcting && !locked
 
-  const { tempo, changeTempo } = useSavedTempo(sheetKey)
+  const { tempo, changeTempo } = useSavedTempo(sheetKey, useMemo(() => printedBpm(musicXml), [musicXml]))
   const playback = useScorePlayback(sheetKey, musicXml, transposition, tempo.bpm)
   // Corrected as on the paper, so both can be compared.
   const shown = useMemo(() => (editing ? musicXml : transposeMusicXml(musicXml, transposition)), [editing, musicXml, transposition])
@@ -47,6 +49,10 @@ export const ReadNotes = ({ sheetKey, title, partName, musicXml: saved, locked, 
   const toggleListen = () => {
     if (listenOpen) playback.stop()
     setListenOpen(!listenOpen)
+  }
+  const changeTransposition = (value: ScoreTransposition) => {
+    setTransposeOpen(true) // also when nothing is transposed any more
+    setTransposition(value)
   }
   const startCorrecting = () => {
     setSelected(undefined)
@@ -66,7 +72,7 @@ export const ReadNotes = ({ sheetKey, title, partName, musicXml: saved, locked, 
           {t("scorePlay.listen")}
         </Button>
         {!editing && (
-          <Button variant="outline" aria-expanded={transposeOpen} onClick={() => setTransposeOpen((o) => !o)}>
+          <Button variant="outline" aria-expanded={transposeOpen} onClick={() => setTransposeOpen(!transposeOpen)}>
             <ArrowDownUp className="mr-2 size-4" />
             {t("scoreView.transpose")}
           </Button>
@@ -81,7 +87,7 @@ export const ReadNotes = ({ sheetKey, title, partName, musicXml: saved, locked, 
       </div>
       <div className="flex flex-wrap items-start gap-4">
         {listenOpen && <Panel><PlaybackControls playback={playback} bpm={tempo.bpm} onBpmChange={(bpm) => changeTempo({ ...tempo, bpm })} /></Panel>}
-        {transposeOpen && !editing && <Panel><TranspositionControls value={transposition} onChange={setTransposition} /></Panel>}
+        {transposeOpen && !editing && <Panel><TranspositionControls value={transposition} onChange={changeTransposition} /></Panel>}
       </div>
       <MusicXmlView
         musicXml={shown}

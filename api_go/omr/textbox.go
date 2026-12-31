@@ -77,10 +77,10 @@ func compare(a, b float64) int {
 	return 0
 }
 
-// cutOut returns the text level and in the height the reading network expects.
-func (b textBox) cutOut(page *gray) *gray {
-	out := newGray(min(max(int(b.w/b.h*lineHeight), lineHeight), maxLineWidth), lineHeight)
-	stepX, stepY := b.w/float64(out.w), b.h/lineHeight
+// cutOut returns what is in the box, level and as many pixels high.
+func (b textBox) cutOut(page *gray, height int) *gray {
+	out := newGray(min(max(int(b.w/b.h*float64(height)), height), maxLineWidth), height)
+	stepX, stepY := b.w/float64(out.w), b.h/float64(height)
 	cos, sin := math.Cos(b.angle), math.Sin(b.angle)
 	// Large letters shrink; then several points per pixel are looked at.
 	samples := max(int(math.Ceil(stepY/1.5)), 1)
@@ -94,6 +94,25 @@ func (b textBox) cutOut(page *gray) *gray {
 		out.pix[i] = uint8(sum/float64(samples*samples) + 0.5)
 	}
 	return out
+}
+
+// place returns the point of the page at a part of the width and height of the box.
+func (b textBox) place(along, across float64) (x, y float64) {
+	along, across = (along-0.5)*b.w, (across-0.5)*b.h
+	cos, sin := math.Cos(b.angle), math.Sin(b.angle)
+	return b.x + along*cos - across*sin, b.y + along*sin + across*cos
+}
+
+// holds tells whether a point of the page is in the box.
+func (b textBox) holds(x, y float64) bool {
+	along, across := b.within(x, y)
+	return math.Abs(along) <= b.w/2 && math.Abs(across) <= b.h/2
+}
+
+// within returns where a point of the page is along and across the box, from its middle.
+func (b textBox) within(x, y float64) (along, across float64) {
+	cos, sin := math.Cos(b.angle), math.Sin(b.angle)
+	return (x-b.x)*cos + (y-b.y)*sin, (y-b.y)*cos - (x-b.x)*sin
 }
 
 // spot is an area the network takes for text.

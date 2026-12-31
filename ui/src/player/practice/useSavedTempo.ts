@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { apiFetch } from "@/src/api/client"
 import { flushTempos, loadTempo, queueTempo, type FetchTempo, type PutTempo } from "@/src/offline/noteTempoStore"
-import { DEFAULT_TEMPO, type Tempo } from "./tempo"
+import { clampBpm, DEFAULT_TEMPO, type Tempo } from "./tempo"
 
 const SAVE_DELAY_MS = 800
 
@@ -19,9 +19,14 @@ const putTempoRemote: PutTempo = async (key, tempo) => {
 /** "local": kept on this device and sent later. "failed": not even that worked. */
 export type SaveState = "ok" | "local" | "failed"
 
-/** The tempo of a piece, saved for it and shared by the metronome and playing. */
-export const useSavedTempo = (pdfKey: string | undefined) => {
-    const [tempo, setTempo] = useState<Tempo>(DEFAULT_TEMPO)
+/**
+ * The tempo of a piece, saved for it and shared by the metronome and playing. Until one is
+ * saved, the one printed in the read notes counts.
+ */
+export const useSavedTempo = (pdfKey: string | undefined, printedBpm?: number) => {
+    const [chosen, setTempo] = useState<Tempo>(DEFAULT_TEMPO)
+    const [isSaved, setIsSaved] = useState(true)
+    const tempo = useMemo(() => (isSaved || !printedBpm ? chosen : { ...chosen, bpm: clampBpm(printedBpm) }), [chosen, isSaved, printedBpm])
     const [saveState, setSaveState] = useState<SaveState>("ok")
     const saveTimer = useRef(0)
     /** A change by hand must not be overwritten by a slow server answer. */
@@ -45,11 +50,14 @@ export const useSavedTempo = (pdfKey: string | undefined) => {
 
     useEffect(() => {
         changed.current = false
+        setIsSaved(true)
         if (!pdfKey) return
         let cancelled = false
         loadTempo(pdfKey, fetchTempoRemote).then(
             (saved) => {
-                if (saved && !cancelled && !changed.current) setTempo(saved)
+                if (cancelled || changed.current) return
+                setIsSaved(!!saved)
+                if (saved) setTempo(saved)
             },
             () => undefined,
         )
@@ -61,6 +69,7 @@ export const useSavedTempo = (pdfKey: string | undefined) => {
     const changeTempo = useCallback(
         (next: Tempo) => {
             setTempo(next)
+            setIsSaved(true)
             if (!pdfKey) return
             changed.current = true
             // Kept locally at once; the server only gets the value it settles on.

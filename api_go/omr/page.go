@@ -18,6 +18,8 @@ type stripe struct {
 	unit  float64
 	left  float64 // where the staff begins and ends
 	right float64
+	begin float64 // where the staff begins on the page
+	scale float64 // pixels in the image per pixel along the page
 }
 
 // straighten cuts a staff out of the page. Every column is moved and stretched so that
@@ -53,6 +55,7 @@ func straighten(page *gray, staves []*staff, i int) *stripe {
 	out := &stripe{
 		image: newGray(stripeW, stripeH), top: float64(offset) + above*base*scale, unit: base * scale,
 		left: 2 * base * scale, right: (width - 2*base) * scale,
+		begin: s.left, scale: scale / cos,
 	}
 	for k := range out.image.pix {
 		out.image.pix[k] = 255
@@ -80,6 +83,9 @@ func straighten(page *gray, staves []*staff, i int) *stripe {
 	}
 	return out
 }
+
+// across returns where a place on the page is in the image.
+func (s *stripe) across(pageX float64) float64 { return s.left + (pageX-s.begin)*s.scale }
 
 // barlines returns the positions of lines from the first to the last staff line. They
 // can still lean a little when the photo was taken from the side.

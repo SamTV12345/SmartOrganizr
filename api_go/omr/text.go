@@ -55,6 +55,17 @@ const (
 	textBoxCertain = 0.6
 )
 
+// textNetworks find lines of text and read them.
+type textNetworks struct{ find, read *nn.Model }
+
+func (r *TextReader) load() (n textNetworks, err error) {
+	if n.find, err = nn.Load(filepath.Join(r.dir, "textfind.onnx")); err != nil {
+		return n, err
+	}
+	n.read, err = nn.Load(filepath.Join(r.dir, "textread.onnx"))
+	return n, err
+}
+
 // ReadText returns the lines of text on a JPEG or PNG image, from top to bottom.
 func (r *TextReader) ReadText(ctx context.Context, file []byte) (lines []TextLine, err error) {
 	defer func() {
@@ -67,32 +78,50 @@ func (r *TextReader) ReadText(ctx context.Context, file []byte) (lines []TextLin
 	if err != nil {
 		return nil, err
 	}
-	find, err := nn.Load(filepath.Join(r.dir, "textfind.onnx"))
+	n, err := r.load()
 	if err != nil {
 		return nil, err
 	}
-	read, err := nn.Load(filepath.Join(r.dir, "textread.onnx"))
+	printed, err := n.readPage(ctx, page, searchSize)
 	if err != nil {
 		return nil, err
 	}
-	boxes, err := findText(find, page)
+	for _, p := range printed {
+		if p.certainty >= minCertainty && isText(p.text) {
+			lines = append(lines, p.line(page))
+		}
+	}
+	return lines, nil
+}
+
+// printed is a line of text on a page.
+type printed struct {
+	textBox
+	text      string
+	places    []float64 // of the letters in the box, 0 is its left edge and 1 its right
+	certainty float64
+}
+
+// readPage returns everything that looks like text, from top to bottom. The longer the side
+// of the image in which it searches, the smaller the text it finds.
+func (n textNetworks) readPage(ctx context.Context, page *gray, search int) ([]printed, error) {
+	boxes, err := findText(n.find, page, search)
 	if err != nil {
 		return nil, err
 	}
+	var result []printed
 	// Lines are read as a whole: next to a neighbour, a word alone gets some of its letters.
 	for _, box := range joinBoxes(boxes) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		text, certainty, err := readLine(read, page, box)
+		line, err := readLine(n.read, page, box)
 		if err != nil {
 			return nil, err
 		}
-		if certainty >= minCertainty && isText(text) {
-			lines = append(lines, box.line(page, text, certainty))
-		}
+		result = append(result, line)
 	}
-	return lines, nil
+	return result, nil
 }
 
 // isText leaves out what single notes or stains look like.
@@ -127,8 +156,8 @@ func run(network *nn.Model, input *nn.Tensor) (*nn.Tensor, error) {
 }
 
 // findText returns boxes around words or lines, in pixels of the page.
-func findText(network *nn.Model, page *gray) ([]textBox, error) {
-	scale := min(float64(searchSize)/float64(max(page.w, page.h)), 1)
+func findText(network *nn.Model, page *gray, search int) ([]textBox, error) {
+	scale := min(float64(search)/float64(max(page.w, page.h)), 1)
 	side := func(length int) int { return max(int(float64(length)*scale/32+0.5), 1) * 32 }
 	small := page.resize(side(page.w), side(page.h))
 	chances, err := run(network, small.normalized([3]float32{0.485, 0.456, 0.406}, [3]float32{0.229, 0.224, 0.225}))
@@ -146,41 +175,40 @@ func findText(network *nn.Model, page *gray) ([]textBox, error) {
 }
 
 // readLine reads the text in a box and says how certain the network is.
-func readLine(network *nn.Model, page *gray, box textBox) (string, float64, error) {
-	scores, err := run(network, box.cutOut(page).normalized([3]float32{0.5, 0.5, 0.5}, [3]float32{0.5, 0.5, 0.5}))
+func readLine(network *nn.Model, page *gray, box textBox) (printed, error) {
+	scores, err := run(network, box.cutOut(page, lineHeight).normalized([3]float32{0.5, 0.5, 0.5}, [3]float32{0.5, 0.5, 0.5}))
 	if err != nil {
-		return "", 0, err
+		return printed{}, err
 	}
-	classes := scores.Shape[2]
+	columns, classes := scores.Shape[1], scores.Shape[2]
 	if classes != len(letters) {
-		return "", 0, fmt.Errorf("the network knows %d letters, not %d", classes, len(letters))
+		return printed{}, fmt.Errorf("the network knows %d letters, not %d", classes, len(letters))
 	}
-	var text strings.Builder
+	line := printed{textBox: box}
 	var sum float64
 	count, previous := 0, 0
-	for at := 0; at < len(scores.F); at += classes {
-		column := scores.F[at : at+classes]
-		best := 0
-		for class, score := range column {
-			if score > column[best] {
-				best = class
+	for i := range columns {
+		column := scores.F[i*classes : (i+1)*classes]
+		letter := best(column)
+		// The same letter in neighbouring columns is one letter; an empty column separates two.
+		if letter != 0 && letter != previous {
+			sum += float64(column[letter])
+			count++
+			if line.text != "" || letters[letter] != " " {
+				line.text += letters[letter]
+				line.places = append(line.places, (float64(i)+0.5)/float64(columns))
 			}
 		}
-		// The same letter in neighbouring columns is one letter; an empty column separates two.
-		if best != 0 && best != previous {
-			text.WriteString(letters[best])
-			sum += float64(column[best])
-			count++
-		}
-		previous = best
+		previous = letter
 	}
-	return strings.TrimSpace(text.String()), sum / float64(max(count, 1)), nil
+	line.text, line.certainty = strings.TrimRight(line.text, " "), sum/float64(max(count, 1))
+	return line, nil
 }
 
-func (b textBox) line(page *gray, text string, certainty float64) TextLine {
+func (p printed) line(page *gray) TextLine {
 	pageW, pageH := float64(page.w), float64(page.h)
 	return TextLine{
-		Text: text, Confidence: certainty,
-		X: max(b.left()/pageW, 0), Y: max((b.y-b.h/2)/pageH, 0), Width: b.w / pageW, Height: b.h / pageH,
+		Text: p.text, Confidence: p.certainty,
+		X: max(p.left()/pageW, 0), Y: max((p.y-p.h/2)/pageH, 0), Width: p.w / pageW, Height: p.h / pageH,
 	}
 }

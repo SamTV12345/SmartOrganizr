@@ -159,3 +159,18 @@ export const test = base.extend<{ api: ApiMock }>({
 });
 
 export { expect };
+
+/** A server that remembers how sheets are to be shown. */
+export const mockSheetViews = async (page: Page) => {
+    const views: Record<string, unknown> = {};
+    await page.route("**/api/v1/sheet-view**", async (route) => {
+        const request = route.request();
+        if (request.method() === "GET") {
+            const key = new URL(request.url()).searchParams.get("key")!;
+            return route.fulfill({ json: { key, view: views[key] } });
+        }
+        const { key, ...view } = request.postDataJSON();
+        views[key] = view;
+        return route.fulfill({ status: 204 });
+    });
+};

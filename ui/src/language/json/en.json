@@ -952,6 +952,7 @@
     "fromPhotos": "Choose photos",
     "fromPdf": "Read from the PDF",
     "photosHint": "You can pick several pages at once, they are sorted by file name. Best with each page fully in the picture and in focus.",
+    "photosKept": "The photos are saved with the piece, so all your devices have them.",
     "uploading": "Uploading the pages. Please stay here until this is done.",
     "running": "Reading the notes. This takes about half a minute per page, you can leave this page meanwhile.",
     "check": "Read automatically, mistakes are possible. Compare the notes with the original before you play.",

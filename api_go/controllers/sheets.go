@@ -20,6 +20,7 @@ type Sheets struct {
 	Pages    *services.Pages
 	Drawings *services.Drawings
 	Tempos   *services.Tempos
+	Views    *services.Views
 	Text     *services.Text
 	// SendNote answers with the whole piece after its pages changed.
 	SendNote func(c fiber.Ctx, id kernel.NoteID) error
@@ -116,14 +117,16 @@ func (h Sheets) getNotes(c fiber.Ctx, find findSheet) error {
 }
 
 // PostNoteScore godoc
-// @Summary  Start reading the notes from photos
+// @Summary  Start reading the notes from photos; a piece without pages keeps them as its pages
 // @Tags     elements
 // @Accept   mpfd
 // @Param    noteId  path      string  true   "Note ID"
 // @Param    files   formData  file    true   "Pages in order (JPEG or PNG)"
 // @Success  202
 // @Router   /v1/elements/notes/{noteId}/score [post]
-func (h Sheets) PostNoteScore(c fiber.Ctx) error { return h.readNotes(c, h.ownNote) }
+func (h Sheets) PostNoteScore(c fiber.Ctx) error {
+	return h.readNotes(c, h.ownNote, func(files [][]byte) error { return h.Pages.AddFirst(c.Context(), user(c), note(c), files) })
+}
 
 // PostPartScore godoc
 // @Summary  Start reading the notes of a club part (managers)
@@ -135,9 +138,11 @@ func (h Sheets) PostNoteScore(c fiber.Ctx) error { return h.readNotes(c, h.ownNo
 // @Param    files    formData  file  true  "Pages in order (JPEG or PNG)"
 // @Success  202
 // @Router   /v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/notes [post]
-func (h Sheets) PostPartScore(c fiber.Ctx) error { return h.readNotes(c, h.partToChange) }
+func (h Sheets) PostPartScore(c fiber.Ctx) error {
+	return h.readNotes(c, h.partToChange, func([][]byte) error { return nil }) // a part always has its PDF
+}
 
-func (h Sheets) readNotes(c fiber.Ctx, find findSheet) error {
+func (h Sheets) readNotes(c fiber.Ctx, find findSheet, keep func(files [][]byte) error) error {
 	sheet, err := find(c)
 	if err != nil {
 		return problem(c, err)
@@ -147,6 +152,9 @@ func (h Sheets) readNotes(c fiber.Ctx, find findSheet) error {
 		return err
 	}
 	if err := h.Notes.Read(c.Context(), sheet, files); err != nil {
+		return problem(c, err)
+	}
+	if err := keep(files); err != nil {
 		return problem(c, err)
 	}
 	return c.SendStatus(fiber.StatusAccepted)
@@ -381,6 +389,52 @@ func (h Sheets) PutNoteTempo(c fiber.Ctx) error {
 		return problem(c, err)
 	}
 	return noContent(c, h.Tempos.Save(c.Context(), user(c), key, tempo))
+}
+
+// GetSheetView godoc
+// @Summary  How the caller wants to see the read notes of a sheet (view is missing when nothing is saved)
+// @Tags     sheetView
+// @Produce  json
+// @Param    key  query  string  true  "PDF key: note id or part:<club>:<score>:<part>"
+// @Success  200  {object}  dto.SheetViewDto
+// @Router   /v1/sheet-view [get]
+func (h Sheets) GetSheetView(c fiber.Ctx) error {
+	key, err := domain.NewKey(c.Query("key"))
+	if err != nil {
+		return problem(c, err)
+	}
+	view, saved, err := h.Views.Get(c.Context(), user(c), key)
+	if err != nil {
+		return problem(c, err)
+	}
+	out := dto.SheetViewDto{Key: key.String()}
+	if saved {
+		out.View = &dto.ViewDto{From: string(view.WrittenFor), To: string(view.PlayedOn), Octave: view.Octaves, ReadNotes: view.ReadNotes}
+	}
+	return c.JSON(out)
+}
+
+// PutSheetView godoc
+// @Summary  Save how the caller wants to see the read notes of a sheet
+// @Tags     sheetView
+// @Accept   json
+// @Param    body  body  dto.SheetViewPutDto  true  "View"
+// @Success  204
+// @Router   /v1/sheet-view [put]
+func (h Sheets) PutSheetView(c fiber.Ctx) error {
+	in, err := body[dto.SheetViewPutDto](c)
+	if err != nil {
+		return err
+	}
+	key, err := domain.NewKey(in.Key)
+	if err != nil {
+		return problem(c, err)
+	}
+	view, err := domain.NewView(domain.View{WrittenFor: domain.Instrument(in.From), PlayedOn: domain.Instrument(in.To), Octaves: in.Octave, ReadNotes: in.ReadNotes})
+	if err != nil {
+		return problem(c, err)
+	}
+	return noContent(c, h.Views.Save(c.Context(), user(c), key, view))
 }
 
 // PostText godoc

@@ -3,9 +3,9 @@ import { Metronome } from "./metronome"
 import { useSavedTempo } from "./useSavedTempo"
 
 /** Metronome of the player: runs across page turns, tempo saved per piece. */
-export const useMetronome = (pdfKey: string | undefined, muted: boolean) => {
+export const useMetronome = (pdfKey: string | undefined, muted: boolean, printedBpm?: number) => {
     const [engine] = useState(() => new Metronome())
-    const { tempo, changeTempo, saveState, canSave } = useSavedTempo(pdfKey)
+    const { tempo, changeTempo, saveState, canSave } = useSavedTempo(pdfKey, printedBpm)
     const [running, setRunning] = useState(false)
     const [unavailable, setUnavailable] = useState(false)
 

@@ -48,6 +48,17 @@ func (q *Queries) CountTempos(ctx context.Context, userID string) (int64, error)
 	return count, err
 }
 
+const countViews = `-- name: CountViews :one
+SELECT COUNT(*) FROM sheet_view WHERE user_id = ?
+`
+
+func (q *Queries) CountViews(ctx context.Context, userID string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countViews, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteDrawing = `-- name: DeleteDrawing :exec
 DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? AND page = ?
 `
@@ -138,8 +149,8 @@ type GetNotesRow struct {
 	UpdatedAt time.Time
 }
 
-// Queries of the sheets context. It owns the tables note_score, sheet_annotation and
-// note_tempo, and of the table elements the columns pdf_content and number_of_pages.
+// Queries of the sheets context. It owns the tables note_score, sheet_annotation,
+// note_tempo and sheet_view, and of the table elements the columns pdf_content and number_of_pages.
 func (q *Queries) GetNotes(ctx context.Context, id string) (GetNotesRow, error) {
 	row := q.db.QueryRowContext(ctx, getNotes, id)
 	var i GetNotesRow
@@ -186,6 +197,34 @@ func (q *Queries) GetTempo(ctx context.Context, arg GetTempoParams) (GetTempoRow
 	row := q.db.QueryRowContext(ctx, getTempo, arg.UserID, arg.PdfKey)
 	var i GetTempoRow
 	err := row.Scan(&i.Bpm, &i.BeatsPerBar)
+	return i, err
+}
+
+const getView = `-- name: GetView :one
+SELECT written_for, played_on, octaves, read_notes FROM sheet_view WHERE user_id = ? AND pdf_key = ?
+`
+
+type GetViewParams struct {
+	UserID string
+	PdfKey string
+}
+
+type GetViewRow struct {
+	WrittenFor string
+	PlayedOn   string
+	Octaves    int32
+	ReadNotes  bool
+}
+
+func (q *Queries) GetView(ctx context.Context, arg GetViewParams) (GetViewRow, error) {
+	row := q.db.QueryRowContext(ctx, getView, arg.UserID, arg.PdfKey)
+	var i GetViewRow
+	err := row.Scan(
+		&i.WrittenFor,
+		&i.PlayedOn,
+		&i.Octaves,
+		&i.ReadNotes,
+	)
 	return i, err
 }
 
@@ -391,6 +430,32 @@ func (q *Queries) UpsertTempo(ctx context.Context, arg UpsertTempoParams) error 
 		arg.PdfKey,
 		arg.Bpm,
 		arg.BeatsPerBar,
+	)
+	return err
+}
+
+const upsertView = `-- name: UpsertView :exec
+INSERT INTO sheet_view (user_id, pdf_key, written_for, played_on, octaves, read_notes) VALUES (?, ?, ?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE written_for = VALUES(written_for), played_on = VALUES(played_on), octaves = VALUES(octaves), read_notes = VALUES(read_notes)
+`
+
+type UpsertViewParams struct {
+	UserID     string
+	PdfKey     string
+	WrittenFor string
+	PlayedOn   string
+	Octaves    int32
+	ReadNotes  bool
+}
+
+func (q *Queries) UpsertView(ctx context.Context, arg UpsertViewParams) error {
+	_, err := q.db.ExecContext(ctx, upsertView,
+		arg.UserID,
+		arg.PdfKey,
+		arg.WrittenFor,
+		arg.PlayedOn,
+		arg.Octaves,
+		arg.ReadNotes,
 	)
 	return err
 }

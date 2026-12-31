@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { http as axios } from "@/src/api/client"
+import { usePagesChanged } from "@/src/api/notePages"
 import { ReadNotes } from "@/src/components/notes/ReadNotes"
 import { isCorrected } from "@/src/score/edit"
 import { fetchPdfBlob, notesUrl } from "@/src/player/notePdf"
@@ -41,6 +42,7 @@ const problemOf = (score: NoteScore, startError: Error | null) => {
 /** The notes of a sheet with what can be done to them. */
 const useNoteScore = (sheetKey: string) => {
   const queryClient = useQueryClient()
+  const pagesChanged = usePagesChanged()
   const url = notesUrl(sheetKey)
   const queryKey = ["note-score", sheetKey]
 
@@ -63,6 +65,8 @@ const useNoteScore = (sheetKey: string) => {
       }
       return axios.post(url, form)
     },
+    // The server keeps photos of a piece without pages as its pages.
+    onSuccess: () => pagesChanged(sheetKey),
     onSettled: reload,
   })
   const remove = useMutation({ mutationFn: () => axios.delete(url), onSettled: reload })
@@ -206,7 +210,9 @@ const Actions = ({ hasPdf, hasNotes, corrected, disabled, onRead, onRemove }: Ac
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <p className="text-muted-foreground text-xs">{t("noteScore.photosHint")}</p>
+      <p className="text-muted-foreground text-xs">
+        {t("noteScore.photosHint")} {!hasPdf && t("noteScore.photosKept")}
+      </p>
       {/* No image/*: with explicit types iPhones convert their HEIC photos to JPEG. */}
       <input
         ref={input}

@@ -1,5 +1,5 @@
--- Queries of the sheets context. It owns the tables note_score, sheet_annotation and
--- note_tempo, and of the table elements the columns pdf_content and number_of_pages.
+-- Queries of the sheets context. It owns the tables note_score, sheet_annotation,
+-- note_tempo and sheet_view, and of the table elements the columns pdf_content and number_of_pages.
 
 -- name: GetNotes :one
 SELECT status, error_code, music_xml, updated_at FROM note_score WHERE id = ?;
@@ -68,3 +68,13 @@ SELECT COUNT(*) FROM note_tempo WHERE user_id = ?;
 -- name: UpsertTempo :exec
 INSERT INTO note_tempo (user_id, pdf_key, bpm, beats_per_bar) VALUES (?, ?, ?, ?)
 ON DUPLICATE KEY UPDATE bpm = VALUES(bpm), beats_per_bar = VALUES(beats_per_bar);
+
+-- name: GetView :one
+SELECT written_for, played_on, octaves, read_notes FROM sheet_view WHERE user_id = ? AND pdf_key = ?;
+
+-- name: CountViews :one
+SELECT COUNT(*) FROM sheet_view WHERE user_id = ?;
+
+-- name: UpsertView :exec
+INSERT INTO sheet_view (user_id, pdf_key, written_for, played_on, octaves, read_notes) VALUES (?, ?, ?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE written_for = VALUES(written_for), played_on = VALUES(played_on), octaves = VALUES(octaves), read_notes = VALUES(read_notes);

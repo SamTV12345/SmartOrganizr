@@ -9,7 +9,8 @@ import (
 	"strings"
 )
 
-// xmlWriter collects MusicXML. All texts written are our own names and numbers.
+// xmlWriter collects MusicXML. Texts from the page are escaped in marks.go; all others are
+// our own names and numbers.
 type xmlWriter struct{ strings.Builder }
 
 func (w *xmlWriter) add(format string, args ...any) { fmt.Fprintf(w, format, args...) }
@@ -284,7 +285,7 @@ func (p *partWriter) measure(w *xmlWriter, measure []group, a attributes, signs 
 		w.add("<attributes>%s</attributes>", all)
 	}
 	if multi > 0 || onlyRests(notes) && length >= p.length() {
-		p.wholeRest(w)
+		p.restWithDirections(w, measure)
 		p.last = nil
 	} else {
 		p.voices(w, measure, notes, length)
@@ -324,6 +325,22 @@ func onlyRests(notes []*note) bool {
 
 func (p *partWriter) wholeRest(w *xmlWriter) {
 	w.add(`<note><rest measure="yes"/><duration>%d</duration><voice>1</voice></note>`, p.length()/p.divide)
+}
+
+// restWithDirections writes a rest for the whole measure with what stands before and behind it.
+func (p *partWriter) restWithDirections(w *xmlWriter, measure []group) {
+	directions := p.directions(measure)
+	for _, d := range directions {
+		if d.time == 0 {
+			w.add("%s", d.xml)
+		}
+	}
+	p.wholeRest(w)
+	for _, d := range directions {
+		if d.time > 0 {
+			w.add("%s", d.xml)
+		}
+	}
 }
 
 func (p *partWriter) voices(w *xmlWriter, measure []group, notes []*note, length int) {
@@ -379,7 +396,7 @@ type direction struct {
 	xml  string
 }
 
-// directions are dynamics, 8va lines and clefs between the notes.
+// directions are marks, dynamics, 8va lines and clefs between the notes.
 func (p *partWriter) directions(measure []group) []direction {
 	var result []direction
 	seenNotes := false
@@ -388,6 +405,8 @@ func (p *partWriter) directions(measure []group) []direction {
 		for _, s := range g.symbols {
 			xml := ""
 			switch {
+			case s.rhythm == markRhythm:
+				xml = s.direction
 			case strings.HasPrefix(s.rhythm, "dynamic_") && s.rhythm != "dynamic_empty":
 				xml = fmt.Sprintf(`<direction placement="below"><direction-type><dynamics><%s/></dynamics></direction-type></direction>`, strings.TrimPrefix(s.rhythm, "dynamic_"))
 			case strings.HasPrefix(s.rhythm, "octaveShift"):
