@@ -76,9 +76,8 @@ test("add, reorder, remove and save an event program", async ({ page, api }) => 
     await expect(page.getByTestId("program-empty")).toBeVisible();
 
     // Add a library note.
-    await page.getByTestId("program-note-select").click();
-    await page.getByRole("option", { name: "Radetzky-Marsch" }).click();
-    await page.getByTestId("program-add-note").click();
+    await page.getByTestId("note-picker").getByRole("textbox").fill("Radetzky");
+    await page.getByRole("button", { name: "Radetzky-Marsch" }).click();
 
     // Add a free-text piece and title it.
     await page.getByTestId("program-add-free").click();

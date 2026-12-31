@@ -115,7 +115,7 @@ export const ClubSettingsForm = ({ club }: Props) => {
                         name="house_number"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Nr.</FormLabel>
+                                <FormLabel>{t("houseNumber")}</FormLabel>
                                 <FormControl>
                                     <Input {...field} />
                                 </FormControl>

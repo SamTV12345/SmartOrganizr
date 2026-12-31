@@ -89,6 +89,12 @@ const CLUB_GROUPS: ClubGroup[] = [
     { id: "einstellungen", labelKey: "club.group.einstellungen", sections: [section("bearbeiten")] },
 ];
 
+/** Scrolls a sideways list so that its current entry is visible, without moving the page. */
+const keepInView = (entry: HTMLElement | null) => {
+    const list = entry?.parentElement;
+    if (entry && list) list.scrollLeft = entry.offsetLeft - list.offsetLeft - (list.clientWidth - entry.clientWidth) / 2;
+};
+
 const DEFAULT_SECTION = "termine";
 
 const splitEmails = (raw: string) =>
@@ -317,9 +323,19 @@ export const ClubDetailView: FC = () => {
                 <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-8 md:pt-8">
                     <h1 className="text-2xl font-bold break-words md:text-3xl">{club.name}</h1>
                     <p className="text-muted-foreground mt-1">
+                        {t(`club-type-${club.club_type}`, { defaultValue: club.club_type })}
+                        {" · "}
                         {t("club.roleBadge", { role: t(`club.role.${permissions?.role ?? "MITGLIED"}.label`) })}
                         {members.length > 0 && ` · ${t("club.members", { count: members.length })}`}
-                        {club.location && ` · ${club.location}`}
+                    </p>
+                    <p className="text-muted-foreground">
+                        {[
+                            [club.street, club.house_number].filter(Boolean).join(" "),
+                            [club.postal_code, club.location].filter(Boolean).join(" "),
+                            club.country,
+                        ]
+                            .filter(Boolean)
+                            .join(", ")}
                     </p>
                     <TabLinks
                         label={t("club.areas")}
@@ -341,6 +357,7 @@ export const ClubDetailView: FC = () => {
                                     key={entry.id}
                                     to={`/clubs/${club.id}?section=${entry.id}`}
                                     aria-current={entry.id === activeSection.id ? "page" : undefined}
+                                    ref={entry.id === activeSection.id ? keepInView : undefined}
                                     className={cn(
                                         "focus-visible:ring-ring inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-[15px] outline-none focus-visible:ring-2",
                                         entry.id === activeSection.id

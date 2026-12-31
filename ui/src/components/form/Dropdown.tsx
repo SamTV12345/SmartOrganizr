@@ -10,7 +10,7 @@ type DropdownProps = {
 
 export const Dropdown:FC<DropdownProps> = ({value,onChange, children})=>{
     const {t} = useTranslation()
-    return <select value={value} onChange={onChange} className="bg-card border border-input text-foreground text-sm rounded-lg focus:ring-ring/50 focus:border-ring block w-full p-2.5 dark:bg-popover dark:border-border dark:placeholder-muted-foreground dark:text-white ">
+    return <select value={value} onChange={onChange} className="bg-card border border-input text-foreground text-sm rounded-lg focus:ring-ring/50 focus:border-ring block w-full p-2.5 dark:bg-popover dark:border-border dark:placeholder-muted-foreground ">
         <option value="" selected disabled hidden>{t("nav.chooseHere")}</option>
         {children}
     </select>

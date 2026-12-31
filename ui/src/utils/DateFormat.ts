@@ -38,16 +38,35 @@ export const formatDateOnly = (value: DateInput, language: string): string =>
 export const formatDateLong = (value: DateInput, language: string): string =>
     formatWith(value, language, "PPP");
 
-/** The pieces of a date for calendar-like layouts. */
-export const formatDateParts = (value: DateInput, language: string) => ({
+const isGerman = (language: string) => !!language?.toLowerCase().startsWith("de");
+
+/** The year, but only where leaving it out would be misleading. */
+const yearUnlessCurrent = (value: DateInput, now: Date): string => {
+    const parsed = toDate(value);
+    return parsed && parsed.getFullYear() !== now.getFullYear() ? String(parsed.getFullYear()) : "";
+};
+
+/** The pieces of a date for calendar-like layouts; `year` is empty for the current year. */
+export const formatDateParts = (value: DateInput, language: string, now = new Date()) => ({
     weekday: formatWith(value, language, "EEEE"),
-    weekdayShort: formatWith(value, language, language?.toLowerCase().startsWith("de") ? "EEEEEE" : "EEE"),
+    weekdayShort: formatWith(value, language, isGerman(language) ? "EEEEEE" : "EEE"),
     day: formatWith(value, language, "d"),
     month: formatWith(value, language, "MMMM"),
     monthShort: formatWith(value, language, "MMM"),
+    year: yearUnlessCurrent(value, now),
     time: formatWith(value, language, "p"),
 });
 
-/** Compact date for lists, e.g. "Fr 8. Januar, 19:30" / "Fri, January 8, 7:30 PM". */
-export const formatDateCompact = (value: DateInput, language: string): string =>
-    formatWith(value, language, language?.toLowerCase().startsWith("de") ? "EEEEEE d. MMMM, p" : "EEE, MMMM d, p");
+/** Compact date for lists, e.g. "Fr 8. Januar, 19:30"; other years are spelled out. */
+export const formatDateCompact = (value: DateInput, language: string, now = new Date()): string => {
+    const year = yearUnlessCurrent(value, now) && (isGerman(language) ? " yyyy" : ", yyyy");
+    return formatWith(value, language, isGerman(language) ? `EEEEEE d. MMMM${year}, p` : `EEE, MMMM d${year}, p`);
+};
+
+/** Time span next to a start date: "19:30 – 21:30", or with the end date if it is another day. */
+export const formatTimeRange = (start: DateInput, end: DateInput, language: string, now = new Date()): string => {
+    const from = formatWith(start, language, "p");
+    if (!toDate(end)) return from;
+    const sameDay = formatWith(start, language, "P") === formatWith(end, language, "P");
+    return `${from} – ${sameDay ? formatWith(end, language, "p") : formatDateCompact(end, language, now)}`;
+};

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { http as axios, parentDecksQueryKey } from "@/src/api/client";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -29,7 +29,6 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
     Form,
     FormControl,
@@ -39,19 +38,6 @@ import {
     FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
-} from "@/components/ui/command";
 
 import { cn } from "./NavigationButton";
 import { Page } from "@/src/models/Page";
@@ -59,14 +45,12 @@ import { FolderEmbeddedContainer } from "@/src/models/FolderEmbeddedContainer";
 import { FolderItem, FolderPostDto } from "@/src/models/Folder";
 import { NoteItem, NotePutDto } from "@/src/models/NoteItem";
 import { AuthorEmbeddedContainer } from "@/src/models/AuthorEmbeddedContainer";
-import { Author } from "@/src/models/Author";
 import {
     ElementItem,
     isFolder,
 } from "@/src/models/ElementItem";
 import {
-    replaceFolder,
-    replaceNote,
+    replaceElement,
 } from "@/src/utils/ElementUtils";
 import {
     findOrCreateAuthorId,
@@ -95,6 +79,7 @@ export function UpdateFolderOrNote({
                                    }: UpdateFolderOrNoteProps) {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
+    const [open, setOpen] = useState(false);
 
     /* ------------------------------------------------------------------ */
     /* Zod 4 schemas                                                      */
@@ -112,7 +97,9 @@ export function UpdateFolderOrNote({
         name: z.string().min(1, { message: t("fieldRequired")! }),
         description: z.string(),
         numberOfPages: z.number(),
-        authorId: z.string().min(1, { message: t("fieldRequired")! }),
+        authorId: z.string().optional(),
+        // Picking someone fills the id; a typed name is looked up or created on saving.
+        authorName: z.string().trim().min(1, { message: t("fieldRequired")! }),
         arrangerId: z.string().optional(),
         arrangerName: z.string().optional(),
         parentId: z.string()
@@ -147,12 +134,13 @@ export function UpdateFolderOrNote({
                 description: element.description ?? "",
                 numberOfPages: element.numberOfPages ?? 0,
                 authorId: element.author?.id ?? "",
+                authorName: element.author?.name ?? "",
                 arrangerId: element.arranger?.id ?? "",
                 arrangerName: element.arranger?.name ?? "",
                 parentId: element.parent?.id ?? ""
             });
         }
-    }, [element, form]);
+    }, [element, form, open]);
 
 
     /* ------------------------------------------------------------------ */
@@ -204,8 +192,10 @@ export function UpdateFolderOrNote({
             queryClient.setQueryData(
                 parentDecksQueryKey,
                 (nodes: ElementItem[] = []) =>
-                    replaceFolder(data, nodes)
+                    replaceElement(data, nodes)
             );
+            setOpen(false);
+            void queryClient.invalidateQueries({ queryKey: ["get", "/v1/elements/notes/{noteId}"] });
         },
     });
 
@@ -219,14 +209,29 @@ export function UpdateFolderOrNote({
             queryClient.setQueryData(
                 parentDecksQueryKey,
                 (nodes: ElementItem[] = []) =>
-                    replaceNote(data, nodes)
+                    replaceElement(data, nodes)
             );
+            setOpen(false);
+            void queryClient.invalidateQueries({ queryKey: ["get", "/v1/elements/notes/{noteId}"] });
         },
     });
 
     /* ------------------------------------------------------------------ */
     /* Submit                                                             */
     /* ------------------------------------------------------------------ */
+
+    /** Id of the picked or typed person, "" for nobody, null if the lookup failed. */
+    const resolvePerson = async (id: string | undefined, typed: string | undefined, field: "authorName" | "arrangerName") => {
+        const name = normalizeAuthorName(typed ?? "");
+        if (id || !name) return id ?? "";
+        try {
+            return await findOrCreateAuthorId(name);
+        } catch (error) {
+            console.error(error);
+            form.setError(field, { type: "manual", message: t("authorResolveFailed") });
+            return null;
+        }
+    };
 
     const onSubmit = async (values: FormValues) => {
         if (values.type === "folder") {
@@ -236,27 +241,15 @@ export function UpdateFolderOrNote({
                 parentId: values.parentId,
             });
         } else {
-            // Arranger is optional: an explicit pick wins, a free-typed name
-            // is resolved (or created) like in the create dialog, empty clears it.
-            let arrangerId = values.arrangerId || "";
-            const arrangerName = normalizeAuthorName(values.arrangerName ?? "");
-            if (!arrangerId && arrangerName) {
-                try {
-                    arrangerId = await findOrCreateAuthorId(arrangerName);
-                } catch (error) {
-                    console.error(error);
-                    form.setError("arrangerName", {
-                        type: "manual",
-                        message: t("authorResolveFailed") as string,
-                    });
-                    return;
-                }
-            }
+            const authorId = await resolvePerson(values.authorId, values.authorName, "authorName");
+            // The arranger is optional: an empty field removes them.
+            const arrangerId = await resolvePerson(values.arrangerId, values.arrangerName, "arrangerName");
+            if (authorId === null || arrangerId === null) return;
             updateNoteMutation.mutate({
                 name: values.name,
                 description: values.description,
                 numberOfPages: values.numberOfPages,
-                authorId: values.authorId,
+                authorId,
                 arrangerId,
                 parentId: values.parentId,
             });
@@ -264,75 +257,23 @@ export function UpdateFolderOrNote({
     };
 
     /* ------------------------------------------------------------------ */
-    /* Selectable items                                                   */
-    /* ------------------------------------------------------------------ */
-
-    const selectableAuthorItems = useMemo<Author[]>(() => {
-        if (isFolder(element)) return [];
-        return [element.author];
-    }, [element]);
-
-    const selectableFolderItems = useMemo(() => {
-        return element.parent ? [element.parent] : [];
-    }, [element]);
-
-    /* ------------------------------------------------------------------ */
     /* Render                                                             */
     /* ------------------------------------------------------------------ */
 
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger render={trigger as React.ReactElement} />
 
-            <DialogContent>
-                <DialogTitle className="border-b pb-2 text-3xl font-semibold">
-                    Ordner oder Musiknote updaten
+            <DialogContent className="max-h-[90dvh] overflow-y-auto">
+                <DialogTitle className="border-b pb-3">
+                    {t(element.type === "folder" ? "folderPage.editFolder" : "folderPage.editNote")}
                 </DialogTitle>
 
                 <Form {...form}>
                     <form
                         onSubmit={form.handleSubmit(onSubmit)}
-                        className="space-y-8"
+                        className="space-y-5"
                     >
-                        <FormField
-                            control={form.control}
-                            name="type"
-                            render={() => (
-                                <FormItem>
-                                    <FormControl>
-                                        <RadioGroup
-                                            value={form.watch("type")}
-                                            onValueChange={(value) => {
-                                                if (value === "folder" || value === "note") {
-                                                    form.setValue("type", value);
-                                                }
-                                            }}
-                                            className="grid grid-cols-2"
-                                        >
-                                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                                <FormControl>
-                                                    <RadioGroupItem value="folder" />
-                                                </FormControl>
-                                                <FormLabel className="font-normal">
-                                                    Ordner
-                                                </FormLabel>
-                                            </FormItem>
-
-                                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                                <FormControl>
-                                                    <RadioGroupItem value="note" />
-                                                </FormControl>
-                                                <FormLabel className="font-normal">
-                                                    Musiknote
-                                                </FormLabel>
-                                            </FormItem>
-                                        </RadioGroup>
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-
                         <FormField
                             control={form.control}
                             name="name"
@@ -360,15 +301,39 @@ export function UpdateFolderOrNote({
                             )}
                         />
 
-                        {form.watch("type") === "note" && (
-                            <NoteAuthorCreateSearchBar
-                                idField="arrangerId"
-                                nameField="arrangerName"
-                                labelKey="arranger"
-                                syncRedux={false}
-                            />
+                        {element.type === "note" && (
+                            <>
+                                <NoteAuthorCreateSearchBar syncRedux={false} />
+                                <NoteAuthorCreateSearchBar
+                                    idField="arrangerId"
+                                    nameField="arrangerName"
+                                    labelKey="arranger"
+                                    syncRedux={false}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name="numberOfPages"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>{t("numberOfPages")}</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    type="number"
+                                                    min={0}
+                                                    {...field}
+                                                    onChange={(event) => field.onChange(event.target.valueAsNumber || 0)}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </>
                         )}
 
+                        {(updateFolderMutation.isError || updateNoteMutation.isError) && (
+                            <p role="alert" className="text-destructive text-sm">{t("authorPage.saveFailed")}</p>
+                        )}
                         <DialogFooter>
                             {isFolder(element) && (
                                 <AlertDialog>
@@ -415,7 +380,7 @@ export function UpdateFolderOrNote({
                                 {t("cancel")}
                             </DialogClose>
 
-                            <Button type="submit">
+                            <Button type="submit" disabled={updateFolderMutation.isPending || updateNoteMutation.isPending}>
                                 {(updateFolderMutation.isPending ||
                                     updateNoteMutation.isPending) && (
                                     <Loader className="mr-2 animate-spin" />

@@ -398,7 +398,7 @@ export const InventoryView = () => {
                             className="hidden"
                             onChange={handlePhoto}
                         />
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <Button
                                 className="flex-1"
                                 disabled={scanning}
@@ -641,9 +641,9 @@ const FolderRow = ({ folder, online, onStart }: { folder: Folder; online: boolea
 
     return (
         <div className="rounded-lg border p-3">
-            <div className="flex items-center justify-between gap-2">
-                <p className="font-medium">{folder.name}</p>
-                <div className="flex gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 font-medium break-words">{folder.name}</p>
+                <div className="flex flex-wrap gap-2">
                     {online && (
                         <Button variant="outline" size="sm" onClick={bindTag} title={t("inventory.bindTagHint") as string}>
                             <Tag className="mr-1 size-4" />

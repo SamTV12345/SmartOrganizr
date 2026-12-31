@@ -9,46 +9,20 @@ import {AccordeonItem} from "./layout/AccordeonItem";
 import {FormInput} from "./form/FormInput";
 import {FormTextArea} from "./form/FormTextArea";
 import {TrashIcon} from "./icons/TrashIcon";
+import {NotePicker, type PickedNote} from "./NotePicker";
+import {useDateFormat} from "@/src/hooks/useDateFormat";
 import {Play} from "lucide-react";
 import {useNavigate} from "react-router-dom";
-
-type ProgramNote = {
-    id: string,
-    name: string,
-}
 
 interface ConcertItemProps {
     concert: ConcertDto,
     keyNum: string
 }
 
-// NotePicker is the "add note to concert" control: a search input backed by
-// the local half of the works autocomplete endpoint.
-const NotePicker: FC<{ existingIds: string[], onPick: (note: ProgramNote) => void }> = ({existingIds, onPick}) => {
-    const {t} = useTranslation()
-    const [term, setTerm] = useState("")
-    const {data} = $api.useQuery("get", "/v1/autocomplete/works", {
-        params: {query: {q: term}},
-    }, {enabled: term.length >= 2})
-    const results = (data?.local ?? []).filter(w => w.id && !existingIds.includes(w.id))
-
-    return <div className="mb-4">
-        <FormInput id="noteSearch" label={t('addNoteToConcert')} value={term} onChange={setTerm}/>
-        {term.length >= 2 && <ul className="mt-2 flex flex-col items-start gap-1">
-            {results.map(w => <li key={w.id}>
-                <Button variant="outline" size="sm" onClick={() => {
-                    onPick({id: w.id!, name: w.name ?? ""})
-                    setTerm("")
-                }}>{w.name}</Button>
-            </li>)}
-            {results.length === 0 && <li className="text-sm text-muted-foreground">{t('noNotesFound')}</li>}
-        </ul>}
-    </div>
-}
-
 export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
     const {t} = useTranslation()
     const navigate = useNavigate()
+    const {formatDateLong} = useDateFormat()
     const queryClient = useQueryClient()
 
     const [title, setTitle] = useState(concert.title)
@@ -56,7 +30,7 @@ export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
     const [location, setLocation] = useState(concert.location)
     const [hints, setHints] = useState(concert.hints)
     const [dueDate, setDueDate] = useState(new Date(concert.dueDate).toISOString().split('T')[0])
-    const [notes, setNotes] = useState<ProgramNote[]>([])
+    const [notes, setNotes] = useState<PickedNote[]>([])
     const [draggedId, setDraggedId] = useState<string | null>(null)
 
     // The list endpoint stays lean, so the note program comes from the detail endpoint.
@@ -65,7 +39,7 @@ export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
     })
     useEffect(() => {
         if (detail) {
-            setNotes((detail.noteInConcerts ?? []).map(n => ({id: n.noteInConcert.id, name: n.noteInConcert.name})))
+            setNotes((detail.noteInConcerts ?? []).map(n => ({id: n.noteInConcert.id, name: n.noteInConcert.name, composer: n.noteInConcert.author?.name})))
         }
     }, [detail])
 
@@ -95,7 +69,7 @@ export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
 
     const noteIds = notes.map(n => n.id)
 
-    const onNoteDrop = (e: DragEvent<HTMLDivElement>, target: ProgramNote) => {
+    const onNoteDrop = (e: DragEvent<HTMLDivElement>, target: PickedNote) => {
         e.preventDefault()
         if (!draggedId || draggedId === target.id) {
             return
@@ -108,8 +82,8 @@ export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
     }
 
     return <Accordeon keyNum={keyNum}>
-        <div className="flex items-center gap-2 pb-2">
-            <div className="grow">
+        <div className="flex flex-wrap items-end gap-2 pb-2">
+            <div className="min-w-48 grow">
                 <FormInput className="text-xl" id="title" label={t('concert')} value={title}
                            onChange={setTitle}
                            onBlur={() => saveConcert(noteIds)}/>
@@ -118,17 +92,18 @@ export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
                 <Play className="size-4"/>
                 {t('player.playConcert')}
             </Button>}
-            <span title={t('deleteConcert')}>
-                <TrashIcon onClick={() => remove.mutate({params: {path: {concertId: concert.id}}})}/>
-            </span>
+            <TrashIcon label={t('deleteConcert')} onClick={() => remove.mutate({params: {path: {concertId: concert.id}}})}/>
         </div>
+        <p className="text-muted-foreground pb-2">
+            {[formatDateLong(concert.dueDate), concert.location].filter(Boolean).join(", ")}
+        </p>
         <AccordeonItem title={t('containedNotes')} first>
-            <NotePicker existingIds={noteIds} onPick={(note) => {
+            <NotePicker label={t("addNoteToConcert")} existingIds={noteIds} onPick={(note) => {
                 const nextNotes = [...notes, note]
                 setNotes(nextNotes)
                 saveConcert(nextNotes.map(n => n.id))
             }}/>
-            <div className="grid grid-cols-1 gap-4">
+            <div className="mt-4 grid grid-cols-1 gap-1">
                 {notes.length === 0 && <div className="text-sm text-muted-foreground">{t('noNotesInConcert')}</div>}
                 {notes.map(note => <div key={note.id} className="flex items-center gap-2" draggable
                                         onDragStart={(e) => {
@@ -140,8 +115,11 @@ export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
                                             e.dataTransfer.dropEffect = "move"
                                         }}
                                         onDrop={(e) => onNoteDrop(e, note)}>
-                    {note.name}
-                    <TrashIcon onClick={() => {
+                    <span className="min-w-0 flex-1">
+                        <span className="block">{note.name}</span>
+                        {note.composer && <span className="text-muted-foreground block text-sm">{note.composer}</span>}
+                    </span>
+                    <TrashIcon label={t("program.remove")} onClick={() => {
                         const nextNotes = notes.filter(n => n.id !== note.id)
                         setNotes(nextNotes)
                         saveConcert(nextNotes.map(n => n.id))
@@ -153,18 +131,18 @@ export const ConcertItem: FC<ConcertItemProps> = ({concert, keyNum}) => {
             </div>
         </AccordeonItem>
 
-        <AccordeonItem title={t('hints')}>
-            <div className="grid grid-cols-2 gap-4">
+        <AccordeonItem title={t('concertDetails')}>
+            <div className="grid gap-4 sm:grid-cols-2">
                 <FormInput id="date" type="date" label={t('appearanceDate')} value={dueDate} onChange={setDueDate}/>
                 <FormInput id="location" label={t('location')} value={location} onChange={setLocation}/>
                 <FormInput id="description" label={t('description')} value={description} onChange={setDescription}/>
-                <div className="flex flex-row-reverse col-span-2">
+                <div className="flex flex-row-reverse sm:col-span-2">
                     <Button disabled={update.isPending} onClick={() => saveConcert(noteIds)}>{t('save')}</Button>
                 </div>
             </div>
         </AccordeonItem>
 
-        <AccordeonItem title={t('furtherHints')}>
+        <AccordeonItem title={t('hints')}>
             <FormTextArea value={hints} onChange={setHints}/>
             <div className="flex flex-row-reverse mt-4">
                 <Button disabled={update.isPending} onClick={() => saveConcert(noteIds)}>{t('save')}</Button>

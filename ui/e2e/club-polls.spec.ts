@@ -67,5 +67,5 @@ test("create a poll and cast a vote", async ({ page, api }) => {
 
     // Result bar for July fills to 100%.
     await expect(page.getByTestId("bar-opt-b")).toHaveAttribute("style", /width:\s*100%/);
-    await expect(page.getByText("1 votes total")).toBeVisible();
+    await expect(page.getByText("1 vote in total")).toBeVisible();
 });

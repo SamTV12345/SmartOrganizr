@@ -11,9 +11,8 @@ import {apiURL} from "../Keycloak";
 import {Waypoint} from "react-waypoint";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
-import {ExternalLink, Music2} from "lucide-react";
-import {useNavigate} from "react-router-dom";
-import {Button} from "@/components/ui/button";
+import {Music2} from "lucide-react";
+import {Link, useNavigate} from "react-router-dom";
 
 export const SearchElementView = ()=>{
     const {t} = useTranslation()
@@ -66,6 +65,8 @@ export const SearchElementView = ()=>{
         return `${apiURL}/v1/elements/notes?${params.toString()}`
     }
 
+    const people = (note: NoteItem) =>
+        [note.author?.name, note.arranger?.name && t("scores.arrangedBy", { name: note.arranger.name })].filter(Boolean).join(", ")
     const notes = searchedElements?._embedded?.noteRepresentationModelList ?? []
 
     return (
@@ -84,9 +85,9 @@ export const SearchElementView = ()=>{
                         <TableHeader>
                             <TableRow>
                                 <TableHead>{t("title")}</TableHead>
-                                <TableHead>{t("author")}</TableHead>
-                                <TableHead>{t("description")}</TableHead>
-                                <TableHead>{t("superFolder")}</TableHead>
+                                <TableHead className="hidden md:table-cell">{t("author")}</TableHead>
+                                <TableHead className="hidden md:table-cell">{t("description")}</TableHead>
+                                <TableHead className="hidden sm:table-cell">{t("superFolder")}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -99,24 +100,20 @@ export const SearchElementView = ()=>{
                             )}
                             {notes.map((element)=>
                                 <TableRow key={element.id} className="cursor-pointer" onClick={() => navigate(`/noteManagement/notes/${element.id}`)}>
-                                    <TableCell className="max-w-[260px] truncate">
-                                        <Button
-                                            variant="ghost"
-                                            className="h-auto w-full justify-start px-0 font-medium"
-                                            onClick={(event) => {
-                                                event.stopPropagation()
-                                                navigate(`/noteManagement/notes/${element.id}`)
-                                            }}
+                                    <TableCell className="whitespace-normal">
+                                        <Link
+                                            to={`/noteManagement/notes/${element.id}`}
+                                            className="font-medium hover:underline"
+                                            onClick={(event) => event.stopPropagation()}
                                         >
                                             {element.name}
-                                            <ExternalLink className="ml-2 size-3.5"/>
-                                        </Button>
+                                        </Link>
+                                        {/* The other columns do not fit on a phone. */}
+                                        <span className="text-muted-foreground block md:hidden">{people(element)}</span>
                                     </TableCell>
-                                    <TableCell className="max-w-[220px] truncate">{element.author?.name}</TableCell>
-                                    <TableCell className="max-w-[340px] truncate">{element.description}</TableCell>
-                                    <TableCell className="max-w-[240px] truncate">
-                                        {element.parent?.name}
-                                    </TableCell>
+                                    <TableCell className="hidden whitespace-normal md:table-cell">{people(element)}</TableCell>
+                                    <TableCell className="hidden whitespace-normal md:table-cell">{element.description}</TableCell>
+                                    <TableCell className="hidden whitespace-normal sm:table-cell">{element.parent?.name}</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>

@@ -142,6 +142,7 @@ export const ClubPollsSection: FC<Props> = ({ clubId, canManage }) => {
                                 <div key={i} className="flex gap-2">
                                     <Input
                                         aria-label={`${t("polls.option")} ${i + 1}`}
+                                        placeholder={`${t("polls.option")} ${i + 1}`}
                                         value={opt}
                                         onChange={(e) =>
                                             setOptions((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))
@@ -151,7 +152,7 @@ export const ClubPollsSection: FC<Props> = ({ clubId, canManage }) => {
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            aria-label="remove-option"
+                                            aria-label={t("polls.removeOption")}
                                             onClick={() => setOptions((prev) => prev.filter((_, idx) => idx !== i))}
                                         >
                                             <X className="size-4" />

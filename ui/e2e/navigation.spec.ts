@@ -34,7 +34,7 @@ test("start page answers the next event and shows the coming weeks", async ({ pa
     await expect(page.getByText("2 Termine warten noch auf deine Antwort.")).toBeVisible();
     await expect(next).toContainText("Generalprobe");
     await expect(next).toContainText("Takt 41–56");
-    await expect(page.getByRole("list").getByRole("link", { name: /Neujahrskonzert/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Die nächsten vier Wochen" }).getByRole("link", { name: /Neujahrskonzert/ })).toBeVisible();
 
     const [sent] = await Promise.all([
         page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/events/ev1/response")),
@@ -90,7 +90,7 @@ test("club areas are grouped and events are created in a dialog", async ({ page,
 
 test("sheet music opens on the first folder with its pieces", async ({ page, api }) => {
     bootstrap(api);
-    const folder = (id: string, name: string) => ({ id, name, type: "folder", elements: [], creator: { username: "e" } });
+    const folder = (id: string, name: string) => ({ id, name, type: "folder", creator: { username: "e" } });
     api.json("/v1/elements/parentDecks", [folder("f1", "Märsche"), folder("f2", "Konzertstücke")]);
     api.json("/v1/elements/f1/children", [{ id: "n1", name: "Alte Kameraden", type: "note", creator: { username: "e" } }]);
     api.json("/v1/elements/f2/children", [{ id: "n2", name: "Second Suite", type: "note", creator: { username: "e" } }]);
@@ -105,7 +105,7 @@ test("phones get a bottom bar and nothing scrolls sideways", async ({ page, api 
     bootstrap(api);
     await page.setViewportSize({ width: 375, height: 780 });
     const title = "Florentiner Marsch, Ausgabe für großes Blasorchester";
-    api.json("/v1/elements/parentDecks", [{ id: "f1", name: "Märsche", type: "folder", elements: [], creator: { username: "e" } }]);
+    api.json("/v1/elements/parentDecks", [{ id: "f1", name: "Märsche", type: "folder", creator: { username: "e" } }]);
     api.json("/v1/elements/f1/children", [{ id: "n1", name: title, type: "note", creator: { username: "e" } }]);
     for (const path of ["/dashboard", `/clubs/${CLUB_ID}?section=termine`, "/noteManagement/folders", "/myDates", "/myMessages"]) {
         await page.goto(`/ui${path}`);

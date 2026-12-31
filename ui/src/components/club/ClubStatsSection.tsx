@@ -67,7 +67,7 @@ export const ClubStatsSection: FC<Props> = ({ clubId }) => {
         return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
     }
     if (isError || !data) {
-        return <p className="text-sm text-destructive">Statistik konnte nicht geladen werden.</p>;
+        return <p className="text-sm text-destructive">{t("stats.loadFailed")}</p>;
     }
 
     const windowDays = data.windowDays;
@@ -80,20 +80,20 @@ export const ClubStatsSection: FC<Props> = ({ clubId }) => {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <BarChart3 className="size-5 text-accentDark" />
-                        Anwesenheit pro Register
+                        {t("stats.sectionTitle")}
                     </CardTitle>
                     <CardDescription>
-                        Anteil der zugesagten Teilnahmen an vergangenen, nicht abgesagten Terminen.
+                        {t("stats.sectionHint")}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
                     {sections.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Noch keine Daten vorhanden.</p>
+                        <p className="text-sm text-muted-foreground">{t("stats.empty")}</p>
                     ) : (
                         sections.map((s) => (
                             <div key={s.sectionId || "__none__"} className="grid items-center gap-2 md:grid-cols-[10rem_1fr]">
                                 <div className="text-sm font-medium">
-                                    {s.sectionName || "Ohne Register"}
+                                    {s.sectionName || t("stats.noSection")}
                                     <span className="ml-1 text-xs text-muted-foreground">
                                         ({s.memberCount})
                                     </span>
@@ -110,18 +110,18 @@ export const ClubStatsSection: FC<Props> = ({ clubId }) => {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Anwesenheit pro Mitglied</CardTitle>
-                    <CardDescription>Gesamt und in den letzten {windowDays} Tagen.</CardDescription>
+                    <CardTitle>{t("stats.memberTitle")}</CardTitle>
+                    <CardDescription>{t("stats.memberHint", { count: windowDays })}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Mitglied</TableHead>
-                                    <TableHead>Register</TableHead>
-                                    <TableHead className="min-w-40">Gesamt</TableHead>
-                                    <TableHead className="min-w-40">{windowDays} Tage</TableHead>
+                                    <TableHead>{t("stats.member")}</TableHead>
+                                    <TableHead>{t("stats.section")}</TableHead>
+                                    <TableHead className="min-w-40">{t("stats.total")}</TableHead>
+                                    <TableHead className="min-w-40">{t("stats.days", { count: windowDays })}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>

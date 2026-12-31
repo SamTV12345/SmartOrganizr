@@ -252,7 +252,7 @@ func CreateNote(c fiber.Ctx) error {
 			"error": err.Error(),
 		})
 	}
-	return c.JSON(note)
+	return c.JSON(mappers.ConvertNoteDtoFromModel(note, c))
 }
 
 // UpdateFolder godoc

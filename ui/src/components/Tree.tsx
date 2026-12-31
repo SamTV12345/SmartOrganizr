@@ -1,38 +1,25 @@
-import React, { FC, useEffect, useMemo, useState } from "react";
+import React, { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./Tree.css";
-import { ElementItem, isNote } from "../models/ElementItem";
+import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, ClipboardCheck, Copy, Eye, FileMusic, Folder, Pencil, Upload } from "lucide-react";
+import { ElementItem, isFolder, isNote } from "../models/ElementItem";
 import { http as axios, parentDecksQueryKey } from "@/src/api/client";
-import { setLoadedFolders } from "../store/CommonSlice";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { useAppDispatch } from "../store/hooks";
 import { apiURL } from "../Keycloak";
 import { setNotePDFUploadOpen, setSelectedFolder } from "../ModalSlice";
-import {
-    addChild,
-    deleteChild,
-    handleNewElements,
-    traverseTree,
-} from "../utils/ElementUtils";
+import { addChild, deleteChild, handleNewElements, traverseTree } from "../utils/ElementUtils";
 import { UpdateFolderOrNote } from "@/src/components/UpdateFolderOrNote";
 import { FolderItem } from "@/src/models/Folder";
-import { useQueryClient } from "@tanstack/react-query";
+import type { NoteItem } from "@/src/models/NoteItem";
 import { useOnlineStatus } from "@/src/offline/useOnlineStatus";
-import { useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+import { cn } from "@/src/lib/utils";
 
 export type TreeData = ElementItem;
 
-type TreeNodeProps = {
-    element: ElementItem;
-    depth: number;
-    expandedIds: Set<string>;
-    onToggleFolder: (folder: FolderItem) => void;
-};
-
-interface TreeProps {
-    data: TreeData[];
-    /** Start with the given folders expanded and their content loaded. */
-    defaultOpen?: boolean;
-}
+/** `elements` is missing until the content has been fetched. */
+type LoadableFolder = FolderItem & { elements?: ElementItem[] };
 
 /** Moves a folder or piece into another folder, on the server and in the cache. */
 export const useMoveElement = () => {
@@ -62,81 +49,70 @@ const collectFolderIds = (nodes: ElementItem[]): string[] => {
     return ids;
 };
 
-export const TreeElement: FC<TreeProps> = ({ data, defaultOpen = false }) => {
+interface TreeProps {
+    data: TreeData[];
+    /** Start with the given folders expanded. */
+    defaultOpen?: boolean;
+}
+
+/** Folders with their content; a folder fetches its children the first time it is open. */
+export const TreeElement = ({ data, defaultOpen = false }: TreeProps) => {
     const { t } = useTranslation();
-    const dispatch = useAppDispatch();
-    const loadedFolders = useAppSelector((state) => state.commonReducer.loadedFolders);
     const queryClient = useQueryClient();
     const [expandedIds, setExpandedIds] = useState<Set<string>>(
         () => new Set(defaultOpen ? data.map((element) => element.id) : [])
     );
-
+    const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
+    const loadingIds = useRef(new Set<string>());
     const allKnownFolderIds = useMemo(() => collectFolderIds(data), [data]);
 
-    const loadChildren = async (event: FolderItem) => {
-        if (!loadedFolders.includes(event.id)) {
-            dispatch(setLoadedFolders(event.id));
+    const loadChildren = useCallback(
+        async (folder: FolderItem) => {
+            if (loadingIds.current.has(folder.id)) return;
+            loadingIds.current.add(folder.id);
             try {
-                const response = await axios.get<ElementItem[]>(`${apiURL}/v1/elements/${event.id}/children`);
-                const newItems = handleNewElements(event, response.data);
-                const eventWithChildren = { ...event, elements: newItems };
-                queryClient.setQueryData(parentDecksQueryKey, (loadedNodes: ElementItem[] = []) =>
-                    traverseTree(eventWithChildren, loadedNodes)
-                );
+                const response = await axios.get<ElementItem[]>(`${apiURL}/v1/elements/${folder.id}/children`);
+                const loaded = { ...folder, elements: handleNewElements(folder, response.data) };
+                queryClient.setQueryData(parentDecksQueryKey, (nodes: ElementItem[] = []) => traverseTree(loaded, nodes));
+                setFailedIds((ids) => new Set([...ids].filter((id) => id !== folder.id)));
             } catch (error) {
-                console.log(error);
+                console.error(error);
+                setFailedIds((ids) => new Set(ids).add(folder.id));
+            } finally {
+                loadingIds.current.delete(folder.id);
             }
-        }
-    };
+        },
+        [queryClient]
+    );
 
-    const onToggleFolder = async (event: FolderItem) => {
-        setExpandedIds((prev) => {
-            const next = new Set(prev);
-            if (next.has(event.id)) {
-                next.delete(event.id);
-            } else {
-                next.add(event.id);
-            }
+    const toggle = (id: string) =>
+        setExpandedIds((ids) => {
+            const next = new Set(ids);
+            if (!next.delete(id)) next.add(id);
             return next;
         });
-
-        await loadChildren(event);
-    };
-
-    useEffect(() => {
-        if (!defaultOpen) return;
-        for (const element of data) if (element.type === "folder") void loadChildren(element);
-        // Only once: the parent remounts the tree for another folder.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return (
         <div className="tree-shell">
             <div className="tree-toolbar">
-                <button
-                    type="button"
-                    className="tree-toolbar-button"
-                    onClick={() => setExpandedIds(new Set(allKnownFolderIds))}
-                >
+                <button type="button" className="tree-toolbar-button" onClick={() => setExpandedIds(new Set(allKnownFolderIds))}>
                     {t("folderPage.expandAll")}
                 </button>
-                <button
-                    type="button"
-                    className="tree-toolbar-button"
-                    onClick={() => setExpandedIds(new Set())}
-                >
+                <button type="button" className="tree-toolbar-button" onClick={() => setExpandedIds(new Set())}>
                     {t("folderPage.collapseAll")}
                 </button>
             </div>
             <div className="tree-scroll-container">
                 <ul className="d-tree-container">
-                    {data?.map((tree) => (
+                    {data.map((element) => (
                         <TreeNode
-                            element={tree}
-                            key={tree.id}
+                            key={element.id}
+                            element={element}
                             depth={0}
                             expandedIds={expandedIds}
-                            onToggleFolder={onToggleFolder}
+                            failedIds={failedIds}
+                            onToggle={toggle}
+                            onLoad={loadChildren}
                         />
                     ))}
                 </ul>
@@ -145,162 +121,187 @@ export const TreeElement: FC<TreeProps> = ({ data, defaultOpen = false }) => {
     );
 };
 
-const TreeNode: FC<TreeNodeProps> = ({
-    element,
-    depth,
-    expandedIds,
-    onToggleFolder,
-}) => {
-    const dispatch = useAppDispatch();
-    const navigate = useNavigate();
+type TreeNodeProps = {
+    element: ElementItem;
+    depth: number;
+    expandedIds: Set<string>;
+    failedIds: Set<string>;
+    onToggle: (id: string) => void;
+    onLoad: (folder: FolderItem) => void;
+};
+
+const TreeNode = ({ element, ...tree }: TreeNodeProps) => {
+    const { depth, expandedIds, onToggle } = tree;
     const { t } = useTranslation();
-    const hasChild = element.type === "folder";
-    const queryClient = useQueryClient();
-    const isExpanded = hasChild && expandedIds.has(element.id);
-    const isOnline = useOnlineStatus();
+    const moveElement = useMoveElement();
+    const folder = isFolder(element);
+    const isExpanded = folder && expandedIds.has(element.id);
 
+    return (
+        <li className="d-tree-node" style={{ "--depth": depth } as React.CSSProperties}>
+            <div
+                className={cn("tree-row", folder && "tree-row-folder")}
+                draggable
+                onDragStart={(e) => e.dataTransfer.setData("id", JSON.stringify(element))}
+                onDragOver={(e) => folder && e.preventDefault()}
+                onDrop={(e) => {
+                    e.preventDefault();
+                    const dragged = JSON.parse(e.dataTransfer.getData("id") || "null") as TreeData | null;
+                    if (folder && dragged && dragged.id !== element.id) moveElement(dragged, element.id);
+                }}
+                onClick={() => folder && onToggle(element.id)}
+            >
+                {folder && (
+                    <button
+                        type="button"
+                        className={cn("tree-toggle", isExpanded && "active")}
+                        aria-expanded={isExpanded}
+                        aria-label={t("folderPage.toggle", { name: element.name })}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onToggle(element.id);
+                        }}
+                    >
+                        <ChevronRight className="size-4" />
+                    </button>
+                )}
+                <div className="tree-label">
+                    {folder ? <Folder className="size-5 shrink-0" /> : <FileMusic className="size-5 shrink-0" />}
+                    <div className="min-w-0">
+                        {isNote(element) ? <NoteLabel note={element} /> : <span className="tree-name">{element.name}</span>}
+                    </div>
+                </div>
+                <div className="tree-actions" onClick={(e) => e.stopPropagation()}>
+                    <EditAction element={element} />
+                    {isNote(element) ? <NoteActions note={element} /> : <FolderActions folder={element} />}
+                </div>
+            </div>
+            {isExpanded && <FolderContent folder={element} {...tree} />}
+        </li>
+    );
+};
 
-    const drag = (ev: React.DragEvent<HTMLDivElement>, id: TreeData) => {
-        ev.dataTransfer.setData("id", JSON.stringify(id));
-    };
+/** Title with composer and arranger, so two editions of a piece can be told apart. */
+const NoteLabel = ({ note }: { note: NoteItem }) => {
+    const { t } = useTranslation();
+    const people = [note.author?.name, note.arranger?.name && t("scores.arrangedBy", { name: note.arranger.name })]
+        .filter(Boolean)
+        .join(", ");
+    return (
+        <>
+            <Link to={`/noteManagement/notes/${note.id}`} className="tree-name block hover:underline" draggable={false}>
+                {note.name}
+            </Link>
+            {people && <span className="tree-people">{people}</span>}
+        </>
+    );
+};
 
-    const moveToFolder = useMoveElement();
+const FolderContent = ({ folder, ...tree }: { folder: LoadableFolder } & Omit<TreeNodeProps, "element">) => {
+    const { t } = useTranslation();
+    const { onLoad, failedIds, depth } = tree;
+    const children = folder.elements;
+    const failed = failedIds.has(folder.id);
+    // Runs again after a refetch of the root folders, which drops the loaded content.
+    useEffect(() => {
+        if (!children && !failed) onLoad(folder);
+    }, [children, failed, folder, onLoad]);
 
-    const openPDFInNewTab = (base64URL: string) => {
-        const win = window.open();
-        if (win === undefined || win === null) return;
-        win.document.write(
-            '<iframe src="' +
-                base64URL +
-                '" frameborder="0" style="border:0; top:0; left:0; bottom:0; right:0; width:100%; height:100%;" allowfullscreen></iframe>'
+    if (!children) {
+        return (
+            <p className="tree-hint" role="status">
+                {failed ? t("folderPage.loadFailed") : t("loading")}{" "}
+                {failed && (
+                    <button type="button" className="cursor-pointer font-semibold underline" onClick={() => onLoad(folder)}>
+                        {t("folderPage.retry")}
+                    </button>
+                )}
+            </p>
         );
+    }
+    if (children.length === 0) return <p className="tree-hint">{t("folderPage.empty")}</p>;
+    return (
+        <div className="d-tree-content">
+            <ul className="d-tree-container">
+                {children.map((child) => (
+                    <TreeNode key={child.id} element={child} {...tree} depth={depth + 1} />
+                ))}
+            </ul>
+        </div>
+    );
+};
+
+type ActionProps = React.ComponentProps<"button"> & { label: string; icon: ReactNode };
+
+/** Props are passed on, so it also works as the trigger of a dialog. */
+const Action = ({ label, icon, ...props }: ActionProps) => (
+    <button type="button" className="tree-action" aria-label={label} title={label} {...props}>
+        {icon}
+    </button>
+);
+
+const EditAction = ({ element }: { element: ElementItem }) => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    return (
+        <UpdateFolderOrNote
+            element={element}
+            onDelete={(id) =>
+                queryClient.setQueryData(parentDecksQueryKey, (nodes: ElementItem[] = []) => deleteChild(id, nodes))
+            }
+            trigger={<Action label={t("folderPage.edit", { name: element.name })} icon={<Pencil />} />}
+        />
+    );
+};
+
+const FolderActions = ({ folder }: { folder: FolderItem }) => {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    // "I am holding this Mappe, sweep it": the inventory starts right at the folder.
+    const target = `/inventory?folderId=${folder.id}&folderName=${encodeURIComponent(folder.name ?? "")}`;
+    return <Action label={t("inventory.start")} icon={<ClipboardCheck />} onClick={() => navigate(target)} />;
+};
+
+const NoteActions = ({ note }: { note: NoteItem }) => {
+    const { t } = useTranslation();
+    const dispatch = useAppDispatch();
+    const isOnline = useOnlineStatus();
+    const [copied, setCopied] = useState(false);
+
+    const copyLink = async () => {
+        await navigator.clipboard.writeText(`${window.location.origin}/ui/noteManagement/notes/${note.id}`);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2000);
     };
 
     return (
-        <li className="d-tree-node" key={element.id} style={{ "--depth": depth } as React.CSSProperties}>
-            <div
-                className={`tree-row ${hasChild ? "tree-row-folder" : ""}`}
-                draggable={true}
-                onDragStart={(e) => drag(e, element)}
-                onDragOver={(e) => {
-                    if (element.type === "folder") {
-                        e.preventDefault();
-                    }
-                }}
-                onDrop={(e) => {
-                    const parsedElement = JSON.parse(e.dataTransfer.getData("id"));
-                    if (parsedElement.id !== element.id) {
-                        e.preventDefault();
-                        moveToFolder(parsedElement, element.id);
-                    }
-                }}
+        <>
+            <Action
+                label={t("upload-pdf")}
+                icon={<Upload />}
                 onClick={() => {
-                    if (hasChild) {
-                        onToggleFolder(element);
-                    }
+                    dispatch(setSelectedFolder(note));
+                    dispatch(setNotePDFUploadOpen(true));
                 }}
-            >
-                <button
-                    type="button"
-                    className={`tree-toggle ${isExpanded ? "active" : ""}`}
-                    disabled={!hasChild}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        if (hasChild) {
-                            onToggleFolder(element);
-                        }
-                    }}
-                >
-                    {hasChild ? <i className="fa-solid fa-chevron-right" /> : null}
-                </button>
-                <div className="tree-label">
-                    <i className={`fa-solid ${isNote(element) ? "fa-music" : "fa-folder"} mr-2`} />
-                    <span className="tree-name">{element.name}</span>
-                </div>
-                <div
-                    className="tree-actions"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                    }}
-                >
-                    <UpdateFolderOrNote
-                        onDelete={(elementId) => {
-                            queryClient.setQueryData(parentDecksQueryKey, (folders: ElementItem[] = []) => {
-                                return deleteChild(elementId, folders);
-                            });
-                        }}
-                        element={element}
-                        trigger={<i className="fa-solid fa-pencil ml-2" />}
-                    />
-                    {!isNote(element) && (
-                        // The inventory spec asks for this entry point on the folder
-                        // itself — "I am holding this Mappe, sweep it".
-                        <i
-                            className="fa-solid fa-clipboard-check ml-2"
-                            title={t("inventory.start")}
-                            onClick={() =>
-                                navigate(
-                                    `/inventory?folderId=${element.id}&folderName=${encodeURIComponent(element.name ?? "")}`
-                                )
-                            }
-                        />
-                    )}
-                    {isNote(element) && (
-                        <i
-                            className="fa-solid fa-upload ml-2"
-                            onClick={() => {
-                                dispatch(setSelectedFolder(element));
-                                dispatch(setNotePDFUploadOpen(true));
-                            }}
-                        />
-                    )}
-                    {isNote(element) && element.pdfAvailable && isOnline && (
-                        <i
-                            className="fa-solid fa-eye ml-2"
-                            onClick={() => {
-                                axios
-                                    .get<string>(apiURL + `/v1/elements/${element.id}/pdf`)
-                                    .then((response) => {
-                                        openPDFInNewTab(response.data);
-                                    })
-                                    .catch((error) => {
-                                        console.log(error);
-                                    });
-                            }}
-                        />
-                    )}
-                    {isNote(element) && (
-                        <i
-                            className="fa-solid fa-copy ml-2"
-                            onClick={() => {
-                                const link =
-                                    window.location.protocol +
-                                    "//" +
-                                    window.location.host +
-                                    "/ui/noteManagement/notes/" +
-                                    element.id;
-                                navigator.clipboard.writeText(link);
-                            }}
-                        />
-                    )}
-                </div>
-            </div>
-
-            {hasChild && isExpanded && (
-                <div className="d-tree-content">
-                    <ul className="d-tree-container">
-                        {element.elements?.map((child) => (
-                            <TreeNode
-                                key={child.id}
-                                element={child}
-                                depth={depth + 1}
-                                expandedIds={expandedIds}
-                                onToggleFolder={onToggleFolder}
-                            />
-                        ))}
-                    </ul>
-                </div>
-            )}
-        </li>
+            />
+            {note.pdfAvailable && isOnline && <Action label={t("show-pdf")} icon={<Eye />} onClick={() => void openPdf(note.id)} />}
+            <Action label={t(copied ? "folderPage.linkCopied" : "folderPage.copyLink")} icon={<Copy />} onClick={copyLink} />
+        </>
     );
+};
+
+const openPdf = async (noteId: string) => {
+    // Opened before the request: afterwards the browser would block the new tab.
+    const win = window.open();
+    if (!win) return;
+    try {
+        const { data } = await axios.get<string>(`${apiURL}/v1/elements/${noteId}/pdf`);
+        const frame = win.document.createElement("iframe");
+        frame.src = data;
+        frame.style.cssText = "border:0;position:fixed;inset:0;width:100%;height:100%";
+        win.document.body.append(frame);
+    } catch (error) {
+        console.error(error);
+        win.close();
+    }
 };

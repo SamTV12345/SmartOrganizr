@@ -75,7 +75,7 @@ test("marks gaps, fills them locally and downloads the CSV", async ({ page, api 
     expect(download.suggestedFilename()).toBe("Werkliste_Sommerkonzert_2026-08-01.csv");
     expect(await readFile(await download.path(), "utf8")).toBe(
         "\uFEFFVerein;E2E Musikverein\r\nVeranstaltung;Sommerkonzert\r\nDatum;01.08.2026\r\nOrt;Stadthalle\r\n\r\n" +
-            "Nr.;Titel;Komponist;Bearbeiter;Dauer (Min.)\r\n" +
+            "Nr.;Titel;Komponist*in;Bearbeiter*in;Dauer (Min.)\r\n" +
             '1;Abel Tasman;Kees Vlak;;7\r\n2;"Zugabe; laut";\'=Muster;;\r\n',
     );
 

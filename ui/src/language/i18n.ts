@@ -26,7 +26,16 @@ i18n
             supportedLngs: ["de", "en"],
             // Maps regional variants (de-AT, en-GB) onto the base language.
             nonExplicitSupportedLngs: true,
+            // React escapes already; twice would show "Märsche &amp; Tänze".
+            interpolation: {escapeValue: false},
         }
     )
+
+// Screen readers, hyphenation and browser translation go by the document language.
+const setDocumentLanguage = (language: string) => {
+    document.documentElement.lang = language.startsWith("de") ? "de" : "en"
+}
+if (i18n.resolvedLanguage) setDocumentLanguage(i18n.resolvedLanguage)
+i18n.on("languageChanged", setDocumentLanguage)
 
 export default i18n

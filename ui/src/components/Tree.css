@@ -78,14 +78,9 @@
     transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
 }
 
-.tree-toggle:hover:not(:disabled) {
+.tree-toggle:hover {
     background: var(--accent);
     color: var(--accent-foreground);
-}
-
-.tree-toggle:disabled {
-    cursor: default;
-    opacity: 0.4;
 }
 
 .tree-toggle.active {
@@ -96,13 +91,23 @@
     min-width: 0;
     display: flex;
     align-items: center;
+    gap: 0.625rem;
     flex: 1;
 }
 
 .tree-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+}
+
+.tree-people,
+.tree-hint {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+}
+
+.tree-hint {
+    padding: 0.5rem 0.75rem 0.5rem 2.25rem;
 }
 
 .tree-actions {
@@ -111,14 +116,29 @@
     align-items: center;
 }
 
-.tree-actions i {
+.tree-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
     color: var(--muted-foreground);
     cursor: pointer;
-    transition: color 150ms ease;
 }
 
-.tree-actions i:hover {
+.tree-action svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.tree-action:hover {
+    background: var(--accent);
     color: var(--foreground);
+}
+
+.tree-action:focus-visible {
+    outline: 2px solid var(--ring);
 }
 
 .d-tree-content {
@@ -135,13 +155,8 @@
         padding-inline: 0.25rem;
     }
 
-    .tree-name {
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-
-    .tree-toggle:disabled {
-        display: none;
+    .tree-action {
+        width: 2rem;
     }
 
     .d-tree-content {

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
@@ -37,13 +38,16 @@ export const ClubEventsManager = ({
   // "new" or the event being edited; null keeps the form closed.
   const [editing, setEditing] = useState<ClubEventModel | "new" | null>(null)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  // Links from the start page point at one event.
+  const linkedEvent = useSearchParams()[0].get("event")
   const mayEdit = canManage || canManageSectionEvents
 
   const { data } = $api.useQuery("get", "/v1/clubs/{clubId}/events", {
     params: { path: { clubId }, query: { since } },
   })
   const events = ((data as ClubEventModel[] | undefined) ?? [])
-    .slice()
+    // The "past" request has no upper bound, so upcoming events would show up in it too.
+    .filter((event) => !showPast || event.startDate < now)
     .sort((a, b) => {
       const at = new Date(a.startDate).getTime()
       const bt = new Date(b.startDate).getTime()
@@ -67,7 +71,8 @@ export const ClubEventsManager = ({
   }
 
   // The next event is open from the start; everything else on demand.
-  const isOpen = (event: ClubEventModel) => expanded[event.id] ?? (!showPast && event.id === events[0]?.id)
+  const isOpen = (event: ClubEventModel) =>
+    expanded[event.id] ?? (!showPast && event.id === (linkedEvent ?? events[0]?.id))
 
   return (
     <div className="space-y-4">

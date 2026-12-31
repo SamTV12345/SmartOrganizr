@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { formatDateCompact, formatDateLong, formatDateOnly, formatDateParts, formatDateTime, type DateInput } from "@/src/utils/DateFormat";
+import { formatDateCompact, formatDateLong, formatDateOnly, formatDateParts, formatDateTime, formatTimeRange, type DateInput } from "@/src/utils/DateFormat";
 
 // Binds the current i18n language to the pure formatters, so components never
 // pass a language (and never reach for a locale) themselves.
@@ -14,6 +14,7 @@ export const useDateFormat = () => {
             formatDateLong: (value: DateInput) => formatDateLong(value, language),
             formatDateCompact: (value: DateInput) => formatDateCompact(value, language),
             formatDateParts: (value: DateInput) => formatDateParts(value, language),
+            formatTimeRange: (start: DateInput, end: DateInput) => formatTimeRange(start, end, language),
             language,
         }),
         [language]

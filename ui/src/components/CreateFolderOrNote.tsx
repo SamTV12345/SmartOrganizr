@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Camera, Loader, PlusIcon, ScanText } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import i18n from "@/src/language/i18n";
 import { z } from "zod";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -66,23 +67,26 @@ import type {
 /* Zod schemas (module-level, never recreated)                         */
 /* ------------------------------------------------------------------ */
 
+// A function, so that the message follows the current language.
+const required = { error: () => i18n.t("fieldRequired") };
+
 const folderSchema = z.object({
     type: z.literal("folder"),
-    name: z.string().min(1),
+    name: z.string().min(1, required),
     description: z.string(),
     parentId: z.string(),
 });
 
 const noteSchema = z.object({
     type: z.literal("note"),
-    name: z.string().min(1),
+    name: z.string().min(1, required),
     description: z.string().optional(),
-    numberOfPages: z.number().min(1),
+    numberOfPages: z.number().min(1, required),
     authorId: z.string(),
-    authorName: z.string().min(1),
+    authorName: z.string().min(1, required),
     arrangerId: z.string().optional(),
     arrangerName: z.string().optional(),
-    parentId: z.string().min(1),
+    parentId: z.string().min(1, required),
     extraInformation: z.string().optional(),
 });
 
@@ -388,7 +392,7 @@ export function CreateFolderOrNote() {
         setWikidataError(null);
         const parentId = form.getValues("parentId");
         if (!parentId) {
-            setWikidataError(t("wikidata.parentRequired", "Bitte zuerst einen übergeordneten Ordner wählen.") as string);
+            setWikidataError(t("wikidata.parentRequired") as string);
             return;
         }
         try {
@@ -410,13 +414,10 @@ export function CreateFolderOrNote() {
             const e = err as { response?: { status: number; data: { error?: string } } };
             if (e.response?.data?.error?.includes("Duplicate entry")) {
                 setWikidataError(
-                    t(
-                        "wikidata.alreadyExists",
-                        "Dieses Werk hast du bereits in deiner Sammlung.",
-                    ) as string,
+                    t("wikidata.alreadyExists") as string,
                 );
             } else {
-                setWikidataError(t("wikidata.createFailed", "Werk konnte nicht angelegt werden.") as string);
+                setWikidataError(t("wikidata.createFailed") as string);
             }
         }
     };
@@ -433,7 +434,7 @@ export function CreateFolderOrNote() {
             });
         } catch (err) {
             console.error(err);
-            setWikidataError(t("wikidata.linkFailed", "Verknüpfen fehlgeschlagen.") as string);
+            setWikidataError(t("wikidata.linkFailed") as string);
             return;
         }
         setConflict(null);
@@ -680,11 +681,11 @@ export function CreateFolderOrNote() {
             console.error(err);
             const e = err as { response?: { status: number; data?: { error?: string } } };
             if (e.response?.status === 503) {
-                setAiScanError(t("ai.notConfigured", "KI-Erkennung ist auf diesem Server nicht eingerichtet.") as string);
+                setAiScanError(t("ai.notConfigured") as string);
             } else if (e.response?.status === 502) {
-                setAiScanError(t("ai.upstreamError", "KI-Dienst nicht erreichbar. Versuche es später erneut.") as string);
+                setAiScanError(t("ai.upstreamError") as string);
             } else {
-                setAiScanError(t("ai.scanFailed", "Erkennung fehlgeschlagen.") as string);
+                setAiScanError(t("ai.scanFailed") as string);
             }
         } finally {
             setIsAIScanning(false);
@@ -825,7 +826,7 @@ export function CreateFolderOrNote() {
 
             <DialogContent>
                 <DialogTitle className="border-b pb-3">
-                    Ordner oder Musiknote erstellen
+                    {t("folderPage.create")}
                 </DialogTitle>
 
                 <Form {...form}>
@@ -860,7 +861,7 @@ export function CreateFolderOrNote() {
                                                     id="note"
                                                 />
                                                 <Label htmlFor="note">
-                                                    Musiknote
+                                                    {t("note")}
                                                 </Label>
                                             </div>
                                         </RadioGroup>
@@ -875,7 +876,7 @@ export function CreateFolderOrNote() {
                             name="name"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>{t("name")}</FormLabel>
+                                    <FormLabel>{t(watchType === "note" ? "title" : "name")}</FormLabel>
                                     <FormControl>
                                         {watchType === "note" ? (
                                             <WorkAutocompleteInput
@@ -904,7 +905,7 @@ export function CreateFolderOrNote() {
                                                     }
                                                 }}
                                                 onPickExternal={(w) => handleWikidataPick(w)}
-                                                placeholder={t("name") as string}
+                                                placeholder={t("workAutocomplete.placeholder")}
                                             />
                                         ) : (
                                             <Input
@@ -937,7 +938,7 @@ export function CreateFolderOrNote() {
                                         <textarea
                                             value={field.value}
                                             onChange={field.onChange}
-                                            className="min-h-24 w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs"
+                                            className="min-h-24 w-full resize-y rounded-lg border border-input bg-card px-3 py-2 text-sm"
                                         />
                                     </FormControl>
                                 </FormItem>
@@ -958,13 +959,10 @@ export function CreateFolderOrNote() {
                                             <FormControl>
                                                 <Input
                                                     type="number"
+                                                    min={1}
                                                     {...field}
-                                                    onChange={(e) =>
-                                                        field.onChange(
-                                                            e.target
-                                                                .valueAsNumber
-                                                        )
-                                                    }
+                                                    value={field.value || ""}
+                                                    onChange={(e) => field.onChange(e.target.valueAsNumber || 0)}
                                                 />
                                             </FormControl>
                                             <FormMessage />
@@ -1025,12 +1023,12 @@ export function CreateFolderOrNote() {
                                         {isAIScanning ? (
                                             <>
                                                 <Loader className="mr-2 animate-spin" />
-                                                {t("ai.scanning", "KI analysiert…")}
+                                                {t("ai.scanning")}
                                             </>
                                         ) : (
                                             <>
                                                 <Sparkles className="mr-2" />
-                                                {t("ai.scanWithCamera", "Mit KI erkennen")}
+                                                {t("ai.scanWithCamera")}
                                             </>
                                         )}
                                     </Button>
@@ -1052,13 +1050,13 @@ export function CreateFolderOrNote() {
                                     {aiSuggestion && !aiScanError && (
                                         <div className={`rounded-md px-3 py-2 text-xs ${aiSuggestion.confidence < 0.4 ? "bg-amber-50 dark:bg-amber-950/30" : "bg-muted/50"}`}>
                                             <div className="font-medium">
-                                                {t("ai.suggestion", "KI-Vorschlag")} ({Math.round(aiSuggestion.confidence * 100)}%)
+                                                {t("ai.suggestion")} ({Math.round(aiSuggestion.confidence * 100)}%)
                                             </div>
                                             <div>{aiSuggestion.title}{aiSuggestion.composer && <> · {aiSuggestion.composer}</>}{aiSuggestion.arranger && <> (arr. {aiSuggestion.arranger})</>}</div>
                                             <div className="mt-1 text-muted-foreground">
                                                 {aiSuggestion.confidence < 0.4
-                                                    ? t("ai.lowConfidenceHint", "Felder vorbefüllt, aber KI war unsicher — bitte gut prüfen.")
-                                                    : t("ai.suggestionHint", "Felder vorbefüllt — bitte prüfen und ggf. aus Wikidata bestätigen.")}
+                                                    ? t("ai.lowConfidenceHint")
+                                                    : t("ai.suggestionHint")}
                                             </div>
                                         </div>
                                     )}
@@ -1093,7 +1091,7 @@ export function CreateFolderOrNote() {
                                     className="h-auto px-0 text-xs"
                                     onClick={() => setAuthorCreateOpen(true)}
                                 >
-                                    + {t("author.createInline", "Neuen Autor anlegen")}
+                                    + {t("authorCreate.inline")}
                                 </Button>
                                 <NoteAuthorCreateSearchBar
                                     idField="arrangerId"
@@ -1110,7 +1108,7 @@ export function CreateFolderOrNote() {
                                     checked={createAnother}
                                     onCheckedChange={(checked) => setCreateAnother(checked === true)}
                                 />
-                                Weitere erstellen
+                                {t("folderPage.createAnother")}
                             </label>
 
                             <div className="flex gap-2">

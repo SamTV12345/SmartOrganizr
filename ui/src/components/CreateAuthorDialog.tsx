@@ -18,25 +18,25 @@ import {FormControl, FormField, FormItem, FormLabel, FormMessage} from "@/compon
 import {Author, AuthorPostDto} from "@/src/models/Author";
 import { http as axios } from "@/src/api/client";
 import {apiURL} from "@/src/Keycloak";
-import {setAuthorPage} from "@/src/store/CommonSlice";
-import {mergeAuthorInList} from "@/src/utils/AuthorUtilList";
-import {useAppDispatch, useAppSelector} from "@/src/store/hooks";
-import {useMutation} from "@tanstack/react-query";
+import {useState} from "react";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 
 
 export function CreateAuthorDialog() {
     const {t} = useTranslation()
-    const dispatch = useAppDispatch()
-    const authorPage = useAppSelector(state=>state.commonReducer.authorPage)
+    const queryClient = useQueryClient()
+    const [open, setOpen] = useState(false)
 
     const createAuthor = async(author: AuthorPostDto)=>{
         const response = await axios.post(apiURL+`/v1/authors`, author)
         return response.data
     }
-    const {mutate, isPending} = useMutation<Author, Error, AuthorPostDto>({
+    const {mutate, isPending, isError} = useMutation<Author, Error, AuthorPostDto>({
         mutationFn: createAuthor,
-        onSuccess:(data)=>{
-            dispatch(setAuthorPage(mergeAuthorInList(authorPage!, data)))
+        onSuccess: async () => {
+            setOpen(false)
+            form.reset()
+            await queryClient.invalidateQueries({queryKey: ["get", "/v1/authors"]})
         }
     })
 
@@ -62,8 +62,8 @@ export function CreateAuthorDialog() {
 
     return (
 
-        <Dialog>
-            <DialogTrigger render={<Button className="float-right" />}>
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger render={<Button className="float-right ml-2" />}>
                 <PlusIcon/> {t("sheets.add")}
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
@@ -82,7 +82,7 @@ export function CreateAuthorDialog() {
                                 <FormItem>
                                     <FormLabel>{t('name')}</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Amadeus" {...field} />
+                                        <Input placeholder={t("authorPage.nameExample")} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -95,16 +95,15 @@ export function CreateAuthorDialog() {
                                 <FormItem>
                                     <FormLabel>{t('extraInformation')}</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Mozart" {...field} />
+                                        <Input placeholder={t("authorPage.extraExample")} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
+                {isError && <p role="alert" className="text-destructive text-sm">{t("authorPage.saveFailed")}</p>}
                 <DialogFooter>
-                    <DialogClose>
-                        <Button type="button" variant="secondary" >{t('cancel')}</Button>
-                    </DialogClose>
+                    <DialogClose render={<Button type="button" variant="secondary" />}>{t('cancel')}</DialogClose>
                         <Button type="submit" >{
                             isPending? <Loader className="animate-spin"/>:
                             t('save')

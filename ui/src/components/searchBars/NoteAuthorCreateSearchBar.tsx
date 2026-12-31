@@ -69,7 +69,7 @@ export const NoteAuthorCreateSearchBar = ({
 
     useDebounce(() => {
         if ( authorName && authorName.length > 0) {
-            loadAuthors(apiURL + `/v1/authors?page=0&name=${authorName}`)
+            loadAuthors(apiURL + `/v1/authors?page=0&name=${encodeURIComponent(authorName)}`)
             return;
         }
         setCurrentSearchAuthors(undefined);
@@ -110,7 +110,6 @@ export const NoteAuthorCreateSearchBar = ({
 
             return <FormItem>
                 <FormLabel>{t(labelKey)}</FormLabel>
-                <FormControl>
                     <Combobox
                         items={authorOptions}
                         value={selectedAuthor}
@@ -135,12 +134,15 @@ export const NoteAuthorCreateSearchBar = ({
                             syncSelectedName(nextValue);
                         }}
                     >
-                        <ComboboxInput
-                            className="w-full"
-                            showTrigger
-                            showClear
-                            placeholder={String(t(labelKey))}
-                        />
+                        {/* On the input itself, so that the label belongs to it. */}
+                        <FormControl>
+                            <ComboboxInput
+                                className="w-full"
+                                showTrigger
+                                showClear
+                                placeholder={String(t(labelKey))}
+                            />
+                        </FormControl>
                         <ComboboxContent>
                             <ComboboxList>
                                 <ComboboxCollection>
@@ -154,7 +156,6 @@ export const NoteAuthorCreateSearchBar = ({
                             </ComboboxList>
                         </ComboboxContent>
                     </Combobox>
-                </FormControl>
                 <FormMessage />
             </FormItem>;
         }}/>
