@@ -100,10 +100,14 @@ func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
 			continue
 		}
 		place, known := intervalOf(intervals, number, len(measures), symbols[rest].x)
+		if number >= len(intervals) && number == len(measures)-1 && s.isPhantom(symbols[rest], intervals) {
+			dropRests(drop, symbols, measure, -1)
+			continue
+		}
 		count := 0
 		if known {
 			var err error
-			if count, err = n.readCount(s, symbols, measure, place); err != nil {
+			if count, err = n.countMeasures(s, symbols, measure, place, len(intervals) == len(measures)); err != nil {
 				return nil, err
 			}
 		}
@@ -111,9 +115,7 @@ func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
 			continue
 		}
 		symbols[rest].rhythm = fmt.Sprintf("rest_%dm", max(count, 1))
-		for _, i := range measure { // the bar of such a rest is sometimes read as several rests
-			drop[i] = i != rest && (strings.HasPrefix(symbols[i].rhythm, "rest") || symbols[i].rhythm == "chord")
-		}
+		dropRests(drop, symbols, measure, rest) // its bar is sometimes read as several rests
 	}
 	var result []symbol
 	for i, sym := range symbols {
@@ -122,6 +124,32 @@ func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
 		}
 	}
 	return result, nil
+}
+
+func dropRests(drop map[int]bool, symbols []symbol, measure []int, except int) {
+	for _, i := range measure {
+		drop[i] = i != except && (strings.HasPrefix(symbols[i].rhythm, "rest") || symbols[i].rhythm == "chord")
+	}
+}
+
+// isPhantom: behind a double barline at the end of a line the network sometimes goes on
+// with a rest that is not there.
+func (s *stripe) isPhantom(rest symbol, intervals [][2]float64) bool {
+	return rest.x > s.lastBarline(intervals)-s.unit
+}
+
+// countMeasures tells over how many measures a rest goes: by its sign and the number above
+// the middle of the measure. It is 0 if nothing says so.
+func (n networks) countMeasures(s *stripe, symbols []symbol, measure []int, place [2]float64, sure bool) (int, error) {
+	place = s.behindSigns(symbols, measure, place)
+	if sure && s.restSign(place) == singleRest {
+		return 1, nil // whatever stands above it
+	}
+	r, err := n.readNumber(s, (place[0]+place[1])/2)
+	if err != nil || r.countConfidence < minConfidence {
+		return 0, err
+	}
+	return r.count, nil
 }
 
 func (n networks) readTimeSignatures(s *stripe, symbols []symbol) error {
@@ -154,20 +182,16 @@ func intervalOf(intervals [][2]float64, number, measures int, x float64) (place 
 	return place, false
 }
 
-// readCount reads the number above the middle of a measure, 0 if there is none.
-func (n networks) readCount(s *stripe, symbols []symbol, measure []int, place [2]float64) (int, error) {
+// behindSigns leaves out clef, key and time at the beginning of a measure.
+func (s *stripe) behindSigns(symbols []symbol, measure []int, place [2]float64) [2]float64 {
 	from, to := place[0], place[1]
-	for _, i := range measure { // the middle is measured behind clef, key and time
+	for _, i := range measure {
 		sign := symbols[i]
 		if !sign.isTimed() && !strings.HasPrefix(sign.rhythm, "dynamic") && sign.x > from && sign.x < to {
 			from = max(from, sign.x+1.5*s.unit)
 		}
 	}
-	r, err := n.readNumber(s, (from+to)/2)
-	if err != nil || r.countConfidence < minConfidence {
-		return 0, err
-	}
-	return r.count, nil
+	return [2]float64{from, to}
 }
 
 // measuresOf returns the indices of the symbols of each measure with notes or rests.
@@ -233,4 +257,54 @@ func (s *stripe) intervals(symbols []symbol) [][2]float64 {
 		}
 	}
 	return result
+}
+
+// lastBarline returns where the last measure in the image ends.
+func (s *stripe) lastBarline(intervals [][2]float64) float64 {
+	if len(intervals) == 0 {
+		return s.right
+	}
+	return intervals[len(intervals)-1][1]
+}
+
+type restSign int
+
+const (
+	noRest     restSign = iota
+	singleRest          // the block of a whole rest hanging from a line
+	longRest            // a bar, or the blocks for two and more measures
+)
+
+// restSign looks between the outer staff lines of a measure for what stands for its rest.
+// A rest over several measures is much wider or higher than the block of a whole rest.
+func (s *stripe) restSign(place [2]float64) restSign {
+	const above, below = 0.6, 3.4 // staff spaces; without the outer lines
+	first, last, highest := -1.0, -1.0, 0.0
+	for x := place[0] + s.unit; x < place[1]-s.unit; x++ {
+		dark := 0.7 * s.paperAt(int(x))
+		run, longest := 0, 0
+		for y := s.top + above*s.unit; y <= s.top+below*s.unit; y++ {
+			if s.image.at(x, y) >= dark {
+				run = 0
+				continue
+			}
+			run++
+			longest = max(longest, run)
+		}
+		height := float64(longest) / s.unit
+		if height < 0.42 { // only a staff line
+			continue
+		}
+		if first < 0 {
+			first = x
+		}
+		last, highest = x, max(highest, height)
+	}
+	switch width := (last - first) / s.unit; {
+	case first < 0:
+		return noRest
+	case width > 0.7 && width < 2 && highest < 0.85:
+		return singleRest
+	}
+	return longRest
 }

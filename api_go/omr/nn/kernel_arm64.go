@@ -1,5 +1,8 @@
 package nn
 
+// Slow tells that the CPU lacks the instructions that make the networks ten times faster.
+func Slow() bool { return false }
+
 //go:noescape
 func kernelNEON(k int, a, b, c *float32, stride int)
 

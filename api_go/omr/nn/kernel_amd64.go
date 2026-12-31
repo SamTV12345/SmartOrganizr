@@ -14,6 +14,9 @@ func addScaledAVX2(out, in *float32, n int, factor float32)
 
 var hasAVX2 = cpu.X86.HasAVX2 && cpu.X86.HasFMA
 
+// Slow tells that the CPU lacks the instructions that make the networks ten times faster.
+func Slow() bool { return !hasAVX2 }
+
 func kernel(k int, a, b, c *float32, stride int) {
 	if hasAVX2 {
 		kernelAVX2(k, a, b, c, stride)

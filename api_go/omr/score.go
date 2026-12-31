@@ -393,8 +393,9 @@ func shiftOf(rhythm string) int {
 }
 
 // complete adds what follows from the neighbours of a note: beams, tuplets and ties.
-// The notes are those of one voice, in order; last are the final notes of the measure before.
-func complete(voice []*note, last []*note) {
+// The notes are those of one voice, in order; last are the final notes of the measure
+// before, next the first ones of the measure behind.
+func complete(voice, last, next []*note) {
 	var chords [][]*note
 	for _, n := range voice {
 		if n.chord {
@@ -412,13 +413,14 @@ func complete(voice []*note, last []*note) {
 			previous = chord
 		}
 	}
+	addTies(previous, next)
 }
 
 // addTies: the network does not tell ties from slurs. A slur to the same pitch is a tie.
 func addTies(from, to []*note) {
 	for _, a := range from {
 		for _, b := range to {
-			if a.slurStart && b.slurStop && !a.isRest() && !b.isRest() && a.height() == b.height() && a.alter == b.alter {
+			if (a.slurStart || a.tieStart) && b.slurStop && !a.isRest() && !b.isRest() && a.height() == b.height() && a.alter == b.alter {
 				a.slurStart, b.slurStop, a.tieStart, b.tieStop = false, false, true, true
 				break
 			}

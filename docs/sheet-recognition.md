@@ -116,6 +116,10 @@ der Bildnetze höchstens um 0,0002 ab, der Decoder nennt dieselben Zeichen.
 - Speicher: während des Lesens bis etwa 900 MB, danach wird er freigegeben. Ein Limit am Pod muss
   das zulassen, sonst beendet Kubernetes das Backend.
 - Dauer auf 2 Kernen: 25 s für eine halbvolle, 40 s für eine sehr volle Seite.
+- **Die CPU braucht AVX2 und FMA**, sonst dauert alles rund zehnmal so lang (gemessen: 252 statt 25 s für
+  dasselbe Foto). Proxmox reicht sie mit dem voreingestellten CPU-Typ `x86-64-v2-AES` nicht an die VM
+  weiter, mit `host` schon. Danach die VM ganz aus- und wieder einschalten. Fehlen die Befehle, steht
+  beim Start eine Warnung im Log; `grep -c avx2 /proc/cpuinfo` zeigt es auch.
 
 ## Güte
 

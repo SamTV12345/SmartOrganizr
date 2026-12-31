@@ -4,6 +4,7 @@ import (
 	"api_go/controllers/dto"
 	"api_go/db"
 	"api_go/omr"
+	"api_go/omr/nn"
 	"context"
 	"database/sql"
 	"encoding/xml"
@@ -46,6 +47,9 @@ type SheetReader interface {
 // are not there. Tests replace it.
 var NewSheetReader = func(models string) SheetReader {
 	if reader := omr.New(models); reader != nil {
+		if nn.Slow() {
+			log.Warn("reading sheet music takes ten times as long as it could: this CPU or virtual machine has no AVX2 and FMA (Proxmox: CPU type \"host\")")
+		}
 		return reader
 	}
 	return nil
