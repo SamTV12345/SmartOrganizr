@@ -350,10 +350,11 @@ export function CreateFolderOrNote() {
     );
 
     const showSaveError = (err: unknown) => {
-        const e = err as Error & { response?: { status: number; data?: { error?: string } } };
+        const e = err as Error & { response?: { status: number; data?: unknown } };
         console.error("saving the piece failed:", e.response?.status, e.response?.data, err);
-        const msg = e.response?.data?.error
-            ?? (e.response?.status ? `Server-Fehler ${e.response.status}` : e.message);
+        // The server explains what is wrong with a request, but not its own problems.
+        const explained = (e.response?.status ?? 500) < 500 && typeof e.response?.data === "string" && e.response.data;
+        const msg = explained || (e.response?.status ? `Server-Fehler ${e.response.status}` : e.message);
         form.setError("name", { type: "manual", message: msg });
     };
 
@@ -442,14 +443,7 @@ export function CreateFolderOrNote() {
             await completeWikidataNote(result.note, work);
         } catch (err) {
             console.error(err);
-            const e = err as { response?: { status: number; data: { error?: string } } };
-            if (e.response?.data?.error?.includes("Duplicate entry")) {
-                setWikidataError(
-                    t("wikidata.alreadyExists") as string,
-                );
-            } else {
-                setWikidataError(t("wikidata.createFailed") as string);
-            }
+            setWikidataError(t("wikidata.createFailed") as string);
         }
     };
 
@@ -719,7 +713,7 @@ export function CreateFolderOrNote() {
             }
         } catch (err) {
             console.error(err);
-            const e = err as { response?: { status: number; data?: { error?: string } } };
+            const e = err as { response?: { status: number } };
             if (e.response?.status === 503) {
                 setAiScanError(t("ai.notConfigured") as string);
             } else if (e.response?.status === 402) {

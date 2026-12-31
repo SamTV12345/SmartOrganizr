@@ -1,9 +1,7 @@
 package tests
 
 import (
-	db2 "api_go/db"
 	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -213,14 +211,7 @@ func TestSectionTargetedEventAudience(t *testing.T) {
 	// Joining the section makes it visible and RSVP-able. 12345 is now
 	// MITGLIED, so the assignment must come from the current LEITER —
 	// seed directly instead.
-	if err := testQueries.UpdateClubMemberSection(context.Background(), db2.UpdateClubMemberSectionParams{
-		SectionFk:     db2.NewSQLNullString(flutes),
-		SectionLeader: false,
-		ClubID:        clubID,
-		UserID:        "12345",
-	}); err != nil {
-		t.Fatalf("seed section assignment: %v", err)
-	}
+	setSection(t, clubID, "12345", flutes, false)
 	events = listClubEvents(t, app, clubID)
 	if len(events) != 1 {
 		t.Fatalf("section member should see the event, got %+v", events)
@@ -235,14 +226,7 @@ func TestSectionTargetedEventAudience(t *testing.T) {
 	}
 
 	// Wrong section blocks RSVP again.
-	if err := testQueries.UpdateClubMemberSection(context.Background(), db2.UpdateClubMemberSectionParams{
-		SectionFk:     db2.NewSQLNullString(clarinets),
-		SectionLeader: false,
-		ClubID:        clubID,
-		UserID:        "12345",
-	}); err != nil {
-		t.Fatalf("seed section change: %v", err)
-	}
+	setSection(t, clubID, "12345", clarinets, false)
 	req, _ = http.NewRequest("PUT", "http://localhost/api/v1/clubs/"+clubID+"/events/"+eventID+"/response", bytes.NewBufferString(respondBody))
 	req.Header.Set("Content-Type", "application/json")
 	if res, _ := app.Test(req); res.StatusCode != http.StatusBadRequest {
@@ -260,15 +244,10 @@ func TestSectionLeaderAttendanceVisibility(t *testing.T) {
 	assignSection(t, app, clubID, "flutist", &flutes, false, http.StatusNoContent)
 
 	eventID := createEvent(t, app, clubID, "Gesamtprobe")
-	ctx := context.Background()
 	for _, seeded := range []struct{ user, status string }{
 		{"flutist", "YES"}, {"clarinetist", "NO"},
 	} {
-		if err := testQueries.UpsertClubEventResponse(ctx, db2.UpsertClubEventResponseParams{
-			EventID: eventID, UserID: seeded.user, Status: seeded.status, Reason: db2.NewSQLNullString("grund"),
-		}); err != nil {
-			t.Fatalf("seed response: %v", err)
-		}
+		giveAnswer(t, eventID, seeded.user, seeded.status, "grund")
 	}
 
 	// Manager sees all three rows.
@@ -279,22 +258,14 @@ func TestSectionLeaderAttendanceVisibility(t *testing.T) {
 
 	// Plain member (no leader flag): own row only.
 	demoteTestUserToMember(t, app, clubID, "att-boss")
-	if err := testQueries.UpdateClubMemberSection(ctx, db2.UpdateClubMemberSectionParams{
-		SectionFk: db2.NewSQLNullString(flutes), SectionLeader: false, ClubID: clubID, UserID: "12345",
-	}); err != nil {
-		t.Fatalf("seed member section: %v", err)
-	}
+	setSection(t, clubID, "12345", flutes, false)
 	att = getAttendance(t, app, clubID, eventID)
 	if len(att.Rows) != 1 || att.Rows[0].UserID != "12345" {
 		t.Fatalf("plain section member expected own row only, got %+v", att.Rows)
 	}
 
 	// Registerführer of the flutes: own row + flutist, but not the clarinetist.
-	if err := testQueries.UpdateClubMemberSection(ctx, db2.UpdateClubMemberSectionParams{
-		SectionFk: db2.NewSQLNullString(flutes), SectionLeader: true, ClubID: clubID, UserID: "12345",
-	}); err != nil {
-		t.Fatalf("seed leader flag: %v", err)
-	}
+	setSection(t, clubID, "12345", flutes, true)
 	att = getAttendance(t, app, clubID, eventID)
 	if len(att.Rows) != 2 {
 		t.Fatalf("section leader expected 2 rows, got %+v", att.Rows)

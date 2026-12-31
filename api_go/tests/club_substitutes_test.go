@@ -1,7 +1,8 @@
 package tests
 
 import (
-	"api_go/service"
+	"api_go/kernel"
+	"api_go/schedule/domain"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -307,42 +308,35 @@ func TestSubstituteDoesNotCountAsMemberAndIsDeletable(t *testing.T) {
 	}
 }
 
-type fakeSubstituteMailer struct{ sent []string }
-
-func (f *fakeSubstituteMailer) SendSubstituteRequestEmail(to, _, _, _, _, _, _ string, _ time.Time, url string) error {
-	f.sent = append(f.sent, to+" "+url)
-	return nil
-}
-
 func TestSubstituteMailOnlyOnRequest(t *testing.T) {
+	mails := catchMail(t)
 	app := SetupTest(t)
 	clubID := createClubForTest(t, app)
 	eventID := createEvent(t, app, clubID, "Konzert")
-	mailer := &fakeSubstituteMailer{}
-	members := service.NewClubMemberService(testQueries, service.NewClubService(testQueries, service.NewAddressService(testQueries)))
-	svc := service.NewClubSubstituteService(testQueries, members, mailer, "http://localhost")
+	substitutes := testApp.Schedule.Substitutes
+	club, event := kernel.ClubID(clubID), kernel.EventID(eventID)
 
 	link := createSubstitute(t, app, clubID, eventID)
-	fresh, err := svc.Renew(clubID, "12345", eventID, link.RequestID)
+	fresh, err := substitutes.Renew(t.Context(), club, "12345", event, link.RequestID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(mailer.sent) != 0 {
-		t.Fatalf("a new link must not send mail: %v", mailer.sent)
+	if len(mails.to) != 0 {
+		t.Fatalf("a new link must not send mail: %v", mails.to)
 	}
-	if err := svc.SendMail(clubID, "12345", eventID, link.RequestID, link.Token); err == nil {
+	if err := substitutes.Mail(t.Context(), club, "12345", event, link.RequestID, link.Token); err == nil {
 		t.Fatal("the replaced token must not be mailed")
 	}
-	if err := svc.SendMail(clubID, "12345", eventID, link.RequestID, fresh.Token); err != nil {
+	if err := substitutes.Mail(t.Context(), club, "12345", event, link.RequestID, fresh.Token); err != nil {
 		t.Fatal(err)
 	}
-	if len(mailer.sent) != 1 || mailer.sent[0] != "eva@example.org "+fresh.URL {
-		t.Fatalf("unexpected mails %v", mailer.sent)
+	if len(mails.to) != 1 || mails.to[0] != "eva@example.org" || !strings.Contains(mails.bodies[0], "/substitute/"+fresh.Token) {
+		t.Fatalf("unexpected mails %v", mails.to)
 	}
-	if err := svc.Revoke(clubID, "12345", eventID, link.RequestID); err != nil {
+	if err := substitutes.Revoke(t.Context(), club, "12345", event, link.RequestID); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.SendMail(clubID, "12345", eventID, link.RequestID, fresh.Token); !errors.Is(err, service.ErrSubstituteRevoked) {
+	if err := substitutes.Mail(t.Context(), club, "12345", event, link.RequestID, fresh.Token); !errors.Is(err, domain.ErrRequestRevoked) {
 		t.Fatalf("revoked: %v", err)
 	}
 }

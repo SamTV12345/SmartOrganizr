@@ -295,7 +295,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/service.MusicIdentification"
+                            "$ref": "#/definitions/dto.MusicIdentification"
                         }
                     },
                     "502": {
@@ -541,7 +541,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/models.Note"
+                                "$ref": "#/definitions/dto.Note"
                             }
                         }
                     }
@@ -4626,7 +4626,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/models.Note"
+                            "$ref": "#/definitions/dto.Note"
                         }
                     }
                 }
@@ -4986,7 +4986,9 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "type": "array",
-                            "items": {}
+                            "items": {
+                                "$ref": "#/definitions/dto.Note"
+                            }
                         }
                     }
                 }
@@ -5173,7 +5175,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/service.InventoryAttention"
+                            "$ref": "#/definitions/dto.InventoryAttention"
                         }
                     }
                 }
@@ -5236,7 +5238,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/service.IdentifyCandidate"
+                                "$ref": "#/definitions/dto.IdentifyCandidate"
                             }
                         }
                     }
@@ -5265,7 +5267,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/service.InventoryLookup"
+                            "$ref": "#/definitions/dto.InventoryLookup"
                         }
                     }
                 }
@@ -5293,7 +5295,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/service.InventoryLookup"
+                            "$ref": "#/definitions/dto.InventoryLookup"
                         }
                     }
                 }
@@ -5353,7 +5355,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/service.SweepHistoryEntry"
+                                "$ref": "#/definitions/dto.SweepHistoryEntry"
                             }
                         }
                     }
@@ -5413,7 +5415,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/service.SweepDetail"
+                            "$ref": "#/definitions/dto.SweepDetail"
                         }
                     },
                     "404": {
@@ -5513,7 +5515,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/service.SweepReport"
+                            "$ref": "#/definitions/dto.SweepReport"
                         }
                     }
                 }
@@ -5553,7 +5555,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/service.SightingResult"
+                            "$ref": "#/definitions/dto.SightingResult"
                         }
                     }
                 }
@@ -5581,7 +5583,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/service.ResolvedTag"
+                            "$ref": "#/definitions/dto.ResolvedTag"
                         }
                     }
                 }
@@ -6304,7 +6306,6 @@ const docTemplate = `{
             ],
             "properties": {
                 "imageBase64": {
-                    "description": "ImageBase64 is the raw base64 payload, *without* the \"data:image/...\" prefix.\nFrontends that have a data: URL should strip the prefix before sending.",
                     "type": "string"
                 },
                 "mimeType": {
@@ -6375,6 +6376,32 @@ const docTemplate = `{
                 },
                 "windowDays": {
                     "type": "integer"
+                }
+            }
+        },
+        "dto.AttentionEntry": {
+            "type": "object",
+            "properties": {
+                "folderId": {
+                    "type": "string"
+                },
+                "folderName": {
+                    "type": "string"
+                },
+                "inventoryNo": {
+                    "type": "integer"
+                },
+                "lastSeenAt": {
+                    "type": "string"
+                },
+                "lastSeenFolderName": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "noteId": {
+                    "type": "string"
                 }
             }
         },
@@ -8205,6 +8232,33 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.IdentifyCandidate": {
+            "type": "object",
+            "properties": {
+                "confidence": {
+                    "type": "integer"
+                },
+                "folderId": {
+                    "type": "string"
+                },
+                "inventoryNo": {
+                    "type": "integer"
+                },
+                "matchedVia": {
+                    "description": "OCR or AI",
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "noteId": {
+                    "type": "string"
+                },
+                "numberOfPages": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.InventoryApplyMovesRequest": {
             "type": "object",
             "required": [
@@ -8215,6 +8269,23 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "type": "string"
+                    }
+                }
+            }
+        },
+        "dto.InventoryAttention": {
+            "type": "object",
+            "properties": {
+                "incomplete": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AttentionEntry"
+                    }
+                },
+                "missing": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AttentionEntry"
                     }
                 }
             }
@@ -8231,6 +8302,32 @@ const docTemplate = `{
                 },
                 "ocrText": {
                     "description": "OcrText is the client-side tesseract output for the photographed page.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.InventoryLookup": {
+            "type": "object",
+            "properties": {
+                "folderId": {
+                    "type": "string"
+                },
+                "folderName": {
+                    "type": "string"
+                },
+                "inventoryNo": {
+                    "type": "integer"
+                },
+                "lastSeenAt": {
+                    "type": "string"
+                },
+                "lastSeenFolder": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "noteId": {
                     "type": "string"
                 }
             }
@@ -8416,6 +8513,26 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.MusicIdentification": {
+            "type": "object",
+            "properties": {
+                "arranger": {
+                    "type": "string"
+                },
+                "composer": {
+                    "type": "string"
+                },
+                "confidence": {
+                    "type": "number"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "title": {
                     "type": "string"
                 }
             }
@@ -8985,6 +9102,43 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ReportEntry": {
+            "type": "object",
+            "properties": {
+                "incomplete": {
+                    "type": "boolean"
+                },
+                "inventoryNo": {
+                    "type": "integer"
+                },
+                "lastSeenAt": {
+                    "type": "string"
+                },
+                "lastSeenFolderName": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "noteId": {
+                    "type": "string"
+                },
+                "previousFolderName": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ResolvedTag": {
+            "type": "object",
+            "properties": {
+                "folderId": {
+                    "type": "string"
+                },
+                "folderName": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.SectionAttendanceDto": {
             "type": "object",
             "properties": {
@@ -9070,6 +9224,20 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.SheetAnnotationPageDto"
                     }
+                }
+            }
+        },
+        "dto.SightingResult": {
+            "type": "object",
+            "properties": {
+                "alreadySighted": {
+                    "type": "boolean"
+                },
+                "inventoryNo": {
+                    "type": "integer"
+                },
+                "noteName": {
+                    "type": "string"
                 }
             }
         },
@@ -9283,6 +9451,98 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.SweepDetail": {
+            "type": "object",
+            "properties": {
+                "completedAt": {
+                    "type": "string"
+                },
+                "folderId": {
+                    "type": "string"
+                },
+                "folderName": {
+                    "type": "string"
+                },
+                "sightings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SweepSighting"
+                    }
+                },
+                "sweepId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SweepHistoryEntry": {
+            "type": "object",
+            "properties": {
+                "completedAt": {
+                    "type": "string"
+                },
+                "folderId": {
+                    "type": "string"
+                },
+                "folderName": {
+                    "type": "string"
+                },
+                "sightingCount": {
+                    "type": "integer"
+                },
+                "sweepId": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SweepReport": {
+            "type": "object",
+            "properties": {
+                "incomplete": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ReportEntry"
+                    }
+                },
+                "missing": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ReportEntry"
+                    }
+                },
+                "newHere": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ReportEntry"
+                    }
+                },
+                "present": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ReportEntry"
+                    }
+                }
+            }
+        },
+        "dto.SweepSighting": {
+            "type": "object",
+            "properties": {
+                "incomplete": {
+                    "type": "boolean"
+                },
+                "inventoryNo": {
+                    "type": "integer"
+                },
+                "matchedVia": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "noteId": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.TempoDto": {
             "type": "object",
             "required": [
@@ -9457,400 +9717,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "wikidataId": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.Author": {
-            "type": "object",
-            "properties": {
-                "birthYear": {
-                    "type": "integer"
-                },
-                "deathYear": {
-                    "type": "integer"
-                },
-                "extraInformation": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "user": {
-                    "$ref": "#/definitions/models.User"
-                },
-                "wikidataId": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.Folder": {
-            "type": "object",
-            "properties": {
-                "creationDate": {
-                    "type": "string"
-                },
-                "creator": {
-                    "$ref": "#/definitions/models.User"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "elements": {
-                    "type": "array",
-                    "items": {}
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "parent": {
-                    "$ref": "#/definitions/models.Folder"
-                }
-            }
-        },
-        "models.Note": {
-            "type": "object",
-            "properties": {
-                "arranger": {
-                    "$ref": "#/definitions/models.Author"
-                },
-                "author": {
-                    "$ref": "#/definitions/models.Author"
-                },
-                "compositionYear": {
-                    "type": "integer"
-                },
-                "creationDate": {
-                    "type": "string"
-                },
-                "creator": {
-                    "$ref": "#/definitions/models.User"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "genre": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "numberOfPages": {
-                    "type": "integer"
-                },
-                "parent": {
-                    "$ref": "#/definitions/models.Folder"
-                },
-                "pdfAvailable": {
-                    "type": "boolean"
-                },
-                "pdfContent": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                },
-                "wikidataId": {
-                    "type": "string"
-                }
-            }
-        },
-        "models.User": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "firstname": {
-                    "type": "string"
-                },
-                "lastname": {
-                    "type": "string"
-                },
-                "profilePicUrl": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                },
-                "sideBarCollapsed": {
-                    "type": "boolean"
-                },
-                "telephoneNumber": {
-                    "type": "string"
-                },
-                "userId": {
-                    "type": "string"
-                },
-                "username": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.AttentionEntry": {
-            "type": "object",
-            "properties": {
-                "folderId": {
-                    "type": "string"
-                },
-                "folderName": {
-                    "type": "string"
-                },
-                "inventoryNo": {
-                    "type": "integer"
-                },
-                "lastSeenAt": {
-                    "type": "string"
-                },
-                "lastSeenFolderName": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "noteId": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.IdentifyCandidate": {
-            "type": "object",
-            "properties": {
-                "confidence": {
-                    "type": "integer"
-                },
-                "folderId": {
-                    "type": "string"
-                },
-                "inventoryNo": {
-                    "type": "integer"
-                },
-                "matchedVia": {
-                    "description": "OCR or AI",
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "noteId": {
-                    "type": "string"
-                },
-                "numberOfPages": {
-                    "type": "integer"
-                }
-            }
-        },
-        "service.InventoryAttention": {
-            "type": "object",
-            "properties": {
-                "incomplete": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/service.AttentionEntry"
-                    }
-                },
-                "missing": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/service.AttentionEntry"
-                    }
-                }
-            }
-        },
-        "service.InventoryLookup": {
-            "type": "object",
-            "properties": {
-                "folderId": {
-                    "type": "string"
-                },
-                "folderName": {
-                    "type": "string"
-                },
-                "inventoryNo": {
-                    "type": "integer"
-                },
-                "lastSeenAt": {
-                    "type": "string"
-                },
-                "lastSeenFolder": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "noteId": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.MusicIdentification": {
-            "type": "object",
-            "properties": {
-                "arranger": {
-                    "type": "string"
-                },
-                "composer": {
-                    "type": "string"
-                },
-                "confidence": {
-                    "type": "number"
-                },
-                "notes": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.ReportEntry": {
-            "type": "object",
-            "properties": {
-                "incomplete": {
-                    "type": "boolean"
-                },
-                "inventoryNo": {
-                    "type": "integer"
-                },
-                "lastSeenAt": {
-                    "type": "string"
-                },
-                "lastSeenFolderName": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "noteId": {
-                    "type": "string"
-                },
-                "previousFolderName": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.ResolvedTag": {
-            "type": "object",
-            "properties": {
-                "folderId": {
-                    "type": "string"
-                },
-                "folderName": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.SightingResult": {
-            "type": "object",
-            "properties": {
-                "alreadySighted": {
-                    "type": "boolean"
-                },
-                "inventoryNo": {
-                    "type": "integer"
-                },
-                "noteName": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.SweepDetail": {
-            "type": "object",
-            "properties": {
-                "completedAt": {
-                    "type": "string"
-                },
-                "folderId": {
-                    "type": "string"
-                },
-                "folderName": {
-                    "type": "string"
-                },
-                "sightings": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/service.SweepSighting"
-                    }
-                },
-                "sweepId": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.SweepHistoryEntry": {
-            "type": "object",
-            "properties": {
-                "completedAt": {
-                    "type": "string"
-                },
-                "folderId": {
-                    "type": "string"
-                },
-                "folderName": {
-                    "type": "string"
-                },
-                "sightingCount": {
-                    "type": "integer"
-                },
-                "sweepId": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.SweepReport": {
-            "type": "object",
-            "properties": {
-                "incomplete": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/service.ReportEntry"
-                    }
-                },
-                "missing": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/service.ReportEntry"
-                    }
-                },
-                "newHere": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/service.ReportEntry"
-                    }
-                },
-                "present": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/service.ReportEntry"
-                    }
-                }
-            }
-        },
-        "service.SweepSighting": {
-            "type": "object",
-            "properties": {
-                "incomplete": {
-                    "type": "boolean"
-                },
-                "inventoryNo": {
-                    "type": "integer"
-                },
-                "matchedVia": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "noteId": {
                     "type": "string"
                 }
             }

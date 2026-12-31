@@ -42,9 +42,9 @@ gelöscht; meldet sich jemand anderes an, bekommt er nichts vom Vorgänger.
 
 ## Technik
 
-- `service/notificationHub.go`: Jedes Ereignis geht an offene Seiten (SSE) und über `Forward` an den
+- `messaging/services/news.go`: Jede Neuigkeit geht an offene Seiten (SSE, `messaging/live`) und an den
   Push-Dienst.
-- `service/pushService.go`: Warteschlange mit 4 Arbeitern, Verschlüsselung mit `webpush-go`. Antwortet der
+- `messaging/services/push.go` und `messaging/webpush`: Warteschlange mit 4 Arbeitern, Verschlüsselung mit `webpush-go`. Antwortet der
   Dienst mit 404 oder 410, wird das Gerät vergessen, bei 429, 5xx und Netzfehlern folgen zwei weitere
   Versuche. Die Warteschlange liegt im Speicher, ein Neustart verwirft, was noch darin steht. Verbindungen
   zu nicht öffentlichen Adressen sind gesperrt, weil die Adressen vom Browser kommen.
@@ -64,5 +64,5 @@ Der Service Worker läuft nur in der gebauten App, nicht mit `pnpm dev`.
 ## Tests
 
 `api_go/tests/push_test.go` (mit nachgebautem Push-Dienst, der wie ein Browser entschlüsselt),
-`service/pushService_test.go`, `ui/src/notifications/pushText.test.ts`, `ui/e2e/push.spec.ts`. Mit den
+`messaging/domain/domain_test.go`, `messaging/webpush/webpush_test.go`, `ui/src/notifications/pushText.test.ts`, `ui/e2e/push.spec.ts`. Mit den
 echten Diensten von Google und Apple lässt sich das nur auf einem Gerät prüfen.

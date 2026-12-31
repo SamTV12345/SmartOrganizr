@@ -364,7 +364,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.MusicIdentification"];
+                        "application/json": components["schemas"]["dto.MusicIdentification"];
                     };
                 };
                 /** @description AI upstream error */
@@ -654,7 +654,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["models.Note"][];
+                        "application/json": components["schemas"]["dto.Note"][];
                     };
                 };
             };
@@ -4789,7 +4789,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["models.Note"];
+                        "application/json": components["schemas"]["dto.Note"];
                     };
                 };
             };
@@ -5182,7 +5182,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": unknown[];
+                        "application/json": components["schemas"]["dto.Note"][];
                     };
                 };
             };
@@ -5422,7 +5422,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.InventoryAttention"];
+                        "application/json": components["schemas"]["dto.InventoryAttention"];
                     };
                 };
             };
@@ -5504,7 +5504,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.IdentifyCandidate"][];
+                        "application/json": components["schemas"]["dto.IdentifyCandidate"][];
                     };
                 };
             };
@@ -5541,7 +5541,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.InventoryLookup"];
+                        "application/json": components["schemas"]["dto.InventoryLookup"];
                     };
                 };
             };
@@ -5580,7 +5580,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.InventoryLookup"];
+                        "application/json": components["schemas"]["dto.InventoryLookup"];
                     };
                 };
             };
@@ -5660,7 +5660,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.SweepHistoryEntry"][];
+                        "application/json": components["schemas"]["dto.SweepHistoryEntry"][];
                     };
                 };
             };
@@ -5724,7 +5724,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.SweepDetail"];
+                        "application/json": components["schemas"]["dto.SweepDetail"];
                     };
                 };
                 /** @description unknown or foreign sweep */
@@ -5855,7 +5855,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.SweepReport"];
+                        "application/json": components["schemas"]["dto.SweepReport"];
                     };
                 };
             };
@@ -5899,7 +5899,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.SightingResult"];
+                        "application/json": components["schemas"]["dto.SightingResult"];
                     };
                 };
             };
@@ -5936,7 +5936,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["service.ResolvedTag"];
+                        "application/json": components["schemas"]["dto.ResolvedTag"];
                     };
                 };
             };
@@ -6930,10 +6930,6 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         "controllers.IdentifyMusicRequest": {
-            /**
-             * @description ImageBase64 is the raw base64 payload, *without* the "data:image/..." prefix.
-             *     Frontends that have a data: URL should strip the prefix before sending.
-             */
             imageBase64: string;
             /** @description optional; defaults to image/jpeg */
             mimeType?: string;
@@ -6958,6 +6954,15 @@ export interface components {
             members?: components["schemas"]["dto.MemberAttendanceDto"][];
             sections?: components["schemas"]["dto.SectionAttendanceDto"][];
             windowDays?: number;
+        };
+        "dto.AttentionEntry": {
+            folderId?: string;
+            folderName?: string;
+            inventoryNo?: number;
+            lastSeenAt?: string;
+            lastSeenFolderName?: string;
+            name?: string;
+            noteId?: string;
         };
         "dto.Author": {
             birthYear?: number;
@@ -7508,8 +7513,22 @@ export interface components {
             id: string;
             url: string;
         };
+        "dto.IdentifyCandidate": {
+            confidence?: number;
+            folderId?: string;
+            inventoryNo?: number;
+            /** @description OCR or AI */
+            matchedVia?: string;
+            name?: string;
+            noteId?: string;
+            numberOfPages?: number;
+        };
         "dto.InventoryApplyMovesRequest": {
             noteIds: string[];
+        };
+        "dto.InventoryAttention": {
+            incomplete?: components["schemas"]["dto.AttentionEntry"][];
+            missing?: components["schemas"]["dto.AttentionEntry"][];
         };
         "dto.InventoryIdentifyRequest": {
             /** @description ImageBase64 (optional, no data: prefix) enables the AI vision fallback. */
@@ -7517,6 +7536,15 @@ export interface components {
             mimeType?: string;
             /** @description OcrText is the client-side tesseract output for the photographed page. */
             ocrText?: string;
+        };
+        "dto.InventoryLookup": {
+            folderId?: string;
+            folderName?: string;
+            inventoryNo?: number;
+            lastSeenAt?: string;
+            lastSeenFolder?: string;
+            name?: string;
+            noteId?: string;
         };
         "dto.InventorySightingRequest": {
             confidence?: number;
@@ -7575,6 +7603,13 @@ export interface components {
             sectionId?: string;
             sectionName?: string;
             userId?: string;
+        };
+        "dto.MusicIdentification": {
+            arranger?: string;
+            composer?: string;
+            confidence?: number;
+            notes?: string;
+            title?: string;
         };
         "dto.MyClubEquipmentLoanDto": {
             dueOn?: string;
@@ -7748,6 +7783,19 @@ export interface components {
             text?: string;
             title?: string;
         };
+        "dto.ReportEntry": {
+            incomplete?: boolean;
+            inventoryNo?: number;
+            lastSeenAt?: string;
+            lastSeenFolderName?: string;
+            name?: string;
+            noteId?: string;
+            previousFolderName?: string;
+        };
+        "dto.ResolvedTag": {
+            folderId?: string;
+            folderName?: string;
+        };
         "dto.SectionAttendanceDto": {
             attendedTotal?: number;
             attendedWindow?: number;
@@ -7772,6 +7820,11 @@ export interface components {
         "dto.SheetAnnotationsDto": {
             key: string;
             pages: components["schemas"]["dto.SheetAnnotationPageDto"][];
+        };
+        "dto.SightingResult": {
+            alreadySighted?: boolean;
+            inventoryNo?: number;
+            noteName?: string;
         };
         "dto.SubstituteAnswerDto": {
             comment?: string;
@@ -7828,6 +7881,33 @@ export interface components {
             name: string;
             partIds?: string[];
         };
+        "dto.SweepDetail": {
+            completedAt?: string;
+            folderId?: string;
+            folderName?: string;
+            sightings?: components["schemas"]["dto.SweepSighting"][];
+            sweepId?: string;
+        };
+        "dto.SweepHistoryEntry": {
+            completedAt?: string;
+            folderId?: string;
+            folderName?: string;
+            sightingCount?: number;
+            sweepId?: string;
+        };
+        "dto.SweepReport": {
+            incomplete?: components["schemas"]["dto.ReportEntry"][];
+            missing?: components["schemas"]["dto.ReportEntry"][];
+            newHere?: components["schemas"]["dto.ReportEntry"][];
+            present?: components["schemas"]["dto.ReportEntry"][];
+        };
+        "dto.SweepSighting": {
+            incomplete?: boolean;
+            inventoryNo?: number;
+            matchedVia?: string;
+            name?: string;
+            noteId?: string;
+        };
         "dto.TempoDto": {
             beatsPerBar: number;
             bpm: number;
@@ -7878,134 +7958,6 @@ export interface components {
             forceNewAuthor?: boolean;
             parentId: string;
             wikidataId: string;
-        };
-        "models.Author": {
-            birthYear?: number;
-            deathYear?: number;
-            extraInformation?: string;
-            id?: string;
-            name?: string;
-            user?: components["schemas"]["models.User"];
-            wikidataId?: string;
-        };
-        "models.Folder": {
-            creationDate?: string;
-            creator?: components["schemas"]["models.User"];
-            description?: string;
-            elements?: unknown[];
-            id?: string;
-            name?: string;
-            parent?: components["schemas"]["models.Folder"];
-        };
-        "models.Note": {
-            arranger?: components["schemas"]["models.Author"];
-            author?: components["schemas"]["models.Author"];
-            compositionYear?: number;
-            creationDate?: string;
-            creator?: components["schemas"]["models.User"];
-            description?: string;
-            genre?: string;
-            id?: string;
-            name?: string;
-            numberOfPages?: number;
-            parent?: components["schemas"]["models.Folder"];
-            pdfAvailable?: boolean;
-            pdfContent?: number[];
-            wikidataId?: string;
-        };
-        "models.User": {
-            email?: string;
-            firstname?: string;
-            lastname?: string;
-            profilePicUrl?: number[];
-            sideBarCollapsed?: boolean;
-            telephoneNumber?: string;
-            userId?: string;
-            username?: string;
-        };
-        "service.AttentionEntry": {
-            folderId?: string;
-            folderName?: string;
-            inventoryNo?: number;
-            lastSeenAt?: string;
-            lastSeenFolderName?: string;
-            name?: string;
-            noteId?: string;
-        };
-        "service.IdentifyCandidate": {
-            confidence?: number;
-            folderId?: string;
-            inventoryNo?: number;
-            /** @description OCR or AI */
-            matchedVia?: string;
-            name?: string;
-            noteId?: string;
-            numberOfPages?: number;
-        };
-        "service.InventoryAttention": {
-            incomplete?: components["schemas"]["service.AttentionEntry"][];
-            missing?: components["schemas"]["service.AttentionEntry"][];
-        };
-        "service.InventoryLookup": {
-            folderId?: string;
-            folderName?: string;
-            inventoryNo?: number;
-            lastSeenAt?: string;
-            lastSeenFolder?: string;
-            name?: string;
-            noteId?: string;
-        };
-        "service.MusicIdentification": {
-            arranger?: string;
-            composer?: string;
-            confidence?: number;
-            notes?: string;
-            title?: string;
-        };
-        "service.ReportEntry": {
-            incomplete?: boolean;
-            inventoryNo?: number;
-            lastSeenAt?: string;
-            lastSeenFolderName?: string;
-            name?: string;
-            noteId?: string;
-            previousFolderName?: string;
-        };
-        "service.ResolvedTag": {
-            folderId?: string;
-            folderName?: string;
-        };
-        "service.SightingResult": {
-            alreadySighted?: boolean;
-            inventoryNo?: number;
-            noteName?: string;
-        };
-        "service.SweepDetail": {
-            completedAt?: string;
-            folderId?: string;
-            folderName?: string;
-            sightings?: components["schemas"]["service.SweepSighting"][];
-            sweepId?: string;
-        };
-        "service.SweepHistoryEntry": {
-            completedAt?: string;
-            folderId?: string;
-            folderName?: string;
-            sightingCount?: number;
-            sweepId?: string;
-        };
-        "service.SweepReport": {
-            incomplete?: components["schemas"]["service.ReportEntry"][];
-            missing?: components["schemas"]["service.ReportEntry"][];
-            newHere?: components["schemas"]["service.ReportEntry"][];
-            present?: components["schemas"]["service.ReportEntry"][];
-        };
-        "service.SweepSighting": {
-            incomplete?: boolean;
-            inventoryNo?: number;
-            matchedVia?: string;
-            name?: string;
-            noteId?: string;
         };
     };
     responses: never;

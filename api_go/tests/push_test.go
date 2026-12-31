@@ -1,7 +1,6 @@
 package tests
 
 import (
-	"api_go/service"
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
@@ -83,9 +82,8 @@ func newPushServer(t *testing.T) *pushServer {
 		w.WriteHeader(s.answer(r.URL.Path))
 		s.received <- message
 	}))
-	original := service.PushClient
-	service.PushClient = s.Client()
-	t.Cleanup(func() { service.PushClient = original; s.Close() })
+	outside.Push = s.Client()
+	t.Cleanup(func() { outside.Push = nil; s.Close() })
 	return s
 }
 

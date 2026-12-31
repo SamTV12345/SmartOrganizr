@@ -16,6 +16,8 @@ const (
 	Unsupported               // a kind of file that is not known
 	Unprocessable             // the right kind of file, but not usable
 	Unavailable               // this server cannot do it
+	Unpaid                    // the account at another service has no budget
+	Outside                   // another server did not do its part
 )
 
 // Error is a problem users may be told about.

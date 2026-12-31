@@ -1,9 +1,7 @@
 package tests
 
 import (
-	"api_go/service"
 	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -12,22 +10,31 @@ import (
 	"testing"
 	"time"
 
-	db2 "api_go/db"
-
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 )
 
-type fakeMailer struct {
-	mu   sync.Mutex
-	sent []string
+// fakeMail keeps mails instead of sending them.
+type fakeMail struct {
+	mu     sync.Mutex
+	to     []string
+	bodies []string
 }
 
-func (f *fakeMailer) SendEventReminderEmail(to, _, _, _, _ string, _ time.Time, _ string) error {
+func (f *fakeMail) Send(to, _, body string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.sent = append(f.sent, to)
+	f.to, f.bodies = append(f.to, to), append(f.bodies, body)
 	return nil
+}
+
+// catchMail makes the next SetupTest keep its mails.
+func catchMail(t *testing.T) *fakeMail {
+	t.Helper()
+	sent := &fakeMail{}
+	outside.Mail = sent
+	t.Cleanup(func() { outside.Mail = nil })
+	return sent
 }
 
 func putReminderSettings(t *testing.T, app *fiber.App, clubID, body string) *http.Response {
@@ -57,19 +64,13 @@ func remindNow(t *testing.T, app *fiber.App, clubID, eventID string) int {
 
 func respond(t *testing.T, eventID, userID, status string) {
 	t.Helper()
-	if err := testQueries.UpsertClubEventResponse(context.Background(), db2.UpsertClubEventResponseParams{EventID: eventID, UserID: userID, Status: status}); err != nil {
-		t.Fatalf("respond: %v", err)
-	}
+	giveAnswer(t, eventID, userID, status, "")
 }
 
 func absentAroundNow(t *testing.T, clubID, userID string) {
 	t.Helper()
 	today := time.Now().UTC().Truncate(24 * time.Hour)
-	if err := testQueries.CreateClubAbsence(context.Background(), db2.CreateClubAbsenceParams{
-		ID: uuid.NewString(), ClubID: clubID, UserID: userID, StartDate: today, EndDate: today.Add(5 * 24 * time.Hour),
-	}); err != nil {
-		t.Fatalf("absence: %v", err)
-	}
+	execSQL(t, "INSERT INTO club_absence (id, club_id, user_id, start_date, end_date) VALUES (?, ?, ?, ?, ?)", uuid.NewString(), clubID, userID, today, today.Add(5*24*time.Hour))
 }
 
 func TestReminderSettings(t *testing.T) {
@@ -134,6 +135,7 @@ func TestRemindNowRespectsSectionEvents(t *testing.T) {
 }
 
 func TestAutomaticRemindersOncePerMemberWithinWindow(t *testing.T) {
+	mails := catchMail(t)
 	app := SetupTest(t)
 	clubID := createClubForTest(t, app)
 	eventID := createEvent(t, app, clubID, "Konzert") // starts in 48 h
@@ -144,21 +146,20 @@ func TestAutomaticRemindersOncePerMemberWithinWindow(t *testing.T) {
 	}
 	respond(t, eventID, "auto-b", "NO")
 
-	mailer := &fakeMailer{}
-	reminders := service.NewReminderService(testQueries, service.NewClubMemberService(testQueries, service.NewClubService(testQueries, service.NewAddressService(testQueries))), mailer, nil, "http://localhost", nil)
+	reminders := testApp.Schedule.Reminders
 	now := time.Now().UTC()
 
 	// Off by default: nothing happens.
-	if n, err := reminders.RunDue(now); err != nil || n != 0 {
+	if n, err := reminders.RunDue(t.Context(), now); err != nil || n != 0 {
 		t.Fatalf("disabled: n=%d err=%v", n, err)
 	}
 
 	putReminderSettings(t, app, clubID, `{"hoursBefore":72}`)
 	// 30 h earlier the event is 78 h away — outside the 72 h window.
-	if n, _ := reminders.RunDue(now.Add(-30 * time.Hour)); n != 0 {
+	if n, _ := reminders.RunDue(t.Context(), now.Add(-30*time.Hour)); n != 0 {
 		t.Fatalf("outside window: expected 0, got %d", n)
 	}
-	n, err := reminders.RunDue(now)
+	n, err := reminders.RunDue(t.Context(), now)
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -166,12 +167,12 @@ func TestAutomaticRemindersOncePerMemberWithinWindow(t *testing.T) {
 	if n != 2 {
 		t.Fatalf("expected 2 reminders, got %d", n)
 	}
-	sort.Strings(mailer.sent)
-	if len(mailer.sent) < 1 || mailer.sent[0] != "auto-a@example.org" {
-		t.Fatalf("expected a mail to auto-a, got %v", mailer.sent)
+	sort.Strings(mails.to)
+	if len(mails.to) < 1 || mails.to[0] != "auto-a@example.org" {
+		t.Fatalf("expected a mail to auto-a, got %v", mails.to)
 	}
 	// The job never reminds the same member twice for one event.
-	if n, _ := reminders.RunDue(now.Add(time.Hour)); n != 0 {
+	if n, _ := reminders.RunDue(t.Context(), now.Add(time.Hour)); n != 0 {
 		t.Fatalf("second run: expected 0, got %d", n)
 	}
 	_ = eventID

@@ -3,8 +3,6 @@ package controllers
 import (
 	"api_go/controllers/dto"
 	"api_go/kernel"
-	"api_go/mappers"
-	"api_go/service"
 	"api_go/sheets/domain"
 	"api_go/sheets/services"
 	"io"
@@ -23,11 +21,9 @@ type Sheets struct {
 	Drawings *services.Drawings
 	Tempos   *services.Tempos
 	Text     *services.Text
-	// Library answers with the whole piece after its pages changed.
-	Library service.NoteService
+	// SendNote answers with the whole piece after its pages changed.
+	SendNote func(c fiber.Ctx, id kernel.NoteID) error
 }
-
-func user(c fiber.Ctx) kernel.UserID { return kernel.UserID(GetLocal[string](c, "userId")) }
 
 func note(c fiber.Ctx) kernel.NoteID { return kernel.NoteID(c.Params("noteId")) }
 
@@ -62,16 +58,6 @@ func readUpload(header *multipart.FileHeader) ([]byte, error) {
 	}
 	defer file.Close()
 	return io.ReadAll(file)
-}
-
-func badRequest(err error) error { return fiber.NewError(fiber.StatusBadRequest, err.Error()) }
-
-// noContent answers a change that has nothing to show.
-func noContent(c fiber.Ctx, err error) error {
-	if err != nil {
-		return problem(c, err)
-	}
-	return c.SendStatus(fiber.StatusNoContent)
 }
 
 // ---- notes read from sheets
@@ -300,11 +286,7 @@ func (h Sheets) sendNote(c fiber.Ctx, err error) error {
 	if err != nil {
 		return problem(c, err)
 	}
-	changed, err := h.Library.LoadNote(string(note(c)), string(user(c)))
-	if err != nil {
-		return problem(c, err)
-	}
-	return c.JSON(mappers.ConvertNoteDtoFromModel(&changed, c))
+	return h.SendNote(c, note(c))
 }
 
 // ---- what players keep about their sheet music

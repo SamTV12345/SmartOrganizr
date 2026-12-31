@@ -119,8 +119,8 @@ export function InlineAuthorCreateDialog({
             onOpenChange(false);
         } catch (err) {
             console.error(err);
-            const e = err as { response?: { status: number; data: { error?: string } } };
-            if (e.response?.status === 409 || e.response?.data?.error?.includes("Duplicate entry")) {
+            const e = err as { response?: { status: number } };
+            if (e.response?.status === 409) {
                 setError(t("authorCreate.duplicateWikidata") as string);
             } else {
                 setError(t("authorCreate.failed") as string);

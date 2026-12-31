@@ -1,8 +1,18 @@
 # Architektur des Backends
 
 Das Backend ist ein Programm, innen aber in **Kontexte** geteilt (Domain-Driven Design), und jeder Kontext
-hat **Schichten**, die nur nach innen zeigen (hexagonal). Vorbild ist PodFetch. Der Umbau läuft Kontext für
-Kontext, siehe [Stand](#stand).
+hat **Schichten**, die nur nach innen zeigen (hexagonal). Vorbild ist PodFetch.
+
+| Kontext | Inhalt | Adapter außer der Datenbank |
+|---|---|---|
+| `sheets` | gelesene Noten, Seiten, Anmerkungen, Tempo, Texterkennung | `pdf`, `recognition` |
+| `library` | Ordner, Stücke, Personen, Konzerte, Inventur | `wikidata` |
+| `archive` | Notenarchiv des Vereins, Stimmen | |
+| `clubs` | Vereine, Mitglieder, Register, Einladungen, Dateien, Pinnwand, Umfragen, Instrumente | `mail` |
+| `schedule` | Termine, Zusagen, Programm, Anwesenheit, Besetzung, Aushilfen, Dirigieren, Kalender | `ical`, `mail` |
+| `messaging` | Chat, Benachrichtigungen auf Geräte und in offene Seiten | `webpush`, `live` |
+| `identity` | Nutzer und ihre Konten | `keycloak` |
+| `assistant` | Assistent, Titel und Komponist vom Foto lesen | `provider` |
 
 ## Ein Kontext von innen nach außen
 
@@ -17,12 +27,16 @@ Am Beispiel `api_go/sheets`, also allem, was auf dem Notenblatt steht:
 
 Darum herum:
 
-- `controllers/sheets.go`: HTTP. Liest die Anfrage, ruft einen Anwendungsfall, schreibt die Antwort.
-- `wiring`: setzt alles zusammen. Der einzige Ort, der alle Kontexte kennt.
+- `controllers/<kontext>.go`: HTTP. Liest die Anfrage, ruft einen Anwendungsfall, schreibt die Antwort.
+  Die Formen von Anfragen und Antworten stehen in `controllers/dto`.
+- `routers`: welche Adresse zu welchem Handler gehört.
+- `wiring`: setzt alles zusammen. Der einzige Ort, der alle Kontexte kennt. Was Tests ersetzen (Netze, Mail,
+  Push), steht in `wiring.Outside`.
 - `kernel`: nur die Typen der IDs, damit niemand eine Vereins-ID als Stück-ID übergibt.
 - `platform/fault`: Fehler mit Art (`NotFound`, `Conflict`, …). `controllers/problem.go` macht daraus den
   HTTP-Status. Alles ohne Art ist ein interner Fehler: Er steht im Log, der Browser bekommt nur einen 500.
-- `platform/mysqltx`: führt mehrere Änderungen in einer Transaktion aus.
+- `platform/mysqltx`: führt mehrere Änderungen in einer Transaktion aus. Dazu `sqlnull` (NULL-Werte), `mail`
+  (Versand und Aussehen von Mails) und `database` (Verbindung, Migrationen).
 
 ## Regeln
 
@@ -37,33 +51,17 @@ Darum herum:
 ist der Code falsch und nicht der Test.
 
 **Eine Ausnahme:** Die Spalte `elements.pdf_content` gehört zur Tabelle der Bibliothek, wird aber von
-`sheets` geschrieben. Sie zieht mit dem Kontext `library` um. Und `service/pdfService.go` nutzt zum
-Zusammenfügen von PDFs direkt `sheets/pdf`.
+`sheets` geschrieben. Um sie zu trennen, müssten alle PDFs in eine eigene Tabelle umziehen.
 
-## Stand
+## Etwas Neues bauen
 
-| Kontext | Inhalt | Stand |
-|---|---|---|
-| `sheets` | gelesene Noten, Seiten, Anmerkungen, Tempo, Texterkennung | umgebaut |
-| `library` | Ordner, Stücke, Personen, Inventar, Konzerte | `service/`, `controllers/`, `db/` |
-| `archive` | Notenarchiv des Vereins, Stimmen | wie oben |
-| `clubs` | Vereine, Mitglieder, Register, Einladungen, Dateien, Pinnwand, Instrumente | wie oben |
-| `schedule` | Termine, Zusagen, Programm, Anwesenheit, Besetzung, Aushilfen, Dirigieren, Kalender | wie oben |
-| `messaging` | Chat, Push, Live-Verbindung | wie oben |
-| `identity` | Nutzer, Keycloak | wie oben |
-| `assistant` | KI, Wikidata | wie oben |
-
-Bis ein Kontext umgebaut ist, bleibt er, wie er ist. Neuer Code in einem umgebauten Kontext folgt den Regeln.
-
-## Den nächsten Kontext umbauen
-
-1. Abfragen aus `data/sql/queries/query.sql` nach `<kontext>/persistence/queries` verschieben, in
-   `sqlc.yml` einen Eintrag anlegen, `sqlc generate`.
-2. `domain`: Begriffe, Regeln, Ports. Jede Prüfung aus Controller und Service gehört hierher.
-3. `services`: Anwendungsfälle, mit Tests gegen einfache Attrappen statt Datenbank (`sheets/services/services_test.go`).
-4. `persistence` und weitere Adapter.
-5. Controller auf die Anwendungsfälle umstellen, in `wiring` verbinden, alten Code löschen.
-6. In `architecture_test.go` den Kontext, seine Tabellen und Adapter eintragen, hier den Stand ändern.
-
-Die API ändert sich dabei nicht: `swag init` darf keinen Unterschied ergeben, und `api_go/tests` prüft über
-HTTP dasselbe wie vorher. Ein Kontext ist ein Pull Request.
+1. Gehört es in einen vorhandenen Kontext? Meistens ja. Ein neuer lohnt sich erst, wenn etwas eigene Begriffe
+   und eigene Tabellen hat.
+2. Migration in `data/sql/migrations`, Abfragen in `<kontext>/persistence/queries`, dann `sqlc generate` in
+   `api_go`. Ein neuer Kontext braucht einen Eintrag in `sqlc.yml`.
+3. `domain`: Begriffe, Regeln, Ports, mit Tests ohne Datenbank.
+4. `services`: der Anwendungsfall. Tests gegen einfache Attrappen lohnen sich, wo etwas schiefgehen kann
+   (`schedule/services/services_test.go`).
+5. `persistence`, dann Controller, Route und `wiring`.
+6. Ein Test über HTTP in `api_go/tests`.
+7. Neue Kontexte und Adapter in `architecture_test.go` und in der Tabelle oben eintragen.

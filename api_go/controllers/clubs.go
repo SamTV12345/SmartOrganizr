@@ -2,20 +2,54 @@ package controllers
 
 import (
 	"api_go/auth"
-	"api_go/constants"
+	"api_go/clubs/domain"
+	"api_go/clubs/services"
 	"api_go/controllers/dto"
-	"api_go/mappers"
-	"api_go/models"
-	"api_go/service"
+	"api_go/kernel"
 	"bytes"
 	"encoding/csv"
 	"errors"
 	"fmt"
-	"github.com/gofiber/fiber/v3"
-	"io"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gofiber/fiber/v3"
 )
+
+// Clubs is the HTTP side of clubs, their members and what they keep together.
+type Clubs struct {
+	Clubs       *services.Clubs
+	Members     *services.Members
+	Sections    *services.Sections
+	Invitations *services.Invitations
+	Board       *services.Board
+	Files       *services.Files
+	Polls       *services.Polls
+	Equipment   *services.Equipment
+}
+
+func member(c fiber.Ctx) kernel.UserID { return kernel.UserID(c.Params("memberUserId")) }
+
+func section(c fiber.Ctx) kernel.SectionID { return kernel.SectionID(c.Params("sectionId")) }
+
+func clubDto(club domain.Club) dto.ClubDto {
+	return dto.ClubDto{ID: string(club.ID), BaseClubFields: dto.BaseClubFields{
+		Name: club.Name, ClubType: club.Type, Location: club.Address.Location, Country: club.Address.Country, Street: club.Address.Street,
+		PostalCode: club.Address.PostalCode, HouseNumber: club.Address.HouseNumber, DatesVisibleForAllMember: club.DatesVisibleForAll,
+		MembersCanSendMessages: club.MembersCanSendMessages, FeedbackVisibility: club.FeedbackVisibility,
+		ReasonVisibility: club.ReasonVisibility, ConfirmedRepresentative: club.ConfirmedRepresentative,
+	}}
+}
+
+func clubFrom(id kernel.ClubID, in dto.ClubPostDto) domain.Club {
+	return domain.Club{
+		ID: id, Name: in.Name, Type: in.ClubType,
+		Address:            domain.Address{Street: in.Street, HouseNumber: in.HouseNumber, Location: in.Location, PostalCode: in.PostalCode, Country: in.Country},
+		DatesVisibleForAll: in.DatesVisibleForAllMember, MembersCanSendMessages: in.MembersCanSendMessages,
+		FeedbackVisibility: in.FeedbackVisibility, ReasonVisibility: in.ReasonVisibility, ConfirmedRepresentative: in.ConfirmedRepresentative,
+	}
+}
 
 // GetAllClubsForMe godoc
 // @Summary  List clubs the current user belongs to
@@ -24,19 +58,9 @@ import (
 // @Param    userId  path  string  true  "User ID"
 // @Success  200  {array}  dto.ClubDto
 // @Router   /v1/clubs/{userId} [get]
-func GetAllClubsForMe(c fiber.Ctx) error {
-	userId := GetLocal[string](c, "userId")
-	clubService := GetLocal[service.ClubService](c, constants.ClubService)
-	result, err := clubService.GetAllClubsForMyId(&userId)
-	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
-	}
-
-	clubDtos := make([]dto.ClubDto, 0)
-	for _, clubModel := range *result {
-		clubDtos = append(clubDtos, mappers.ConvertClubFromModelToDto(clubModel))
-	}
-	return c.JSON(clubDtos)
+func (h Clubs) GetAllClubsForMe(c fiber.Ctx) error {
+	clubs, err := h.Clubs.Mine(c.Context(), user(c))
+	return answer(c, each(clubs, clubDto), err)
 }
 
 // PostClub godoc
@@ -47,128 +71,65 @@ func GetAllClubsForMe(c fiber.Ctx) error {
 // @Param    body  body  dto.ClubPostDto  true  "Club payload"
 // @Success  200   {object} dto.ClubDto
 // @Router   /v1/clubs [post]
-func PostClub(c fiber.Ctx) error {
-	userId := GetLocal[string](c, "userId")
-	clubService := GetLocal[service.ClubService](c, constants.ClubService)
-	var club dto.ClubPostDto
-	if err := c.Bind().Body(&club); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
-	}
-
-	savedClub, err := clubService.CreateClub(club)
+func (h Clubs) PostClub(c fiber.Ctx) error {
+	in, err := body[dto.ClubPostDto](c)
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+		return err
 	}
-	if err := clubService.AddUserToClub(savedClub.ID, userId, models.Admin); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
-	}
-	return c.JSON(mappers.ConvertClubFromModelToDto(*savedClub))
+	founded, err := h.Clubs.Found(c.Context(), user(c), clubFrom("", in))
+	return answer(c, clubDto(founded), err)
 }
 
-// InviteClubMembers godoc
-// @Summary  Invite users by email to a club
+// UpdateClub godoc
+// @Summary  Update a club's settings (manager only)
 // @Tags     clubs
 // @Accept   json
 // @Produce  json
-// @Param    clubId  path  string                true  "Club ID"
-// @Param    body    body  dto.ClubInvitePostDto true  "Email payload"
-// @Success  200     {object} dto.ClubInviteResultDto
-// @Router   /v1/clubs/{clubId}/members/invite [post]
-func InviteClubMembers(c fiber.Ctx) error {
-	emails, parseErr := parseInviteEmailsFromRequest(c)
-	if parseErr != nil {
-		return fiber.NewError(fiber.StatusBadRequest, parseErr.Error())
-	}
-	result, err := handleInviteForEmails(c, emails)
+// @Param    clubId  path  string           true  "Club ID"
+// @Param    body    body  dto.ClubPostDto  true  "Club settings payload"
+// @Success  200     {object} dto.ClubDto
+// @Router   /v1/clubs/{clubId} [patch]
+func (h Clubs) UpdateClub(c fiber.Ctx) error {
+	in, err := body[dto.ClubPostDto](c)
 	if err != nil {
 		return err
 	}
-	return c.JSON(result)
+	changed, err := h.Clubs.Change(c.Context(), user(c), clubFrom(club(c), in))
+	return answer(c, clubDto(changed), err)
 }
 
-// ImportClubMembersCSV godoc
-// @Summary  Invite club members from a CSV upload (multipart "file")
+// DeleteClub godoc
+// @Summary  Delete a club and all of its data (LEITER only)
 // @Tags     clubs
-// @Accept   multipart/form-data
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  204
+// @Router   /v1/clubs/{clubId} [delete]
+func (h Clubs) DeleteClub(c fiber.Ctx) error {
+	return noContent(c, h.Clubs.Delete(c.Context(), user(c), club(c)))
+}
+
+// GetMyClubPermissions godoc
+// @Summary  Get the current user's permissions inside a club
+// @Tags     clubs
 // @Produce  json
 // @Param    clubId  path  string  true  "Club ID"
-// @Success  200     {object} dto.ClubInviteResultDto
-// @Router   /v1/clubs/{clubId}/members/import [post]
-func ImportClubMembersCSV(c fiber.Ctx) error {
-	emails, parseErr := parseInviteEmailsFromRequest(c)
-	if parseErr != nil {
-		return fiber.NewError(fiber.StatusBadRequest, parseErr.Error())
-	}
-	result, err := handleInviteForEmails(c, emails)
-	if err != nil {
-		return err
-	}
-	return c.JSON(result)
+// @Success  200     {object} dto.ClubPermissionsDto
+// @Router   /v1/clubs/{clubId}/me/permissions [get]
+func (h Clubs) GetMyClubPermissions(c fiber.Ctx) error {
+	membership, err := h.Members.Membership(c.Context(), club(c), user(c))
+	return answer(c, permissionsDto(membership), err)
 }
 
-// ExportClubMembersCSV godoc
-// @Summary  Download club members as CSV
-// @Tags     clubs
-// @Produce  text/csv
-// @Param    clubId  path  string  true  "Club ID"
-// @Success  200     {file} file
-// @Router   /v1/clubs/{clubId}/members/export [get]
-func ExportClubMembersCSV(c fiber.Ctx) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	requesterId := GetLocal[string](c, "userId")
-	clubId := c.Params("clubId")
-
-	if _, err := clubMemberService.GetRoleInClub(clubId, requesterId); err != nil {
-		return fiber.NewError(fiber.StatusForbidden, "no club access")
+func permissionsDto(m domain.Membership) dto.ClubPermissionsDto {
+	write := make(map[string]bool, len(domain.Areas))
+	for _, area := range domain.Areas {
+		write[string(area)] = m.Role.MayWrite(area)
 	}
-
-	members, err := clubMemberService.GetAllMembersForClub(clubId)
-	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+	return dto.ClubPermissionsDto{
+		Role: string(m.Role), CanManageRoles: m.Role.Manages(), CanInviteMember: m.Role.MayInvite(), CanManageEvents: m.Role.Manages(),
+		// Who leads a section manages its events, without being an event manager of the whole club.
+		CanManageSectionEvents: m.LeadsSection && m.Section != "", MySectionID: string(m.Section), SectionWrite: write,
 	}
-
-	var buffer bytes.Buffer
-	writer := csv.NewWriter(&buffer)
-	writer.Comma = ';'
-
-	header := []string{"Vorname", "Nachname", "E-Mail", "Mobiltelefon", "Geburtstag", "Land", "Postleitzahl", "Ort", "Straße", "Leiter", "Aktiv", "Registriert", "Id"}
-	if err := writer.Write(header); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
-	}
-
-	for _, member := range *members {
-		isLeader := "Nein"
-		if member.Role == models.Admin {
-			isLeader = "Ja"
-		}
-		record := []string{
-			member.Firstname,
-			member.Lastname,
-			member.Email,
-			member.TelephoneNumber,
-			"",
-			"",
-			"",
-			"",
-			"",
-			isLeader,
-			"Ja",
-			boolToGermanYesNo(member.Email != ""),
-			member.UserId,
-		}
-		if err := writer.Write(record); err != nil {
-			return fiber.NewError(fiber.StatusInternalServerError, err.Error())
-		}
-	}
-
-	writer.Flush()
-	if err := writer.Error(); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
-	}
-
-	c.Set("Content-Type", "text/csv; charset=utf-8")
-	c.Set("Content-Disposition", "attachment; filename=Mitglieder.csv")
-	return c.Send(buffer.Bytes())
 }
 
 // GetClubMembers godoc
@@ -178,37 +139,51 @@ func ExportClubMembersCSV(c fiber.Ctx) error {
 // @Param    clubId  path  string  true  "Club ID"
 // @Success  200     {array}  dto.ClubMemberDto
 // @Router   /v1/clubs/{clubId}/members [get]
-func GetClubMembers(c fiber.Ctx) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	requesterId := GetLocal[string](c, "userId")
-	clubId := c.Params("clubId")
+func (h Clubs) GetClubMembers(c fiber.Ctx) error {
+	members, err := h.Members.List(c.Context(), club(c), user(c))
+	return answer(c, each(members, func(m domain.Member) dto.ClubMemberDto {
+		return dto.ClubMemberDto{
+			UserID: string(m.User), Username: m.Person.Username, Email: m.Person.Email, Firstname: m.Person.Firstname, Lastname: m.Person.Lastname,
+			Role: string(m.Role), Authorized: m.Authorized, SectionID: string(m.Section), SectionName: m.SectionName, SectionLeader: m.LeadsSection,
+		}
+	}), err)
+}
 
-	if _, err := clubMemberService.GetRoleInClub(clubId, requesterId); err != nil {
-		return fiber.NewError(fiber.StatusForbidden, "no club access")
-	}
-
-	members, err := clubMemberService.GetAllMembersForClub(clubId)
+// ExportClubMembersCSV godoc
+// @Summary  Download club members as CSV
+// @Tags     clubs
+// @Produce  text/csv
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {file} file
+// @Router   /v1/clubs/{clubId}/members/export [get]
+func (h Clubs) ExportClubMembersCSV(c fiber.Ctx) error {
+	members, err := h.Members.List(c.Context(), club(c), user(c))
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+		return problem(c, err)
 	}
-
-	memberDtos := make([]dto.ClubMemberDto, 0, len(*members))
-	for _, member := range *members {
-		memberDtos = append(memberDtos, dto.ClubMemberDto{
-			UserID:        member.UserId,
-			Username:      member.Username,
-			Email:         member.Email,
-			Firstname:     member.Firstname,
-			Lastname:      member.Lastname,
-			Role:          member.Role.String(),
-			Authorized:    member.Authorized,
-			SectionID:     member.SectionID,
-			SectionName:   member.SectionName,
-			SectionLeader: member.SectionLeader,
+	rows := [][]string{{"Vorname", "Nachname", "E-Mail", "Mobiltelefon", "Geburtstag", "Land", "Postleitzahl", "Ort", "Straße", "Leiter", "Aktiv", "Registriert", "Id"}}
+	for _, m := range members {
+		rows = append(rows, []string{
+			m.Person.Firstname, m.Person.Lastname, m.Person.Email, m.Person.Phone, "", "", "", "", "",
+			yesNo(m.Role == domain.Leader), yesNo(true), yesNo(m.Person.Email != ""), string(m.User),
 		})
 	}
+	var file bytes.Buffer
+	writer := csv.NewWriter(&file)
+	writer.Comma = ';'
+	if err := writer.WriteAll(rows); err != nil {
+		return problem(c, err)
+	}
+	c.Set("Content-Type", "text/csv; charset=utf-8")
+	c.Set("Content-Disposition", "attachment; filename=Mitglieder.csv")
+	return c.Send(file.Bytes())
+}
 
-	return c.JSON(memberDtos)
+func yesNo(value bool) string {
+	if value {
+		return "Ja"
+	}
+	return "Nein"
 }
 
 // PatchClubMemberRole godoc
@@ -220,21 +195,12 @@ func GetClubMembers(c fiber.Ctx) error {
 // @Param    body          body  dto.ClubMemberRolePatchDto  true  "Role payload"
 // @Success  204
 // @Router   /v1/clubs/{clubId}/members/{memberUserId}/role [patch]
-func PatchClubMemberRole(c fiber.Ctx) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	requesterId := GetLocal[string](c, "userId")
-	clubId := c.Params("clubId")
-	memberUserID := c.Params("memberUserId")
-
-	var rolePatch dto.ClubMemberRolePatchDto
-	if err := c.Bind().Body(&rolePatch); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+func (h Clubs) PatchClubMemberRole(c fiber.Ctx) error {
+	in, err := body[dto.ClubMemberRolePatchDto](c)
+	if err != nil {
+		return err
 	}
-
-	if err := clubMemberService.UpdateMemberRole(requesterId, clubId, memberUserID, rolePatch.Role); err != nil {
-		return mapServiceError(err)
-	}
-	return c.SendStatus(fiber.StatusNoContent)
+	return noContent(c, h.Members.ChangeRole(c.Context(), club(c), user(c), member(c), in.Role))
 }
 
 // PatchClubMemberAuthorized godoc
@@ -246,22 +212,36 @@ func PatchClubMemberRole(c fiber.Ctx) error {
 // @Param    body          body  dto.ClubMemberAuthorizedPatchDto  true  "Authorized payload"
 // @Success  204
 // @Router   /v1/clubs/{clubId}/members/{memberUserId}/authorized [patch]
-func PatchClubMemberAuthorized(c fiber.Ctx) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	requesterId := GetLocal[string](c, "userId")
+func (h Clubs) PatchClubMemberAuthorized(c fiber.Ctx) error {
+	in, err := body[dto.ClubMemberAuthorizedPatchDto](c)
+	if err != nil {
+		return err
+	}
+	if in.Authorized == nil {
+		return badRequest(errors.New("authorized is required"))
+	}
+	return noContent(c, h.Members.Authorize(c.Context(), club(c), user(c), member(c), *in.Authorized))
+}
 
-	var patch dto.ClubMemberAuthorizedPatchDto
-	if err := c.Bind().Body(&patch); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+// PatchClubMemberSection godoc
+// @Summary  Assign a member to a section and set the Registerführer flag (managers only)
+// @Tags     clubs
+// @Accept   json
+// @Param    clubId        path  string                         true  "Club ID"
+// @Param    memberUserId  path  string                         true  "Member user ID"
+// @Param    body          body  dto.ClubMemberSectionPatchDto  true  "Section assignment"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/members/{memberUserId}/section [patch]
+func (h Clubs) PatchClubMemberSection(c fiber.Ctx) error {
+	in, err := body[dto.ClubMemberSectionPatchDto](c)
+	if err != nil {
+		return err
 	}
-	if patch.Authorized == nil {
-		return fiber.NewError(fiber.StatusBadRequest, "authorized is required")
+	var to kernel.SectionID
+	if in.SectionID != nil {
+		to = kernel.SectionID(*in.SectionID)
 	}
-
-	if err := clubMemberService.SetMemberAuthorized(requesterId, c.Params("clubId"), c.Params("memberUserId"), *patch.Authorized); err != nil {
-		return mapServiceError(err)
-	}
-	return c.SendStatus(fiber.StatusNoContent)
+	return noContent(c, h.Sections.Assign(c.Context(), club(c), user(c), member(c), to, in.SectionLeader))
 }
 
 // DeleteClubMember godoc
@@ -271,14 +251,8 @@ func PatchClubMemberAuthorized(c fiber.Ctx) error {
 // @Param    memberUserId  path  string  true  "Member user ID"
 // @Success  204
 // @Router   /v1/clubs/{clubId}/members/{memberUserId} [delete]
-func DeleteClubMember(c fiber.Ctx) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	requesterId := GetLocal[string](c, "userId")
-
-	if err := clubMemberService.RemoveMember(requesterId, c.Params("clubId"), c.Params("memberUserId")); err != nil {
-		return mapServiceError(err)
-	}
-	return c.SendStatus(fiber.StatusNoContent)
+func (h Clubs) DeleteClubMember(c fiber.Ctx) error {
+	return noContent(c, h.Members.Remove(c.Context(), club(c), user(c), member(c)))
 }
 
 // LeaveClub godoc
@@ -287,14 +261,161 @@ func DeleteClubMember(c fiber.Ctx) error {
 // @Param    clubId  path  string  true  "Club ID"
 // @Success  204
 // @Router   /v1/clubs/{clubId}/members/me [delete]
-func LeaveClub(c fiber.Ctx) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	requesterId := GetLocal[string](c, "userId")
+func (h Clubs) LeaveClub(c fiber.Ctx) error {
+	return noContent(c, h.Members.Leave(c.Context(), club(c), user(c)))
+}
 
-	if err := clubMemberService.LeaveClub(c.Params("clubId"), requesterId); err != nil {
-		return mapServiceError(err)
+// GetClubSections godoc
+// @Summary  List a club's instrument sections (Register)
+// @Tags     clubs
+// @Produce  json
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {array}  dto.ClubSectionDto
+// @Router   /v1/clubs/{clubId}/sections [get]
+func (h Clubs) GetClubSections(c fiber.Ctx) error {
+	sections, err := h.Sections.List(c.Context(), club(c), user(c))
+	return answer(c, each(sections, sectionDto), err)
+}
+
+func sectionDto(s domain.Section) dto.ClubSectionDto {
+	return dto.ClubSectionDto{ID: string(s.ID), Name: s.Name, MemberCount: s.Members, MinLineup: s.MinLineup}
+}
+
+// PostClubSection godoc
+// @Summary  Create a section (managers only)
+// @Tags     clubs
+// @Accept   json
+// @Produce  json
+// @Param    clubId  path  string                    true  "Club ID"
+// @Param    body    body  dto.ClubSectionUpsertDto  true  "Section payload"
+// @Success  200     {object}  dto.ClubSectionDto
+// @Router   /v1/clubs/{clubId}/sections [post]
+func (h Clubs) PostClubSection(c fiber.Ctx) error {
+	in, err := body[dto.ClubSectionUpsertDto](c)
+	if err != nil {
+		return err
 	}
-	return c.SendStatus(fiber.StatusNoContent)
+	created, err := h.Sections.Create(c.Context(), club(c), user(c), in.Name)
+	return answer(c, sectionDto(created), err)
+}
+
+// PutClubSection godoc
+// @Summary  Rename a section (managers only)
+// @Tags     clubs
+// @Accept   json
+// @Param    clubId     path  string                    true  "Club ID"
+// @Param    sectionId  path  string                    true  "Section ID"
+// @Param    body       body  dto.ClubSectionUpsertDto  true  "Section payload"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/sections/{sectionId} [put]
+func (h Clubs) PutClubSection(c fiber.Ctx) error {
+	in, err := body[dto.ClubSectionUpsertDto](c)
+	if err != nil {
+		return err
+	}
+	return noContent(c, h.Sections.Rename(c.Context(), club(c), user(c), section(c), in.Name))
+}
+
+// PutClubSectionMinLineup godoc
+// @Summary  Set the minimum lineup of a section, null = no check (managers only)
+// @Tags     clubs
+// @Accept   json
+// @Param    clubId     path  string                       true  "Club ID"
+// @Param    sectionId  path  string                       true  "Section ID"
+// @Param    body       body  dto.ClubSectionMinLineupDto  true  "Minimum lineup"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/sections/{sectionId}/min-lineup [put]
+func (h Clubs) PutClubSectionMinLineup(c fiber.Ctx) error {
+	in, err := body[dto.ClubSectionMinLineupDto](c)
+	if err != nil {
+		return err
+	}
+	return noContent(c, h.Sections.SetMinLineup(c.Context(), club(c), user(c), section(c), in.MinLineup))
+}
+
+// DeleteClubSection godoc
+// @Summary  Delete a section (managers only; members/events fall back to whole-club)
+// @Tags     clubs
+// @Param    clubId     path  string  true  "Club ID"
+// @Param    sectionId  path  string  true  "Section ID"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/sections/{sectionId} [delete]
+func (h Clubs) DeleteClubSection(c fiber.Ctx) error {
+	return noContent(c, h.Sections.Delete(c.Context(), club(c), user(c), section(c)))
+}
+
+// InviteClubMembers godoc
+// @Summary  Invite users by email to a club
+// @Tags     clubs
+// @Accept   json
+// @Produce  json
+// @Param    clubId  path  string                true  "Club ID"
+// @Param    body    body  dto.ClubInvitePostDto true  "Email payload"
+// @Success  200     {object} dto.ClubInviteResultDto
+// @Router   /v1/clubs/{clubId}/members/invite [post]
+func (h Clubs) InviteClubMembers(c fiber.Ctx) error {
+	return h.ImportClubMembersCSV(c)
+}
+
+// ImportClubMembersCSV godoc
+// @Summary  Invite club members from a CSV upload (multipart "file")
+// @Tags     clubs
+// @Accept   multipart/form-data
+// @Produce  json
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {object} dto.ClubInviteResultDto
+// @Router   /v1/clubs/{clubId}/members/import [post]
+func (h Clubs) ImportClubMembersCSV(c fiber.Ctx) error {
+	emails, err := invitedEmails(c)
+	if err != nil {
+		return badRequest(err)
+	}
+	invited, err := h.Invitations.Invite(c.Context(), club(c), user(c), emails)
+	return answer(c, dto.ClubInviteResultDto{AddedEmails: invited.Added, InvitedEmails: invited.Invited, FailedEmails: invited.Failed}, err)
+}
+
+// invitedEmails takes the addresses from JSON or from the column E-Mail of a CSV file.
+func invitedEmails(c fiber.Ctx) ([]string, error) {
+	var in dto.ClubInvitePostDto
+	if err := c.Bind().Body(&in); err == nil && len(in.Emails) > 0 {
+		return in.Emails, nil
+	}
+	header, err := c.FormFile("file")
+	if err != nil {
+		return nil, errors.New("no emails or csv file provided")
+	}
+	content, err := readUpload(header)
+	if err != nil {
+		return nil, err
+	}
+	reader := csv.NewReader(bytes.NewReader(content))
+	reader.Comma = ';'
+	rows, err := reader.ReadAll()
+	if err != nil {
+		return nil, fmt.Errorf("csv parse failed: %w", err)
+	}
+	if len(rows) == 0 {
+		return nil, errors.New("csv is empty")
+	}
+	column := emailColumn(rows[0])
+	if column < 0 {
+		return nil, errors.New("csv requires an E-Mail column")
+	}
+	emails := make([]string, 0, len(rows))
+	for _, row := range rows[1:] {
+		emails = append(emails, row[column]) // the reader makes sure that all rows are equally long
+	}
+	return emails, nil
+}
+
+func emailColumn(header []string) int {
+	for i, name := range header {
+		switch strings.ToLower(strings.TrimSpace(strings.TrimPrefix(name, "\ufeff"))) {
+		case "e-mail", "email", "e_mail":
+			return i
+		}
+	}
+	return -1
 }
 
 // GetClubInvitations godoc
@@ -304,29 +425,13 @@ func LeaveClub(c fiber.Ctx) error {
 // @Param    clubId  path  string  true  "Club ID"
 // @Success  200     {array}  dto.ClubInvitationDto
 // @Router   /v1/clubs/{clubId}/invitations [get]
-func GetClubInvitations(c fiber.Ctx) error {
-	clubInvitationService := GetLocal[service.ClubInvitationService](c, constants.ClubInvitationService)
-	clubId := c.Params("clubId")
-
-	if err := requireInvitationManager(c, clubId); err != nil {
-		return err
-	}
-
-	invitations, err := clubInvitationService.ListPendingInvitations(clubId)
-	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
-	}
-
-	invitationDtos := make([]dto.ClubInvitationDto, 0, len(invitations))
-	for _, invitation := range invitations {
-		invitationDtos = append(invitationDtos, dto.ClubInvitationDto{
-			Token:        invitation.Token,
-			InvitedEmail: invitation.InvitedEmail,
-			CreatedAt:    invitation.CreatedAt.Format(time.RFC3339),
-			ExpiresAt:    invitation.ExpiresAt.Format(time.RFC3339),
-		})
-	}
-	return c.JSON(invitationDtos)
+func (h Clubs) GetClubInvitations(c fiber.Ctx) error {
+	pending, err := h.Invitations.Pending(c.Context(), club(c), user(c))
+	return answer(c, each(pending, func(i domain.Invitation) dto.ClubInvitationDto {
+		return dto.ClubInvitationDto{
+			Token: i.Token, InvitedEmail: i.Email, CreatedAt: i.CreatedAt.Format(time.RFC3339), ExpiresAt: i.ExpiresAt.Format(time.RFC3339),
+		}
+	}), err)
 }
 
 // DeleteClubInvitation godoc
@@ -336,84 +441,8 @@ func GetClubInvitations(c fiber.Ctx) error {
 // @Param    invitationId  path  string  true  "Invitation token"
 // @Success  204
 // @Router   /v1/clubs/{clubId}/invitations/{invitationId} [delete]
-func DeleteClubInvitation(c fiber.Ctx) error {
-	clubInvitationService := GetLocal[service.ClubInvitationService](c, constants.ClubInvitationService)
-	clubId := c.Params("clubId")
-
-	if err := requireInvitationManager(c, clubId); err != nil {
-		return err
-	}
-
-	if err := clubInvitationService.RevokeInvitation(clubId, c.Params("invitationId")); err != nil {
-		return mapServiceError(err)
-	}
-	return c.SendStatus(fiber.StatusNoContent)
-}
-
-// requireInvitationManager mirrors the invite permission: whoever may invite may
-// also see and revoke pending invitations.
-func requireInvitationManager(c fiber.Ctx, clubId string) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	requesterId := GetLocal[string](c, "userId")
-
-	role, err := clubMemberService.GetRoleInClub(clubId, requesterId)
-	if err != nil {
-		return fiber.NewError(fiber.StatusForbidden, "no club access")
-	}
-	if !canInviteMembers(role) {
-		return fiber.NewError(fiber.StatusForbidden, "insufficient role permissions")
-	}
-	return nil
-}
-
-// DeleteClub godoc
-// @Summary  Delete a club and all of its data (LEITER only)
-// @Tags     clubs
-// @Param    clubId  path  string  true  "Club ID"
-// @Success  204
-// @Router   /v1/clubs/{clubId} [delete]
-func DeleteClub(c fiber.Ctx) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	clubService := GetLocal[service.ClubService](c, constants.ClubService)
-	requesterId := GetLocal[string](c, "userId")
-	clubId := c.Params("clubId")
-
-	role, err := clubMemberService.GetRoleInClub(clubId, requesterId)
-	if err != nil {
-		return fiber.NewError(fiber.StatusForbidden, "no club access")
-	}
-	if role != models.Admin {
-		return fiber.NewError(fiber.StatusForbidden, "only a LEITER can delete the club")
-	}
-
-	if err := clubService.DeleteClub(clubId); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
-	}
-	return c.SendStatus(fiber.StatusNoContent)
-}
-
-// GetMyClubPermissions godoc
-// @Summary  Get the current user's permissions inside a club
-// @Tags     clubs
-// @Produce  json
-// @Param    clubId  path  string  true  "Club ID"
-// @Success  200     {object} dto.ClubPermissionsDto
-// @Router   /v1/clubs/{clubId}/me/permissions [get]
-func GetMyClubPermissions(c fiber.Ctx) error {
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	requesterId := GetLocal[string](c, "userId")
-	clubId := c.Params("clubId")
-
-	participant, err := clubMemberService.GetParticipant(clubId, requesterId)
-	if err != nil {
-		return fiber.NewError(fiber.StatusForbidden, "no club access")
-	}
-
-	return c.JSON(buildPermissionsDto(
-		models.ClubRole(participant.Role),
-		participant.SectionFk.String,
-		participant.SectionLeader,
-	))
+func (h Clubs) DeleteClubInvitation(c fiber.Ctx) error {
+	return noContent(c, h.Invitations.Revoke(c.Context(), club(c), user(c), c.Params("invitationId")))
 }
 
 // GetPublicClubInvitation godoc
@@ -423,25 +452,12 @@ func GetMyClubPermissions(c fiber.Ctx) error {
 // @Param    token  path  string  true  "Invitation token"
 // @Success  200    {object} dto.ClubInvitationPublicDto
 // @Router   /public/invitations/{token} [get]
-func GetPublicClubInvitation(c fiber.Ctx) error {
-	clubInvitationService := GetLocal[service.ClubInvitationService](c, constants.ClubInvitationService)
-	token := c.Params("token")
-
-	invitation, err := clubInvitationService.GetInvitationByToken(token)
-	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "invitation not found")
-	}
-
-	now := time.Now()
-	return c.JSON(dto.ClubInvitationPublicDto{
-		Token:        invitation.Token,
-		ClubID:       invitation.ClubID,
-		ClubName:     invitation.ClubName,
-		InvitedEmail: invitation.InvitedEmail,
-		ExpiresAt:    invitation.ExpiresAt.Format(time.RFC3339),
-		IsAccepted:   invitation.AcceptedAt != nil,
-		IsExpired:    invitation.ExpiresAt.Before(now),
-	})
+func (h Clubs) GetPublicClubInvitation(c fiber.Ctx) error {
+	invitation, inviting, err := h.Invitations.Show(c.Context(), c.Params("token"))
+	return answer(c, dto.ClubInvitationPublicDto{
+		Token: invitation.Token, ClubID: string(invitation.Club), ClubName: inviting.Name, InvitedEmail: invitation.Email,
+		ExpiresAt: invitation.ExpiresAt.Format(time.RFC3339), IsAccepted: invitation.AcceptedAt != nil, IsExpired: invitation.IsExpired(time.Now()),
+	}, err)
 }
 
 // AcceptClubInvitation godoc
@@ -450,32 +466,12 @@ func GetPublicClubInvitation(c fiber.Ctx) error {
 // @Param    token  path  string  true  "Invitation token"
 // @Success  204
 // @Router   /v1/invitations/{token}/accept [post]
-func AcceptClubInvitation(c fiber.Ctx) error {
-	clubInvitationService := GetLocal[service.ClubInvitationService](c, constants.ClubInvitationService)
-	clubService := GetLocal[service.ClubService](c, constants.ClubService)
-	userService := GetLocal[service.UserService](c, constants.UserService)
-	requesterId := GetLocal[string](c, "userId")
-	token := c.Params("token")
-
-	user, userErr := userService.LoadUser(requesterId)
-	email := ""
-	if userErr == nil {
-		email = user.Email
+func (h Clubs) AcceptClubInvitation(c fiber.Ctx) error {
+	loginEmail := ""
+	if claims, ok := c.Locals("claims").(*auth.Claims); ok && claims != nil {
+		loginEmail = claims.Email
 	}
-	if email == "" {
-		claims := GetLocal[*auth.Claims](c, "claims")
-		if claims != nil {
-			email = claims.Email
-		}
-	}
-	if email == "" {
-		return fiber.NewError(fiber.StatusBadRequest, "authenticated user has no email")
-	}
-
-	if err := clubInvitationService.AcceptInvitation(token, requesterId, email, clubService); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
-	}
-	return c.SendStatus(fiber.StatusNoContent)
+	return noContent(c, h.Invitations.Accept(c.Context(), c.Params("token"), user(c), loginEmail))
 }
 
 // CompletePublicClubInvitation godoc
@@ -486,207 +482,418 @@ func AcceptClubInvitation(c fiber.Ctx) error {
 // @Param    body   body  dto.ClubInvitationCompleteDto   true  "Completion payload"
 // @Success  204
 // @Router   /public/invitations/{token}/complete [post]
-func CompletePublicClubInvitation(c fiber.Ctx) error {
-	clubInvitationService := GetLocal[service.ClubInvitationService](c, constants.ClubInvitationService)
-	clubService := GetLocal[service.ClubService](c, constants.ClubService)
-	userService := GetLocal[service.UserService](c, constants.UserService)
-	keycloakService := GetLocal[service.KeycloakService](c, constants.KeycloakService)
-	token := c.Params("token")
-
-	var completeDto dto.ClubInvitationCompleteDto
-	if err := c.Bind().Body(&completeDto); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+func (h Clubs) CompletePublicClubInvitation(c fiber.Ctx) error {
+	in, err := body[dto.ClubInvitationCompleteDto](c)
+	if err != nil {
+		return err
 	}
-
-	password := strings.TrimSpace(completeDto.Password)
-	confirmPassword := strings.TrimSpace(completeDto.ConfirmPassword)
-	if password == "" {
-		return fiber.NewError(fiber.StatusBadRequest, "password is required")
-	}
-	if len(password) < 8 {
-		return fiber.NewError(fiber.StatusBadRequest, "password must be at least 8 characters")
-	}
-	if password != confirmPassword {
-		return fiber.NewError(fiber.StatusBadRequest, "password confirmation does not match")
-	}
-
-	if err := clubInvitationService.CompleteInvitationWithPassword(
-		token,
-		password,
-		completeDto.Firstname,
-		completeDto.Lastname,
-		clubService,
-		userService,
-		keycloakService,
-	); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
-	}
-	return c.SendStatus(fiber.StatusNoContent)
+	return noContent(c, h.Invitations.SignUp(c.Context(), c.Params("token"), in.Password, in.ConfirmPassword, in.Firstname, in.Lastname))
 }
 
-func handleInviteForEmails(c fiber.Ctx, emails []string) (dto.ClubInviteResultDto, error) {
-	clubService := GetLocal[service.ClubService](c, constants.ClubService)
-	clubMemberService := GetLocal[service.ClubMemberService](c, constants.ClubMemberService)
-	clubInvitationService := GetLocal[service.ClubInvitationService](c, constants.ClubInvitationService)
-	userService := GetLocal[service.UserService](c, constants.UserService)
-	requesterId := GetLocal[string](c, "userId")
-	clubId := c.Params("clubId")
+// GetClubPinboard godoc
+// @Summary  List pinboard posts of a club
+// @Tags     pinboard
+// @Produce  json
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {array}  dto.PinboardPostDto
+// @Router   /v1/clubs/{clubId}/pinboard [get]
+func (h Clubs) GetClubPinboard(c fiber.Ctx) error {
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	offset, _ := strconv.Atoi(c.Query("offset"))
+	posts, err := h.Board.List(c.Context(), club(c), user(c), domain.PageOfPosts(limit, offset))
+	return answer(c, each(posts, postDto), err)
+}
 
-	requesterRole, err := clubMemberService.GetRoleInClub(clubId, requesterId)
+func postDto(p domain.Post) dto.PinboardPostDto {
+	return dto.PinboardPostDto{
+		ID: p.ID, ClubID: string(p.Club), ClubName: p.ClubName, AuthorID: string(p.Author), AuthorName: p.AuthorName, Title: p.Title,
+		Body: p.Body, Pinned: p.Pinned, CreatedAt: p.CreatedAt.Format(time.RFC3339), UpdatedAt: p.UpdatedAt.Format(time.RFC3339),
+	}
+}
+
+// GetRecentPinboardForUser godoc
+// @Summary  List the most recent pinboard posts across the user's clubs
+// @Tags     pinboard
+// @Produce  json
+// @Param    userId  path   string  true   "User ID"
+// @Param    limit   query  int     false  "Max posts (default 10, max 50)"
+// @Success  200     {array}  dto.PinboardPostDto
+// @Router   /v1/users/{userId}/pinboard/recent [get]
+func (h Clubs) GetRecentPinboardForUser(c fiber.Ctx) error {
+	if kernel.UserID(c.Params("userId")) != user(c) {
+		return fiber.NewError(fiber.StatusForbidden, "forbidden")
+	}
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	posts, err := h.Board.Recent(c.Context(), user(c), limit)
+	return answer(c, each(posts, postDto), err)
+}
+
+// CreateClubPinboardPost godoc
+// @Summary  Create a pinboard post
+// @Tags     pinboard
+// @Accept   json
+// @Produce  json
+// @Param    clubId  path  string                    true  "Club ID"
+// @Param    body    body  dto.PinboardPostUpsertDto true  "Post payload"
+// @Success  200     {object} dto.PinboardPostDto
+// @Router   /v1/clubs/{clubId}/pinboard [post]
+func (h Clubs) CreateClubPinboardPost(c fiber.Ctx) error {
+	in, err := body[dto.PinboardPostUpsertDto](c)
 	if err != nil {
-		return dto.ClubInviteResultDto{}, fiber.NewError(fiber.StatusForbidden, "no club access")
+		return err
 	}
-	if !canInviteMembers(requesterRole) {
-		return dto.ClubInviteResultDto{}, fiber.NewError(fiber.StatusForbidden, "insufficient role permissions")
-	}
+	post, err := h.Board.Publish(c.Context(), club(c), user(c), in.Title, in.Body, in.Pinned)
+	return answer(c, postDto(post), err)
+}
 
-	addedEmails, invitedEmails, err := clubService.InviteUsersByEmail(clubId, emails)
+// UpdateClubPinboardPost godoc
+// @Summary  Update a pinboard post
+// @Tags     pinboard
+// @Accept   json
+// @Produce  json
+// @Param    clubId  path  string                    true  "Club ID"
+// @Param    postId  path  string                    true  "Post ID"
+// @Param    body    body  dto.PinboardPostUpsertDto true  "Post payload"
+// @Success  200     {object} dto.PinboardPostDto
+// @Router   /v1/clubs/{clubId}/pinboard/{postId} [patch]
+func (h Clubs) UpdateClubPinboardPost(c fiber.Ctx) error {
+	in, err := body[dto.PinboardPostUpsertDto](c)
 	if err != nil {
-		return dto.ClubInviteResultDto{}, fiber.NewError(fiber.StatusInternalServerError, err.Error())
+		return err
 	}
+	post, err := h.Board.Change(c.Context(), club(c), user(c), c.Params("postId"), in.Title, in.Body, in.Pinned)
+	return answer(c, postDto(post), err)
+}
 
-	requesterUser, _ := userService.LoadUser(requesterId)
-	requesterName := ""
-	if requesterUser != nil {
-		requesterName = strings.TrimSpace(requesterUser.Firstname + " " + requesterUser.Lastname)
+// DeleteClubPinboardPost godoc
+// @Summary  Delete a pinboard post
+// @Tags     pinboard
+// @Param    clubId  path  string  true  "Club ID"
+// @Param    postId  path  string  true  "Post ID"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/pinboard/{postId} [delete]
+func (h Clubs) DeleteClubPinboardPost(c fiber.Ctx) error {
+	return noContent(c, h.Board.Delete(c.Context(), club(c), user(c), c.Params("postId")))
+}
+
+// GetClubFiles godoc
+// @Summary  List files of a club
+// @Tags     clubFiles
+// @Produce  json
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {array}  dto.ClubFileDto
+// @Router   /v1/clubs/{clubId}/files [get]
+func (h Clubs) GetClubFiles(c fiber.Ctx) error {
+	files, err := h.Files.List(c.Context(), club(c), user(c))
+	return answer(c, each(files, fileDto), err)
+}
+
+func fileDto(f domain.File) dto.ClubFileDto {
+	return dto.ClubFileDto{
+		ID: f.ID, ClubID: string(f.Club), Name: f.Name, MimeType: f.MimeType, SizeBytes: f.Size, UploadedById: string(f.Uploader),
+		UploadedBy: f.UploaderName, CreatedAt: f.CreatedAt.Format(time.RFC3339),
 	}
+}
 
-	finalInvited := make([]string, 0, len(invitedEmails))
-	failedEmails := make([]string, 0)
-	for _, email := range invitedEmails {
-		if _, sendErr := clubInvitationService.CreateAndSendInvitation(clubId, requesterId, requesterName, email); sendErr != nil {
-			failedEmails = append(failedEmails, email)
-			continue
+// UploadClubFile godoc
+// @Summary  Upload a file to a club (multipart "file")
+// @Tags     clubFiles
+// @Accept   multipart/form-data
+// @Produce  json
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {object} dto.ClubFileDto
+// @Router   /v1/clubs/{clubId}/files [post]
+func (h Clubs) UploadClubFile(c fiber.Ctx) error {
+	if err := h.Files.MayWrite(c.Context(), club(c), user(c)); err != nil {
+		return problem(c, err)
+	}
+	header, err := c.FormFile("file")
+	if err != nil {
+		return badRequest(errors.New("no file provided"))
+	}
+	content, err := readUpload(header)
+	if err != nil {
+		return problem(c, err)
+	}
+	file, err := h.Files.Upload(c.Context(), club(c), user(c), header.Filename, header.Header.Get("Content-Type"), content)
+	return answer(c, fileDto(file), err)
+}
+
+// DownloadClubFile godoc
+// @Summary  Download a club file
+// @Tags     clubFiles
+// @Param    clubId  path  string  true  "Club ID"
+// @Param    fileId  path  string  true  "File ID"
+// @Success  200     {file} file
+// @Router   /v1/clubs/{clubId}/files/{fileId} [get]
+func (h Clubs) DownloadClubFile(c fiber.Ctx) error {
+	file, err := h.Files.Get(c.Context(), club(c), user(c), c.Params("fileId"))
+	if err != nil {
+		return problem(c, err)
+	}
+	c.Set("Content-Type", file.MimeType)
+	c.Set("Content-Disposition", `attachment; filename="`+strings.ReplaceAll(file.Name, `"`, "'")+`"`)
+	return c.Send(file.Content)
+}
+
+// DeleteClubFile godoc
+// @Summary  Delete a club file
+// @Tags     clubFiles
+// @Param    clubId  path  string  true  "Club ID"
+// @Param    fileId  path  string  true  "File ID"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/files/{fileId} [delete]
+func (h Clubs) DeleteClubFile(c fiber.Ctx) error {
+	return noContent(c, h.Files.Delete(c.Context(), club(c), user(c), c.Params("fileId")))
+}
+
+// ListClubPolls godoc
+// @Summary  List a club's polls with results
+// @Tags     club-polls
+// @Produce  json
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {array}  dto.ClubPollDto
+// @Router   /v1/clubs/{clubId}/polls [get]
+func (h Clubs) ListClubPolls(c fiber.Ctx) error {
+	polls, err := h.Polls.List(c.Context(), club(c), user(c))
+	return answer(c, each(polls, pollDto), err)
+}
+
+func pollDto(p domain.Poll) dto.ClubPollDto {
+	return dto.ClubPollDto{
+		ID: p.ID, ClubID: string(p.Club), Question: p.Question, MultipleChoice: p.Multiple, Closed: p.Closed, ClosesAt: optionalTime(p.ClosesAt),
+		CreatedAt: p.CreatedAt.Format(time.RFC3339), CreatedBy: string(p.CreatedBy), TotalVotes: p.Votes(),
+		Options: each(p.Options, func(o domain.Option) dto.ClubPollOptionDto {
+			return dto.ClubPollOptionDto{ID: o.ID, Label: o.Label, Position: o.Position, VoteCount: o.Votes, VotedByMe: o.Chosen}
+		}),
+	}
+}
+
+// CreateClubPoll godoc
+// @Summary  Create a poll (manager only)
+// @Tags     club-polls
+// @Accept   json
+// @Produce  json
+// @Param    clubId  path  string                true  "Club ID"
+// @Param    body    body  dto.ClubPollCreateDto  true  "Poll payload"
+// @Success  200     {object} dto.ClubPollDto
+// @Router   /v1/clubs/{clubId}/polls [post]
+func (h Clubs) CreateClubPoll(c fiber.Ctx) error {
+	in, err := body[dto.ClubPollCreateDto](c)
+	if err != nil {
+		return err
+	}
+	closesAt, err := parseTime(in.ClosesAt)
+	if err != nil {
+		return problem(c, domain.ErrPollClosesTime)
+	}
+	poll, err := h.Polls.Create(c.Context(), club(c), user(c), in.Question, in.Options, in.MultipleChoice, closesAt)
+	return answer(c, pollDto(poll), err)
+}
+
+// VoteClubPoll godoc
+// @Summary  Cast or replace the caller's vote
+// @Tags     club-polls
+// @Accept   json
+// @Param    clubId  path  string             true  "Club ID"
+// @Param    pollId  path  string             true  "Poll ID"
+// @Param    body    body  dto.ClubPollVoteDto true  "Ballot"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/polls/{pollId}/vote [post]
+func (h Clubs) VoteClubPoll(c fiber.Ctx) error {
+	in, err := body[dto.ClubPollVoteDto](c)
+	if err != nil {
+		return err
+	}
+	return noContent(c, h.Polls.Vote(c.Context(), club(c), user(c), c.Params("pollId"), in.OptionIds))
+}
+
+// CloseClubPoll godoc
+// @Summary  Close a poll (manager only)
+// @Tags     club-polls
+// @Param    clubId  path  string  true  "Club ID"
+// @Param    pollId  path  string  true  "Poll ID"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/polls/{pollId}/close [post]
+func (h Clubs) CloseClubPoll(c fiber.Ctx) error {
+	return noContent(c, h.Polls.Close(c.Context(), club(c), user(c), c.Params("pollId")))
+}
+
+// DeleteClubPoll godoc
+// @Summary  Delete a poll (manager only)
+// @Tags     club-polls
+// @Param    clubId  path  string  true  "Club ID"
+// @Param    pollId  path  string  true  "Poll ID"
+// @Success  204
+// @Router   /v1/clubs/{clubId}/polls/{pollId} [delete]
+func (h Clubs) DeleteClubPoll(c fiber.Ctx) error {
+	return noContent(c, h.Polls.Delete(c.Context(), club(c), user(c), c.Params("pollId")))
+}
+
+// ListClubEquipment godoc
+// @Summary  List the club's equipment with open loans (manager only)
+// @Tags     club-equipment
+// @Produce  json
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {array}  dto.ClubEquipmentDto
+// @Router   /v1/clubs/{clubId}/equipment [get]
+func (h Clubs) ListClubEquipment(c fiber.Ctx) error {
+	items, err := h.Equipment.List(c.Context(), club(c), user(c))
+	return answer(c, each(items, itemDto), err)
+}
+
+func day(value *time.Time) string {
+	if value == nil {
+		return ""
+	}
+	return value.Format(domain.DayFormat)
+}
+
+func loanDto(l domain.Loan) dto.ClubEquipmentLoanDto {
+	return dto.ClubEquipmentLoanDto{
+		ID: l.ID, BorrowerName: l.Borrower, LentOn: day(&l.LentOn), DueOn: day(l.DueOn), ReturnedOn: day(l.ReturnedOn), Note: l.Note,
+	}
+}
+
+func itemDto(i domain.Item) dto.ClubEquipmentDto {
+	out := dto.ClubEquipmentDto{
+		ID: i.ID, Kind: i.Kind, Name: i.Name, Manufacturer: i.Manufacturer, SerialNumber: i.SerialNumber, InventoryNumber: i.InventoryNumber,
+		Size: i.Size, ConditionNote: i.ConditionNote, NextMaintenance: day(i.NextMaintenance), Retired: i.Retired,
+	}
+	if i.Loan != nil {
+		loan := loanDto(*i.Loan)
+		out.CurrentLoan = &loan
+	}
+	return out
+}
+
+// itemFrom reads what somebody typed about an item.
+func itemFrom(c fiber.Ctx) (domain.Item, error) {
+	in, err := body[dto.ClubEquipmentUpsertDto](c)
+	if err != nil {
+		return domain.Item{}, err
+	}
+	maintenance, err := domain.ParseDay("nextMaintenance", valueOf(in.NextMaintenance))
+	return domain.Item{
+		ID: c.Params("equipmentId"), Club: club(c), Kind: in.Kind, Name: in.Name, Manufacturer: valueOf(in.Manufacturer),
+		SerialNumber: valueOf(in.SerialNumber), InventoryNumber: valueOf(in.InventoryNumber), Size: valueOf(in.Size),
+		ConditionNote: valueOf(in.ConditionNote), NextMaintenance: maintenance, Retired: in.Retired,
+	}, err
+}
+
+// ListMyClubEquipment godoc
+// @Summary  List what the caller has borrowed from the club
+// @Tags     club-equipment
+// @Produce  json
+// @Param    clubId  path  string  true  "Club ID"
+// @Success  200     {array}  dto.MyClubEquipmentLoanDto
+// @Router   /v1/clubs/{clubId}/equipment/mine [get]
+func (h Clubs) ListMyClubEquipment(c fiber.Ctx) error {
+	items, err := h.Equipment.Borrowed(c.Context(), club(c), user(c))
+	return answer(c, each(items, func(i domain.Item) dto.MyClubEquipmentLoanDto {
+		return dto.MyClubEquipmentLoanDto{
+			ID: i.Loan.ID, Kind: i.Kind, Name: i.Name, Manufacturer: i.Manufacturer, SerialNumber: i.SerialNumber, InventoryNumber: i.InventoryNumber,
+			Size: i.Size, LentOn: day(&i.Loan.LentOn), DueOn: day(i.Loan.DueOn), ReturnedOn: day(i.Loan.ReturnedOn),
 		}
-		finalInvited = append(finalInvited, email)
-	}
-
-	return dto.ClubInviteResultDto{
-		AddedEmails:   addedEmails,
-		InvitedEmails: finalInvited,
-		FailedEmails:  failedEmails,
-	}, nil
+	}), err)
 }
 
-func parseInviteEmailsFromRequest(c fiber.Ctx) ([]string, error) {
-	var inviteDto dto.ClubInvitePostDto
-	if err := c.Bind().Body(&inviteDto); err == nil && len(inviteDto.Emails) > 0 {
-		return normalizeEmailList(inviteDto.Emails), nil
-	}
-
-	fileHeader, err := c.FormFile("file")
+// CreateClubEquipment godoc
+// @Summary  Add an item to the club's equipment (manager only)
+// @Tags     club-equipment
+// @Accept   json
+// @Produce  json
+// @Param    clubId  path  string                      true  "Club ID"
+// @Param    body    body  dto.ClubEquipmentUpsertDto  true  "Item"
+// @Success  200     {object}  dto.ClubEquipmentDto
+// @Router   /v1/clubs/{clubId}/equipment [post]
+func (h Clubs) CreateClubEquipment(c fiber.Ctx) error {
+	item, err := itemFrom(c)
 	if err != nil {
-		return nil, errors.New("no emails or csv file provided")
+		return problem(c, err)
 	}
-	file, err := fileHeader.Open()
+	item, err = h.Equipment.Add(c.Context(), user(c), item)
+	return answer(c, itemDto(item), err)
+}
+
+// UpdateClubEquipment godoc
+// @Summary  Update or retire an item (manager only)
+// @Tags     club-equipment
+// @Accept   json
+// @Produce  json
+// @Param    clubId       path  string                      true  "Club ID"
+// @Param    equipmentId  path  string                      true  "Equipment ID"
+// @Param    body         body  dto.ClubEquipmentUpsertDto  true  "Item"
+// @Success  200          {object}  dto.ClubEquipmentDto
+// @Router   /v1/clubs/{clubId}/equipment/{equipmentId} [put]
+func (h Clubs) UpdateClubEquipment(c fiber.Ctx) error {
+	item, err := itemFrom(c)
 	if err != nil {
-		return nil, err
+		return problem(c, err)
 	}
-	defer file.Close()
+	item, err = h.Equipment.Change(c.Context(), user(c), item)
+	return answer(c, itemDto(item), err)
+}
 
-	content, err := io.ReadAll(file)
+// ListClubEquipmentLoans godoc
+// @Summary  List an item's loan history (manager only)
+// @Tags     club-equipment
+// @Produce  json
+// @Param    clubId       path  string  true  "Club ID"
+// @Param    equipmentId  path  string  true  "Equipment ID"
+// @Success  200          {array}  dto.ClubEquipmentLoanDto
+// @Router   /v1/clubs/{clubId}/equipment/{equipmentId}/loans [get]
+func (h Clubs) ListClubEquipmentLoans(c fiber.Ctx) error {
+	loans, err := h.Equipment.Loans(c.Context(), club(c), user(c), c.Params("equipmentId"))
+	return answer(c, each(loans, loanDto), err)
+}
+
+// LendClubEquipment godoc
+// @Summary  Lend an item (manager only); 409 if it is already on loan or retired
+// @Tags     club-equipment
+// @Accept   json
+// @Produce  json
+// @Param    clubId       path  string                    true  "Club ID"
+// @Param    equipmentId  path  string                    true  "Equipment ID"
+// @Param    body         body  dto.ClubEquipmentLendDto  true  "Loan"
+// @Success  200          {object}  dto.ClubEquipmentDto
+// @Router   /v1/clubs/{clubId}/equipment/{equipmentId}/loans [post]
+func (h Clubs) LendClubEquipment(c fiber.Ctx) error {
+	in, err := body[dto.ClubEquipmentLendDto](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-
-	reader := csv.NewReader(bytes.NewReader(content))
-	reader.Comma = ';'
-	rows, err := reader.ReadAll()
+	lentOn, err := domain.ParsePastDay("lentOn", in.LentOn, time.Now())
 	if err != nil {
-		return nil, fmt.Errorf("csv parse failed: %w", err)
+		return problem(c, err)
 	}
-	if len(rows) == 0 {
-		return nil, errors.New("csv is empty")
+	dueOn, err := domain.ParseDay("dueOn", valueOf(in.DueOn))
+	if err != nil {
+		return problem(c, err)
 	}
-
-	emailIndex := findEmailColumnIndex(rows[0])
-	if emailIndex < 0 {
-		return nil, errors.New("csv requires an E-Mail column")
-	}
-
-	emails := make([]string, 0)
-	for _, row := range rows[1:] {
-		if emailIndex >= len(row) {
-			continue
-		}
-		emails = append(emails, row[emailIndex])
-	}
-	return normalizeEmailList(emails), nil
+	item, err := h.Equipment.Lend(c.Context(), club(c), user(c), domain.Loan{
+		Item: c.Params("equipmentId"), User: kernel.UserID(valueOf(in.UserID)), Borrower: valueOf(in.BorrowerName),
+		LentOn: lentOn, DueOn: dueOn, Note: valueOf(in.Note),
+	})
+	return answer(c, itemDto(item), err)
 }
 
-func findEmailColumnIndex(header []string) int {
-	for idx, col := range header {
-		normalized := strings.ToLower(strings.TrimSpace(col))
-		if normalized == "e-mail" || normalized == "email" || normalized == "e_mail" {
-			return idx
-		}
+// ReturnClubEquipment godoc
+// @Summary  Record the return of an item (manager only)
+// @Tags     club-equipment
+// @Accept   json
+// @Produce  json
+// @Param    clubId       path  string                      true  "Club ID"
+// @Param    equipmentId  path  string                      true  "Equipment ID"
+// @Param    loanId       path  string                      true  "Loan ID"
+// @Param    body         body  dto.ClubEquipmentReturnDto  true  "Return"
+// @Success  200          {object}  dto.ClubEquipmentDto
+// @Router   /v1/clubs/{clubId}/equipment/{equipmentId}/loans/{loanId}/return [post]
+func (h Clubs) ReturnClubEquipment(c fiber.Ctx) error {
+	in, err := body[dto.ClubEquipmentReturnDto](c)
+	if err != nil {
+		return err
 	}
-	return -1
-}
-
-func normalizeEmailList(input []string) []string {
-	unique := make(map[string]bool)
-	result := make([]string, 0)
-	for _, email := range input {
-		normalized := strings.ToLower(strings.TrimSpace(email))
-		if normalized == "" {
-			continue
-		}
-		if unique[normalized] {
-			continue
-		}
-		unique[normalized] = true
-		result = append(result, normalized)
-	}
-	return result
-}
-
-func canInviteMembers(role models.ClubRole) bool {
-	return role == models.Admin || role == models.CoAdmin || role == models.Secretary || role == models.Treasurer
-}
-
-func canManageEvents(role models.ClubRole) bool {
-	return role == models.Admin || role == models.CoAdmin
-}
-
-func buildPermissionsDto(role models.ClubRole, sectionID string, sectionLeader bool) dto.ClubPermissionsDto {
-	sectionWrite := map[string]bool{
-		"pinnwand":    canWriteSection(role, "pinnwand"),
-		"nachrichten": canWriteSection(role, "nachrichten"),
-		"dateien":     canWriteSection(role, "dateien"),
-		"mitglieder":  canWriteSection(role, "mitglieder"),
-		"rollen":      canWriteSection(role, "rollen"),
-		"bearbeiten":  canWriteSection(role, "bearbeiten"),
-	}
-
-	return dto.ClubPermissionsDto{
-		Role:            role.String(),
-		CanManageRoles:  role == models.Admin || role == models.CoAdmin,
-		CanInviteMember: canInviteMembers(role),
-		CanManageEvents: canManageEvents(role),
-		// A Registerführer manages their own section's events without being a
-		// club-wide event manager.
-		CanManageSectionEvents: sectionLeader && sectionID != "",
-		MySectionID:            sectionID,
-		SectionWrite:           sectionWrite,
-	}
-}
-
-func canWriteSection(role models.ClubRole, section string) bool {
-	if role == models.Admin || role == models.CoAdmin {
-		return true
-	}
-
-	normalized := strings.TrimSpace(strings.ToLower(section))
-	if role == models.Secretary || role == models.Treasurer {
-		return normalized == "pinnwand" || normalized == "nachrichten" || normalized == "mitglieder"
-	}
-	return false
-}
-
-func boolToGermanYesNo(value bool) string {
-	if value {
-		return "Ja"
-	}
-	return "Nein"
+	item, err := h.Equipment.Return(c.Context(), club(c), user(c), c.Params("equipmentId"), c.Params("loanId"), in.ReturnedOn)
+	return answer(c, itemDto(item), err)
 }

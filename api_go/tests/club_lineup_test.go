@@ -1,9 +1,7 @@
 package tests
 
 import (
-	db2 "api_go/db"
 	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -76,21 +74,13 @@ func getLineupJSON(t *testing.T, app *fiber.App, path string, wantStatus int, ou
 
 func seedLineupResponse(t *testing.T, eventID, userID, status string) {
 	t.Helper()
-	if err := testQueries.UpsertClubEventResponse(context.Background(), db2.UpsertClubEventResponseParams{
-		EventID: eventID, UserID: userID, Status: status,
-	}); err != nil {
-		t.Fatalf("seed response: %v", err)
-	}
+	giveAnswer(t, eventID, userID, status, "")
 }
 
 func seedLineupAbsence(t *testing.T, clubID, userID string, day time.Time) {
 	t.Helper()
 	d := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
-	if err := testQueries.CreateClubAbsence(context.Background(), db2.CreateClubAbsenceParams{
-		ID: "abs-" + userID, ClubID: clubID, UserID: userID, StartDate: d, EndDate: d,
-	}); err != nil {
-		t.Fatalf("seed absence: %v", err)
-	}
+	execSQL(t, "INSERT INTO club_absence (id, club_id, user_id, start_date, end_date) VALUES (?, ?, ?, ?, ?)", "abs-"+userID, clubID, userID, d, d)
 }
 
 func TestLineupCheck(t *testing.T) {
@@ -108,9 +98,7 @@ func TestLineupCheck(t *testing.T) {
 	eventID := createEvent(t, app, clubID, "Konzert") // starts +48h
 	registerID := createSectionEvent(t, app, clubID, "Hornprobe", horn)
 	cancelledID := createEvent(t, app, clubID, "Abgesagt")
-	if err := testQueries.SoftCancelClubEvent(context.Background(), db2.SoftCancelClubEventParams{ID: cancelledID, ClubID: clubID}); err != nil {
-		t.Fatalf("cancel: %v", err)
-	}
+	execSQL(t, "UPDATE club_events SET cancelled = 1 WHERE id = ?", cancelledID)
 	past := time.Now().Add(-48 * time.Hour).Format(time.RFC3339)
 	if res := postJSON(t, app, "http://localhost/api/v1/clubs/"+clubID+"/events",
 		map[string]any{"summary": "Vorbei", "eventType": "REHEARSAL", "startDate": past}); res.StatusCode != http.StatusOK {
@@ -200,19 +188,13 @@ func TestLineupPermissions(t *testing.T) {
 
 	// Plain members, even Registerführer, get neither the check nor the setting.
 	demoteTestUserToMember(t, app, clubID, "lineup-boss")
-	if err := testQueries.UpdateClubMemberSection(context.Background(), db2.UpdateClubMemberSectionParams{
-		SectionFk: db2.NewSQLNullString(tuba), SectionLeader: true, ClubID: clubID, UserID: "12345",
-	}); err != nil {
-		t.Fatalf("seed section leader: %v", err)
-	}
+	setSection(t, clubID, "12345", tuba, true)
 	getLineupJSON(t, app, clubID+"/lineup", http.StatusForbidden, nil)
 	getLineupJSON(t, app, clubID+"/events/"+eventID+"/lineup", http.StatusForbidden, nil)
 	putMinLineup(t, app, clubID, tuba, "1", http.StatusForbidden)
 
 	// Non-members are rejected as well.
-	if err := testQueries.DeleteClubMember(context.Background(), db2.DeleteClubMemberParams{ClubID: clubID, UserID: "12345"}); err != nil {
-		t.Fatalf("remove member: %v", err)
-	}
+	execSQL(t, "DELETE FROM club_participant WHERE club_id = ? AND user_id = ?", clubID, "12345")
 	getLineupJSON(t, app, clubID+"/lineup", http.StatusForbidden, nil)
 	getLineupJSON(t, app, clubID+"/events/"+eventID+"/lineup", http.StatusForbidden, nil)
 	putMinLineup(t, app, clubID, tuba, "1", http.StatusForbidden)

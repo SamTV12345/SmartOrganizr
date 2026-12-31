@@ -1,6 +1,8 @@
 package controllers
 
 import (
+	"errors"
+
 	"api_go/platform/fault"
 
 	"github.com/gofiber/fiber/v3"
@@ -16,11 +18,16 @@ var statusOf = map[fault.Kind]int{
 	fault.Unsupported:   fiber.StatusUnsupportedMediaType,
 	fault.Unprocessable: fiber.StatusUnprocessableEntity,
 	fault.Unavailable:   fiber.StatusServiceUnavailable,
+	fault.Unpaid:        fiber.StatusPaymentRequired,
+	fault.Outside:       fiber.StatusBadGateway,
 }
 
 // problem answers with the status for the kind of an error. What is not meant for users,
 // such as a problem with the database, goes to the log only.
 func problem(c fiber.Ctx, err error) error {
+	if known, ok := errors.AsType[*fiber.Error](err); ok {
+		return known // found while taking the request apart
+	}
 	if status, known := statusOf[fault.KindOf(err)]; known {
 		return fiber.NewError(status, err.Error())
 	}

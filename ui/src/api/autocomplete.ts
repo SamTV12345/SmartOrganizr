@@ -32,7 +32,7 @@ export async function fetchAuthorsAutocomplete(q: string): Promise<AuthorsAutoco
 }
 
 // createWorkFromWikidata returns the created Note on 200, or { conflict } on
-// 409 — the caller must handle both branches. Any other non-2xx throws.
+// 409 with candidates — the caller must handle both branches. Any other non-2xx throws.
 export type CreateWorkResult =
     | { note: Note }
     | { conflict: WorkFromWikidataConflict };
@@ -42,8 +42,8 @@ export async function createWorkFromWikidata(req: WorkFromWikidataRequest): Prom
         const resp = await http.post<Note>(`/api/v1/works/from-wikidata`, req);
         return { note: resp.data };
     } catch (err) {
-        const e = err as { response?: { status: number; data: unknown } };
-        if (e.response?.status === 409) {
+        const e = err as { response?: { status: number; data?: Partial<WorkFromWikidataConflict> } };
+        if (e.response?.status === 409 && e.response.data?.candidates) {
             return { conflict: e.response.data as WorkFromWikidataConflict };
         }
         throw err;

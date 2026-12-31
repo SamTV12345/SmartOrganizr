@@ -16,8 +16,6 @@ const SSOFrontendClientID = "sso.frontend_client_id"
 const SSOUrl = "sso.url"
 const SSORealm = "sso.realm"
 
-const SSORefreshInternal = "sso.refresh_interval"
-
 const SMTPHost = "smtp.host"
 const SMTPPort = "smtp.port"
 const SMTPUsername = "smtp.username"
@@ -30,8 +28,8 @@ const SMTPEnabled = "smtp.enabled"
 // defaults to Mistral La Plateforme. Empty token -> the endpoint returns 503
 // so the rest of the app stays usable.
 const AIBaseURL = "ai.base_url"
-const AIToken   = "ai.token"
-const AIModel   = "ai.model"
+const AIToken = "ai.token"
+const AIModel = "ai.model"
 
 // Sheet music recognition — directory with the neural networks, see omr/getmodels.
 // Empty or missing -> the feature is hidden.

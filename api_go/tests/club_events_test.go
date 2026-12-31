@@ -1,9 +1,7 @@
 package tests
 
 import (
-	db2 "api_go/db"
 	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -287,11 +285,7 @@ func TestAttendanceHidesReasonsFromMembers(t *testing.T) {
 		t.Fatalf("respond expected 204, got %d", res.StatusCode)
 	}
 	demoteTestUserToMember(t, app, clubID, "reason-boss")
-	if err := testQueries.UpsertClubEventResponse(context.Background(), db2.UpsertClubEventResponseParams{
-		EventID: eventID, UserID: "reason-boss", Status: "NO", Reason: db2.NewSQLNullString("familienfeier"),
-	}); err != nil {
-		t.Fatalf("seed foreign response: %v", err)
-	}
+	giveAnswer(t, eventID, "reason-boss", "NO", "familienfeier")
 
 	att := getAttendance(t, app, clubID, eventID)
 	if len(att.Rows) != 2 {
@@ -328,11 +322,7 @@ func TestAttendanceSelfVisibilityShowsOnlyOwnRow(t *testing.T) {
 		t.Fatalf("respond expected 204, got %d", res.StatusCode)
 	}
 	demoteTestUserToMember(t, app, clubID, "self-boss")
-	if err := testQueries.UpsertClubEventResponse(context.Background(), db2.UpsertClubEventResponseParams{
-		EventID: eventID, UserID: "self-boss", Status: "NO", Reason: db2.NewSQLNullString("geheim"),
-	}); err != nil {
-		t.Fatalf("seed foreign response: %v", err)
-	}
+	giveAnswer(t, eventID, "self-boss", "NO", "geheim")
 
 	att := getAttendance(t, app, clubID, eventID)
 	if len(att.Rows) != 1 || att.Rows[0].UserID != "12345" || att.Rows[0].Status != "YES" {
@@ -360,16 +350,11 @@ func TestDeleteEventCascadesResponses(t *testing.T) {
 		t.Fatalf("delete expected 204, got %d", res.StatusCode)
 	}
 
-	ctx := context.Background()
-	if _, err := testQueries.GetClubEventByID(ctx, db2.GetClubEventByIDParams{ID: eventID, ClubID: clubID}); err == nil {
+	if rowExists(t, "SELECT 1 FROM club_events WHERE id = ?", eventID) {
 		t.Fatalf("expected event to be gone after hard delete")
 	}
-	responses, err := testQueries.ListClubEventResponses(ctx, eventID)
-	if err != nil {
-		t.Fatalf("list responses: %v", err)
-	}
-	if len(responses) != 0 {
-		t.Fatalf("expected responses to cascade away, got %d", len(responses))
+	if rowExists(t, "SELECT 1 FROM club_event_response WHERE event_id = ?", eventID) {
+		t.Fatal("expected responses to cascade away")
 	}
 }
 
@@ -414,11 +399,7 @@ func TestCancelKeepsEventOutOfCrossClubList(t *testing.T) {
 func makeTestUserSectionLeader(t *testing.T, app *fiber.App, clubID, sectionID string, leader bool) {
 	t.Helper()
 	demoteTestUserToMember(t, app, clubID, "section-boss-"+sectionID)
-	if err := testQueries.UpdateClubMemberSection(context.Background(), db2.UpdateClubMemberSectionParams{
-		SectionFk: db2.NewSQLNullString(sectionID), SectionLeader: leader, ClubID: clubID, UserID: "12345",
-	}); err != nil {
-		t.Fatalf("seed section leader: %v", err)
-	}
+	setSection(t, clubID, "12345", sectionID, leader)
 }
 
 func createEventExpecting(t *testing.T, app *fiber.App, clubID, summary, sectionID string, wantStatus int) string {
@@ -570,11 +551,7 @@ func TestClubPermissionsExposeSectionEventAuthority(t *testing.T) {
 	}
 
 	// As plain member of that section: nothing.
-	if err := testQueries.UpdateClubMemberSection(context.Background(), db2.UpdateClubMemberSectionParams{
-		SectionFk: db2.NewSQLNullString(flutes), SectionLeader: false, ClubID: clubID, UserID: "12345",
-	}); err != nil {
-		t.Fatalf("clear leader flag: %v", err)
-	}
+	setSection(t, clubID, "12345", flutes, false)
 	if got := permissions(); got.CanManageSectionEvents {
 		t.Fatalf("plain member must have no section authority, got %+v", got)
 	}

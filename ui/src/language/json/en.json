@@ -607,8 +607,7 @@
     "badgeTitle": "Enriched from Wikidata ({{id}})",
     "parentRequired": "Please choose a parent folder first.",
     "createFailed": "The work could not be created.",
-    "linkFailed": "Linking failed.",
-    "alreadyExists": "You already have this work in your collection."
+    "linkFailed": "Linking failed."
   },
   "authorConflict": {
     "title": "Composer already exists?",

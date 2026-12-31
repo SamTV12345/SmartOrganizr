@@ -19,27 +19,37 @@ import (
 
 const module = "api_go/"
 
-// contexts are the parts of the backend that are built in layers. Everything else is
-// older code that moves into a context bit by bit.
-var contexts = []string{"sheets"}
-
-// ownedTables may only appear in the queries of their context.
-var ownedTables = map[string][]string{
-	"sheets": {"note_score", "sheet_annotation", "note_tempo"},
-}
+// contexts are the parts of the backend, each built in the same layers.
+var contexts = []string{"archive", "assistant", "clubs", "identity", "library", "messaging", "schedule", "sheets"}
 
 // shared may be used by every layer. It knows nothing about any context.
 var shared = []string{"kernel", "platform/fault"}
 
-// adapters are the layers that talk to the outside, with what they need for it.
+// adapters are the layers that talk to the outside, with what they need for it. The
+// persistence of every context is one, see allowed.
 var adapters = map[string][]string{
-	"sheets/persistence": {"platform/mysqltx", "sheets/persistence/sqlc"},
-	"sheets/pdf":         {"github.com/pdfcpu/pdfcpu"},
-	"sheets/recognition": {"omr", "omr/nn"},
+	"assistant/provider":    {"assistant/services", "net/http"},
+	"clubs/mail":            {"platform/mail"},
+	"identity/keycloak":     {"github.com/Nerzal/gocloak/"},
+	"library/wikidata":      {"net/http"},
+	"messaging/live":        {},
+	"messaging/persistence": {"messaging/webpush"}, // stores the keys that webpush makes
+	"messaging/webpush":     {"github.com/SherClockHolmes/webpush-go", "net/http"},
+	"schedule/ical":         {"github.com/arran4/golang-ical", "net/http"},
+	"schedule/mail":         {"platform/mail"},
+	"sheets/pdf":            {"github.com/pdfcpu/pdfcpu"},
+	"sheets/recognition":    {"omr", "omr/nn"},
 }
 
-// outside is what neither rules nor use cases may know.
-var outside = []string{"database/sql", "net/http", "github.com/", "go.uber.org/"}
+// sharedTables are read by a context that does not own them, because the data lies in the
+// wrong table: the PDF of a piece belongs to the sheets, but is a column of the library.
+var sharedTables = map[string][]string{"elements": {"library", "sheets"}}
+
+// inside is all that rules and use cases may know besides the standard library.
+var inside = []string{"github.com/google/uuid"}
+
+// outside is the part of the standard library that they may not know.
+var outside = []string{"database/sql", "net/http"}
 
 type importing struct{ file, from, to string }
 
@@ -84,26 +94,35 @@ func contextOf(dir string) string {
 	return ""
 }
 
+func isStandard(name string) bool {
+	first, _, _ := strings.Cut(name, "/")
+	return !strings.Contains(first, ".") && !strings.HasPrefix(name, module)
+}
+
 // allowed tells whether a package of a context may import another package.
 func allowed(context, from, to string) bool {
 	own, isOurs := strings.CutPrefix(to, module)
 	if isOurs && (isIn(own, shared) || own == context+"/domain") {
 		return true
 	}
-	switch strings.TrimPrefix(from, context+"/") {
+	layer := strings.TrimPrefix(from, context+"/")
+	switch layer {
 	case "domain", "services":
-		return !isOurs && !startsWith(to, outside)
+		return isIn(to, inside) || isStandard(to) && !startsWith(to, outside)
 	case "persistence/sqlc":
-		return !isOurs
+		return isStandard(to)
 	}
 	needs, known := adapters[from]
+	if layer == "persistence" {
+		needs, known = append([]string{"github.com/google/uuid", "platform/mysqltx", "platform/sqlnull", from + "/sqlc", "database/sql"}, needs...), true
+	}
 	if !known {
 		return false // a new layer has to be named above
 	}
 	if isOurs {
 		return isIn(own, needs)
 	}
-	return !strings.Contains(to, ".") || startsWith(to, needs)
+	return startsWith(to, needs) || isStandard(to) && !startsWith(to, outside)
 }
 
 func TestContextsPointInwards(t *testing.T) {
@@ -128,41 +147,52 @@ func TestSharedCodeKnowsNoContext(t *testing.T) {
 		if i.from != "kernel" && !strings.HasPrefix(i.from, "platform/") {
 			continue
 		}
-		if own, isOurs := strings.CutPrefix(i.to, module); isOurs && !isIn(own, shared) {
+		if own, isOurs := strings.CutPrefix(i.to, module); isOurs && contextOf(own) != "" {
 			t.Errorf("%s must not import %s", i.file, i.to)
 		}
 	}
 }
 
-// Only the wiring builds adapters; the PDF tool is also used by the export of folders.
+// Only the wiring builds adapters. The API also passes on what two of them write: the
+// stream of news and calendars.
 func TestOnlyWiringKnowsAdapters(t *testing.T) {
-	exceptions := []importing{{"service/pdfService.go", "service", module + "sheets/pdf"}}
+	passedOn := []string{"messaging/live", "schedule/ical"}
 	for _, i := range imports(t) {
 		own, _ := strings.CutPrefix(i.to, module)
-		if _, isAdapter := adapters[own]; !isAdapter || i.from == "wiring" || slices.Contains(exceptions, i) {
+		_, isAdapter := adapters[own]
+		isAdapter = isAdapter || contextOf(own) != "" && strings.Contains(own, "/persistence")
+		if !isAdapter || i.from == "wiring" || contextOf(i.from) != "" || i.from == "controllers" && isIn(own, passedOn) {
 			continue
 		}
 		t.Errorf("%s must not import %s", i.file, i.to)
 	}
 }
 
+// Whoever needs data of another context asks it instead of reading its tables.
 func TestTablesHaveOneOwner(t *testing.T) {
 	files, err := filepath.Glob("*/persistence/queries/*.sql")
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || len(files) < len(contexts) {
+		t.Fatalf("queries: %v %v", files, err)
 	}
-	for _, file := range append(files, "data/sql/queries/query.sql") {
+	comment := regexp.MustCompile(`(?m)^\s*--.*$`)
+	table := regexp.MustCompile("(?i)\\b(?:from|join|into|update)\\s+`?(\\w+)")
+	users := map[string][]string{}
+	for _, file := range files {
 		raw, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		queries := regexp.MustCompile(`(?m)^\s*--.*$`).ReplaceAllString(string(raw), "")
-		for owner, tables := range ownedTables {
-			for _, table := range tables {
-				if contextOf(filepath.ToSlash(file)) != owner && regexp.MustCompile(`\b`+table+`\b`).MatchString(queries) {
-					t.Errorf("%s uses the table %s of the context %s", file, table, owner)
-				}
+		context := contextOf(filepath.ToSlash(file))
+		for _, found := range table.FindAllStringSubmatch(comment.ReplaceAllString(string(raw), ""), -1) {
+			if name := strings.ToLower(found[1]); !isIn(context, users[name]) {
+				users[name] = append(users[name], context)
 			}
+		}
+	}
+	for name, contexts := range users {
+		slices.Sort(contexts)
+		if len(contexts) > 1 && !slices.Equal(contexts, sharedTables[name]) {
+			t.Errorf("the table %s is used by %v", name, contexts)
 		}
 	}
 }

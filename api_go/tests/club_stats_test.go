@@ -1,8 +1,6 @@
 package tests
 
 import (
-	db2 "api_go/db"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -41,34 +39,17 @@ type attendanceStats struct {
 // directly, bypassing the API which only accepts future start dates.
 func seedPastEvent(t *testing.T, clubID string, daysAgo int, sectionFk *string, cancelled bool) string {
 	t.Helper()
-	ctx := context.Background()
 	id := uuid.NewString()
-	if err := testQueries.CreateClubEvent(ctx, db2.CreateClubEventParams{
-		ID:              id,
-		ClubID:          clubID,
-		Summary:         "Past event",
-		EventType:       "REHEARSAL",
-		StartDate:       time.Now().AddDate(0, 0, -daysAgo),
-		CreatedByUserID: "12345",
-		SectionFk:       db2.NewSQLNullStringNullValue(sectionFk),
-	}); err != nil {
-		t.Fatalf("seed past event: %v", err)
-	}
+	execSQL(t, "INSERT INTO club_events (id, club_id, summary, event_type, start_date, created_by_user_id, section_fk) VALUES (?, ?, ?, ?, ?, ?, NULLIF(?, ''))", id, clubID, "Past event", "REHEARSAL", time.Now().AddDate(0, 0, -daysAgo), "12345", sectionFk)
 	if cancelled {
-		if err := testQueries.SoftCancelClubEvent(ctx, db2.SoftCancelClubEventParams{ID: id, ClubID: clubID}); err != nil {
-			t.Fatalf("cancel seeded event: %v", err)
-		}
+		execSQL(t, "UPDATE club_events SET cancelled = 1 WHERE id = ?", id)
 	}
 	return id
 }
 
 func seedResponse(t *testing.T, eventID, userID, status string) {
 	t.Helper()
-	if err := testQueries.UpsertClubEventResponse(context.Background(), db2.UpsertClubEventResponseParams{
-		EventID: eventID, UserID: userID, Status: status,
-	}); err != nil {
-		t.Fatalf("seed response: %v", err)
-	}
+	giveAnswer(t, eventID, userID, status, "")
 }
 
 func getAttendanceStats(t *testing.T, app *fiber.App, clubID string) attendanceStats {
