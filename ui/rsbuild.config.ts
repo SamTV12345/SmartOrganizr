@@ -26,6 +26,14 @@ export default defineConfig(async () => {
         '/api': 'http://localhost:8080',
       }
     },
+    output: {
+      // Text recognition is served by us: nothing is fetched from a CDN.
+      copy: [
+        { from: './node_modules/tesseract.js/dist/worker.min.js', to: 'ocr/' },
+        { from: './node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js', to: 'ocr/' },
+        { from: './node_modules/@tesseract.js-data/deu/4.0.0_best_int/deu.traineddata.gz', to: 'ocr/' },
+      ],
+    },
     html: {
       template: './index.html',
     },

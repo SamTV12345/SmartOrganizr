@@ -6,9 +6,10 @@ import { apiURL } from "@/src/Keycloak"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChevronDown, ChevronRight, Eye, FileMusic, Library, Plus, Trash2, Upload } from "lucide-react"
+import { ChevronDown, ChevronRight, Eye, FileMusic, Library, Plus, Scissors, Trash2, Upload } from "lucide-react"
 import { downloadPdfBlob, pdfKey } from "@/src/player/notePdf"
 import { formatBytes } from "@/src/utils/formatBytes"
+import { SplitDialog } from "@/src/scoreSplit/SplitDialog"
 import { guessSectionId, partNameFromFile } from "@/src/utils/ScoreParts"
 
 type Props = { clubId: string; canEdit: boolean }
@@ -127,6 +128,9 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const fileInput = useRef<HTMLInputElement>(null)
+    const collectionInput = useRef<HTMLInputElement>(null)
+    /** A PDF with several parts that is being split. */
+    const [collection, setCollection] = useState<File>()
     const [uploads, setUploads] = useState<Upload[]>([])
     const [uploading, setUploading] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
@@ -154,10 +158,11 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
         )
     }
 
-    const startUpload = async () => {
+    const startUpload = async (parts: Upload[]) => {
+        setUploads(parts)
         setUploading(true)
-        for (let i = 0; i < uploads.length; i++) {
-            const u = uploads[i]
+        for (let i = 0; i < parts.length; i++) {
+            const u = parts[i]
             const form = new FormData()
             form.append("file", u.file)
             form.append("name", u.name)
@@ -273,11 +278,42 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
                         onChange={(e) => pickFiles(e.target.files)}
                         data-testid="part-files"
                     />
+                    <input
+                        ref={collectionInput}
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        className="hidden"
+                        aria-label={t("scoreSplit.start")}
+                        onChange={(e) => {
+                            setCollection(e.target.files?.[0])
+                            e.target.value = "" // so the same file can be chosen again
+                        }}
+                    />
+                    {collection && (
+                        <SplitDialog
+                            file={collection}
+                            sections={sections ?? []}
+                            onClose={() => setCollection(undefined)}
+                            onSplit={(parts) => {
+                                setCollection(undefined)
+                                void startUpload(parts.map((part) => ({ ...part, progress: 0 })))
+                            }}
+                        />
+                    )}
                     {uploads.length === 0 ? (
-                        <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-                            <Upload className="size-4" />
-                            {t("scores.uploadParts")}
-                        </Button>
+                        <>
+                            <div className="flex flex-wrap gap-2">
+                                <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
+                                    <Upload className="size-4" />
+                                    {t("scores.uploadParts")}
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={() => collectionInput.current?.click()}>
+                                    <Scissors className="size-4" />
+                                    {t("scoreSplit.start")}
+                                </Button>
+                            </div>
+                            <p className="text-xs text-muted-foreground">{t("scoreSplit.hint")}</p>
+                        </>
                     ) : (
                         <>
                             <p className="text-xs text-muted-foreground">{t("scores.uploadHint")}</p>
@@ -299,7 +335,7 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
                                 </div>
                             ))}
                             <div className="flex gap-2">
-                                <Button size="sm" onClick={() => void startUpload()} disabled={uploading || uploads.some((u) => !u.name.trim())} data-testid="parts-upload">
+                                <Button size="sm" onClick={() => void startUpload(uploads)} disabled={uploading || uploads.some((u) => !u.name.trim())} data-testid="parts-upload">
                                     <Upload className="size-4" />
                                     {t("scores.uploadCount", { count: uploads.length })}
                                 </Button>
