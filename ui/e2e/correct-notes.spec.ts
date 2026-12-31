@@ -1,4 +1,5 @@
 import { test, expect, type ApiMock } from "./fixtures";
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 
 // Correcting notes that were read from photos, and listening to them.
@@ -229,4 +230,21 @@ test("in the play mode the pages turn with the music", async ({ page, api }) => 
     await panel.getByRole("button", { name: "Schließen" }).click();
     await expect(panel).toBeHidden();
     await expect(page.locator(".score-playing:visible")).toHaveCount(1);
+});
+
+test("the notes are saved for MuseScore the way they are shown", async ({ page, api }) => {
+    await mockPiece(page, api);
+    await page.goto(`/ui/noteManagement/notes/${NOTE_ID}`);
+    await expect(head(page, 0)).toBeVisible();
+    await page.getByRole("button", { name: "Transponieren" }).click();
+    await page.getByRole("group", { name: "Du spielst" }).getByRole("button", { name: "B", exact: true }).click();
+
+    const waiting = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Exportieren" }).click();
+    const file = await waiting;
+    expect(file.suggestedFilename()).toBe("Alte Kameraden (B).musicxml");
+    const xml = readFileSync(await file.path(), "utf8");
+    expect(xml).toContain("<work-title>Alte Kameraden</work-title>");
+    expect(saved(xml)).toBe("G4 B4 G4 D5 G4");
+    expect(xml).toContain("<chromatic>-2</chromatic>");
 });

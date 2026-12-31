@@ -72,6 +72,7 @@ const useNoteScore = (sheetKey: string) => {
 type Props = {
   /** The piece or the club's part (see notePdf.ts). */
   sheetKey: string
+  title: string
   /** Name of the part; it tells which instrument the notes are written for. */
   partName?: string
   hasPdf: boolean
@@ -80,7 +81,7 @@ type Props = {
 }
 
 /** Reads the notes of a sheet from photos or its PDF and shows them freshly drawn. */
-export const NoteScoreCard = ({ sheetKey, partName, hasPdf, mayEdit }: Props) => {
+export const NoteScoreCard = ({ sheetKey, title, partName, hasPdf, mayEdit }: Props) => {
   const { t } = useTranslation()
   const { score, isError, start, remove, running } = useNoteScore(sheetKey)
 
@@ -99,7 +100,7 @@ export const NoteScoreCard = ({ sheetKey, partName, hasPdf, mayEdit }: Props) =>
         {!score.musicXml && <CardDescription>{t("noteScore.hint")}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-4">
-        {score.musicXml && <ReadNotes sheetKey={sheetKey} partName={partName} musicXml={score.musicXml} locked={running} mayEdit={mayEdit} />}
+        {score.musicXml && <ReadNotes sheetKey={sheetKey} title={title} partName={partName} musicXml={score.musicXml} locked={running} mayEdit={mayEdit} />}
         {running ? <Progress uploading={start.isPending} /> : <Problem text={problemOf(score, start.error)} />}
         {score.available && mayEdit && (
           <Actions

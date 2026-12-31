@@ -979,6 +979,8 @@
     "join": "Mitspielen"
   },
   "scoreView": {
+    "export": "Exportieren",
+    "exportHint": "Als MusicXML speichern, zum Beispiel für MuseScore",
     "settings": "Transponieren und Größe",
     "writtenFor": "Noten geschrieben für",
     "playedOn": "Du spielst",

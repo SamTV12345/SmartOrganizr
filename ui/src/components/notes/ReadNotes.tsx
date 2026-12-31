@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { MusicXmlView } from "@/src/components/notes/MusicXmlView"
 import { playPath } from "@/src/player/notePdf"
 import { useSavedTempo } from "@/src/player/practice/useSavedTempo"
+import { ExportButton } from "@/src/score/ExportButton"
 import { PlaybackControls } from "@/src/score/PlaybackControls"
 import { ScoreEditor } from "@/src/score/ScoreEditor"
 import { NO_TRANSPOSITION, transposeMusicXml } from "@/src/score/transpose"
@@ -16,6 +17,7 @@ import { useScoreTransposition, writtenFor } from "@/src/score/useScoreTransposi
 
 type Props = {
   sheetKey: string
+  title: string
   partName?: string
   musicXml: string
   /** While the notes are read again they cannot be corrected. */
@@ -24,7 +26,7 @@ type Props = {
 }
 
 /** The notes read from photos: transposed, played or corrected. */
-export const ReadNotes = ({ sheetKey, partName, musicXml: saved, locked, mayEdit }: Props) => {
+export const ReadNotes = ({ sheetKey, title, partName, musicXml: saved, locked, mayEdit }: Props) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const draft = useScoreDraft(sheetKey, saved)
@@ -75,6 +77,7 @@ export const ReadNotes = ({ sheetKey, partName, musicXml: saved, locked, mayEdit
             {t("scoreEdit.start")}
           </Button>
         )}
+        {!editing && <ExportButton musicXml={musicXml} transposition={transposition} title={title} />}
       </div>
       <div className="flex flex-wrap items-start gap-4">
         {listenOpen && <Panel><PlaybackControls playback={playback} bpm={tempo.bpm} onBpmChange={(bpm) => changeTempo({ ...tempo, bpm })} /></Panel>}
