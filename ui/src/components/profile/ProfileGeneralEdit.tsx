@@ -100,7 +100,7 @@ export const ProfileGeneralEdit = ()=>{
 
 
     return <Card>
-        <CardHeader className="bg-muted/40 border-b">
+        <CardHeader>
             <CardTitle>{t("profilePage.personalData")}</CardTitle>
         </CardHeader>
         <CardContent>

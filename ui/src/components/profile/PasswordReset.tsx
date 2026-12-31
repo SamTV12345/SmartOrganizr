@@ -4,7 +4,7 @@ import {t} from "i18next";
 
 export const PasswordReset = ()=>{
     return <Card>
-        <CardHeader className="bg-muted/40 border-b">
+        <CardHeader>
             <CardTitle>{t("profilePage.changePassword")}</CardTitle>
         </CardHeader>
         <CardContent>

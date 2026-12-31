@@ -32,8 +32,8 @@ const LIST_PATH = "/v1/clubs/{clubId}/events/{eventId}/substitutes" as const
 
 const STATUS_STYLE: Record<SubstituteRequest["status"], string> = {
     OPEN: "bg-muted text-muted-foreground",
-    YES: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100",
-    NO: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100",
+    YES: "bg-ok/15 text-ok",
+    NO: "bg-destructive/15 text-destructive",
     REVOKED: "bg-muted text-muted-foreground",
 }
 
@@ -45,8 +45,7 @@ export const ClubSubstitutesPanel = ({ clubId, event }: Props) => {
         <div className="space-y-3">
             <Button
                 variant="ghost"
-                size="sm"
-                className="px-0"
+                className="-ml-2 px-2"
                 aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
                 data-testid="substitutes-toggle"

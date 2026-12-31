@@ -28,11 +28,12 @@ export const ElementSearchBar = ()=>{
     }
 
     useEffect(()=>{
-            loadNotes(apiURL+`/v1/elements/notes?page=0`)
+            // The start page may already have put a search text into the store.
+            loadNotes(apiURL+`/v1/elements/notes?page=0${text ? `&noteName=${encodeURIComponent(text)}` : ""}`)
         },[])
 
     useDebounce(()=>{
-        loadNotes(apiURL+`/v1/elements/notes?page=0&noteName=${text}`)
+        loadNotes(apiURL+`/v1/elements/notes?page=0&noteName=${encodeURIComponent(text)}`)
         },
         1000,[text])
 

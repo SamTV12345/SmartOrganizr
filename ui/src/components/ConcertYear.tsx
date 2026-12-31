@@ -9,5 +9,5 @@ interface ConcertYearProps {
 export const ConcertYear: FC<ConcertYearProps> = ({year, keyNum}) => {
     const {t} = useTranslation()
 
-    return <h1 className="text-4xl w-3/5 flex items-baseline" key={keyNum + "heading"}>{t('year')} {year}</h1>
+    return <h2 className="mt-6 text-2xl font-bold" key={keyNum + "heading"}>{t('year')} {year}</h2>
 }

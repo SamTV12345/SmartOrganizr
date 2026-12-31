@@ -21,9 +21,9 @@ export enum StatusModel {
 export const convertStatusModelToIcon = (status: StatusModel)=>{
     switch (status) {
         case StatusModel.Ok:
-            return <Check className="text-green-700"/>
+            return <Check className="text-ok"/>
         case StatusModel.Deny:
-            return <X className="text-red-600"/>
+            return <X className="text-destructive"/>
         case StatusModel.Maybe:
             return <Circle className="text-yellow-500"/>
         case StatusModel.NotYetDecided:

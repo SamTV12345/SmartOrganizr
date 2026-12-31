@@ -230,7 +230,7 @@
     }
   },
   "clubEvents": {
-    "create": "Termin erstellen",
+    "create": "Termin anlegen",
     "edit": "Termin bearbeiten",
     "delete": "Termin löschen",
     "delete-confirm": "Diesen Termin endgültig löschen? Alle Rückmeldungen gehen verloren.",
@@ -279,7 +279,23 @@
     "reinstate": "Absage aufheben",
     "showResponses": "Rückmeldungen anzeigen",
     "upcoming": "Anstehend",
-    "past": "Vergangene"
+    "past": "Vergangene",
+    "card": {
+      "yesShort": "dabei",
+      "maybeShort": "vielleicht",
+      "openShort": "offen",
+      "noShort": "abgesagt",
+      "program": "Programm",
+      "programEmpty": "Noch kein Programm.",
+      "programEdit": "Programm öffnen",
+      "play": "Spielmodus",
+      "lineupTitle": "Besetzung",
+      "myAnswer": "Deine Antwort",
+      "minutes": "{{count}} Min.",
+      "empty": "Keine Termine."
+    },
+    "respondFailed": "Deine Antwort konnte nicht gespeichert werden.",
+    "saveFailed": "Der Termin konnte nicht gespeichert werden."
   },
   "gema": {
     "open": "Werkliste für GEMA",
@@ -848,7 +864,16 @@
     "rolesPerMember": {
       "title": "Rollen pro Mitglied",
       "hint": "Rollen sind immer die Beziehung zwischen Mitglied und Verein."
-    }
+    },
+    "group": {
+      "austausch": "Austausch",
+      "mitglieder": "Mitglieder",
+      "einstellungen": "Einstellungen"
+    },
+    "areas": "Vereinsbereiche",
+    "subAreas": "Ansicht",
+    "members_one": "{{count}} Mitglied",
+    "members_other": "{{count}} Mitglieder"
   },
   "messages": {
     "title": "Meine Nachrichten",
@@ -981,7 +1006,16 @@
   "nav": {
     "navigation": "Navigation",
     "open": "Navigation öffnen",
-    "chooseHere": "Bitte auswählen"
+    "chooseHere": "Bitte auswählen",
+    "start": "Start",
+    "messages": "Nachrichten",
+    "sheets": "Noten",
+    "clubs": "Vereine",
+    "club": "Verein",
+    "chat": "Chat",
+    "more": "Mehr",
+    "profile": "Profil",
+    "quick": "Schnellzugriff"
   },
   "authorPage": {
     "namePlaceholder": "Name eines Komponisten eingeben"
@@ -1238,5 +1272,39 @@
         "info": "Klingend notiert, vier Ventile"
       }
     }
+  },
+  "home": {
+    "greeting": "Hallo {{name}}",
+    "greetingPlain": "Hallo",
+    "openAnswers_one": "Ein Termin wartet noch auf deine Antwort.",
+    "openAnswers_other": "{{count}} Termine warten noch auf deine Antwort.",
+    "allAnswered": "Alles beantwortet.",
+    "searchSheets": "Noten suchen",
+    "next": "Nächster Termin",
+    "noNext": "Kein Termin geplant",
+    "noNextHint": "Sobald dein Verein einen Termin anlegt, steht er hier.",
+    "practice": "Dafür üben",
+    "noPractice": "Noch keine Hinweise zum Üben.",
+    "openSheets": "Noten öffnen",
+    "bars": "Takt {{bars}}",
+    "weeks": "Die nächsten vier Wochen",
+    "allDates": "Alle Termine",
+    "open": "Noch offen",
+    "news": "Neu im Verein",
+    "newsEmpty": "Gerade gibt es nichts Neues.",
+    "unread_one": "{{count}} neue Nachricht",
+    "unread_other": "{{count}} neue Nachrichten",
+    "inventory": "Inventur",
+    "answerGroup": "Antwort für {{event}}"
+  },
+  "sheets": {
+    "title": "Noten",
+    "sections": "Bereiche",
+    "search": "Suche",
+    "startInventory": "Inventur starten",
+    "add": "Hinzufügen",
+    "rootFolders": "Ordner",
+    "emptyFolders": "Noch keine Ordner. Lege oben den ersten an.",
+    "emptyConcerts": "Noch keine Konzerte."
   }
 }

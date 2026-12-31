@@ -52,7 +52,7 @@ const FormDialog: FC<FormDialogProps> = ({ title, description, submitLabel, canS
                     </DialogHeader>
                     {children}
                     {!!error && (
-                        <p role="alert" className="text-sm text-red-600">
+                        <p role="alert" className="text-sm text-destructive">
                             {t(equipmentErrorKey(error))}
                         </p>
                     )}

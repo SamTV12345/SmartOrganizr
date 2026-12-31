@@ -290,7 +290,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
                   onClick={() => remove(i)}
                   data-testid="program-entry-remove"
                 >
-                  <Trash2 className="size-4 text-red-500" />
+                  <Trash2 className="size-4 text-destructive" />
                 </Button>
               </div>
             )}
@@ -327,7 +327,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
               </Button>
             </>
           )}
-          <Select value={selectedNote} onValueChange={(v) => setSelectedNote(v ?? "")}>
+          <Select value={selectedNote} items={notes.map((entry) => ({ value: entry.id, label: entry.name }))} onValueChange={(v) => setSelectedNote(v ?? "")}>
             <SelectTrigger className="w-56" data-testid="program-note-select">
               <SelectValue placeholder="Note aus Bibliothek..." />
             </SelectTrigger>

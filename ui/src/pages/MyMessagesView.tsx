@@ -180,16 +180,15 @@ export const MyMessagesView: FC = () => {
     };
 
     return (
-        <div className="space-y-4 p-4 md:p-6">
-            <Card>
-                <CardHeader className="space-y-2">
-                    <CardTitle>{t("messages.title")}</CardTitle>
-                    <CardDescription>{t("messages.subtitle")}</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-3 md:grid-cols-[1.5fr_1fr]">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
+            <header>
+                <h1 className="text-3xl font-bold md:text-4xl">{t("messages.title")}</h1>
+                <p className="text-muted-foreground mt-1">{t("messages.subtitle")}</p>
+            </header>
+                <div className="grid max-w-md gap-3">
                     <div className="grid gap-2">
                         <Label htmlFor="messages-club-select">{t("messages.club")}</Label>
-                        <Select value={selectedClubId} onValueChange={(value) => setSelectedClubId(value ?? "")}>
+                        <Select value={selectedClubId} items={clubs.map((entry) => ({ value: entry.id, label: entry.name }))} onValueChange={(value) => setSelectedClubId(value ?? "")}>
                             <SelectTrigger id="messages-club-select">
                                 <SelectValue placeholder={t("messages.clubPlaceholder")} />
                             </SelectTrigger>
@@ -207,12 +206,11 @@ export const MyMessagesView: FC = () => {
                             {t("messaging-disabled")}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </div>
 
             {messagingAllowed && selectedClub && (
-                <div className="grid gap-4 xl:grid-cols-[1.1fr_1.2fr_1.7fr]">
-                    <Card>
+                <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+                    <Card className="order-3 lg:col-start-1">
                         <CardHeader>
                             <CardTitle>{t("messages.newChat")}</CardTitle>
                             <CardDescription>{t("messages.newChatHint")}</CardDescription>
@@ -220,7 +218,7 @@ export const MyMessagesView: FC = () => {
                         <CardContent className="space-y-3">
                             <div className="grid gap-2">
                                 <Label htmlFor="new-chat-recipient">{t("messages.recipient")}</Label>
-                                <Select value={newChatRecipient} onValueChange={(v) => setNewChatRecipient(v ?? "")}>
+                                <Select value={newChatRecipient} items={(candidatesData?.data ?? []).map((entry) => ({ value: entry.user_id, label: entry.display_name }))} onValueChange={(v) => setNewChatRecipient(v ?? "")}>
                                     <SelectTrigger id="new-chat-recipient">
                                         <SelectValue placeholder={t("messages.recipientPlaceholder")} />
                                     </SelectTrigger>
@@ -249,7 +247,7 @@ export const MyMessagesView: FC = () => {
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className="order-1">
                         <CardHeader>
                             <CardTitle>{t("messages.chats")}</CardTitle>
                             <CardDescription>{t("messages.chatsHint")}</CardDescription>
@@ -260,7 +258,7 @@ export const MyMessagesView: FC = () => {
                                 <button
                                     key={chat.chat_id}
                                     type="button"
-                                    className={`w-full rounded-md border px-3 py-2 text-left ${
+                                    className={`w-full cursor-pointer rounded-lg border px-3 py-2.5 text-left ${
                                         chat.chat_id === activeChatId ? "border-accentDark bg-accentDark/10" : "hover:bg-muted/50"
                                     }`}
                                     onClick={() => setActiveChatId(chat.chat_id)}
@@ -268,7 +266,7 @@ export const MyMessagesView: FC = () => {
                                     <div className="flex items-center justify-between gap-2">
                                         <p className="font-medium">{chat.other_display_name}</p>
                                         {chat.unread_count > 0 && (
-                                            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-semibold text-white">
+                                            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brass px-1.5 text-xs font-semibold text-brass-foreground">
                                                 {chat.unread_count > 99 ? "99+" : chat.unread_count}
                                             </span>
                                         )}
@@ -279,7 +277,7 @@ export const MyMessagesView: FC = () => {
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className="order-2 lg:row-span-2">
                         <CardHeader>
                             <CardTitle>{t("messages.history")}</CardTitle>
                             <CardDescription>
@@ -307,7 +305,7 @@ export const MyMessagesView: FC = () => {
                                     return (
                                         <div
                                             key={message.id}
-                                            className={`max-w-[85%] rounded-md px-3 py-2 text-sm ${isOwn ? "ml-auto bg-accentDark text-white" : "bg-muted"}`}
+                                            className={`max-w-[85%] w-fit rounded-2xl px-4 py-2 ${isOwn ? "ml-auto bg-primary text-primary-foreground" : "bg-muted"}`}
                                         >
                                             <p className={`text-xs ${isOwn ? "text-white/80" : "text-muted-foreground"}`}>{message.sender_display_name}</p>
                                             <p>{message.content}</p>

@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button"
 import { groupByAnswer, hasLineupCheck, lineupIssues } from "@/src/utils/Lineup"
 
 const STATUS_COLOR = {
-  OK: "text-green-700 dark:text-green-400",
-  UNSURE: "text-amber-700 dark:text-amber-400",
-  MISSING: "text-red-700 dark:text-red-400",
+  OK: "text-ok",
+  UNSURE: "text-warn",
+  MISSING: "text-destructive",
 } as const
 
 type Props = { clubId: string; lineup: EventLineup }
@@ -22,9 +22,9 @@ export const LineupCheck = ({ clubId, lineup }: Props) => {
   const issues = lineupIssues(lineup.sections)
 
   return (
-    <div className="space-y-2 rounded-md border p-2" data-testid="lineup-check">
+    <div className="space-y-2" data-testid="lineup-check">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="flex min-w-0 items-start gap-2 text-sm font-medium">
+        <p className="flex min-w-0 items-start gap-2 font-semibold">
           {issues.length === 0 ? (
             <>
               <CircleCheck className={`mt-0.5 size-4 shrink-0 ${STATUS_COLOR.OK}`} />
@@ -52,8 +52,51 @@ export const LineupCheck = ({ clubId, lineup }: Props) => {
           {t(open ? "lineup.hide" : "lineup.details")}
         </Button>
       </div>
-      {open && <LineupDetails clubId={clubId} lineup={lineup} />}
+      {open ? (
+        <LineupDetails clubId={clubId} lineup={lineup} />
+      ) : (
+        <ul className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+          {lineup.sections
+            .filter((section) => !!section.minLineup)
+            .map((section) => (
+              <SeatRow key={section.sectionId} section={section} />
+            ))}
+        </ul>
+      )}
     </div>
+  )
+}
+
+/** One dot per needed seat: filled for a yes, brass for a maybe, hollow for a gap. */
+const SeatRow = ({ section }: { section: LineupSection }) => {
+  const { t } = useTranslation()
+  const needed = section.minLineup ?? 0
+  const yes = Math.min(section.yesCount, needed)
+  const maybe = Math.min(section.maybeCount, needed - yes)
+  return (
+    <li className="flex items-center justify-between gap-3">
+      <span className="min-w-0 truncate">{section.sectionName}</span>
+      <span className="sr-only">
+        {t("lineup.count.yes", { count: section.yesCount })}, {t("lineup.min", { count: needed })}
+      </span>
+      <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+        {needed <= 8 ? (
+          Array.from({ length: needed }, (_, seat) => (
+            <span
+              key={seat}
+              className={
+                "size-3 rounded-full " +
+                (seat < yes ? "bg-ok" : seat < yes + maybe ? "bg-brass" : "border-destructive border-2")
+              }
+            />
+          ))
+        ) : (
+          <span className={STATUS_COLOR[section.status ?? "UNSURE"]}>
+            {section.yesCount}/{needed}
+          </span>
+        )}
+      </span>
+    </li>
   )
 }
 
@@ -72,10 +115,10 @@ const LineupDetails = ({ clubId, lineup }: Props) => {
           <SectionRow key={section.sectionId} section={section} />
         ))}
       </ul>
-      {isError && <p className="text-xs text-red-600">{t("lineup.loadFailed")}</p>}
-      {shown.namesHidden && <p className="text-muted-foreground text-xs">{t("lineup.namesHidden")}</p>}
+      {isError && <p className="text-sm text-destructive">{t("lineup.loadFailed")}</p>}
+      {shown.namesHidden && <p className="text-muted-foreground text-sm">{t("lineup.namesHidden")}</p>}
       {shown.unassignedCount > 0 && (
-        <p className="text-muted-foreground text-xs">{t("lineup.unassigned", { count: shown.unassignedCount })}</p>
+        <p className="text-muted-foreground text-sm">{t("lineup.unassigned", { count: shown.unassignedCount })}</p>
       )}
     </div>
   )
@@ -88,15 +131,15 @@ const SectionRow = ({ section }: { section: LineupSection }) => {
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-medium">{section.sectionName}</span>
         {section.status && (
-          <span className={`text-xs font-medium ${STATUS_COLOR[section.status]}`}>
+          <span className={`text-sm font-medium ${STATUS_COLOR[section.status]}`}>
             {t(`lineup.status.${section.status}`)}
           </span>
         )}
-        <span className="text-muted-foreground text-xs">
+        <span className="text-muted-foreground text-sm">
           {section.minLineup ? t("lineup.min", { count: section.minLineup }) : t("lineup.noMin")}
         </span>
       </p>
-      <p className="text-xs">
+      <p className="text-sm">
         {[
           t("lineup.count.yes", { count: section.yesCount }),
           t("lineup.count.maybe", { count: section.maybeCount }),
@@ -108,7 +151,7 @@ const SectionRow = ({ section }: { section: LineupSection }) => {
           .join(" · ")}
       </p>
       {groupByAnswer(section.members ?? []).map(({ answer, names }) => (
-        <p key={answer} className="text-muted-foreground text-xs">
+        <p key={answer} className="text-muted-foreground text-sm">
           {t(`lineup.answer.${answer}`)}: {names.join(", ")}
         </p>
       ))}

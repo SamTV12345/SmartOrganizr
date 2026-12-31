@@ -34,14 +34,14 @@ export const Stepper: FC<StepperProps> = ({children}) => {
             {
                 children.map((_, i) => {
                     return <div key={i} className="flex-grow self-center">
-                        <span className="rounded-full bg-blue-700">
+                        <span className="rounded-full bg-primary">
                     {i < currentStep ? <CircleCheckIcon/> : <CircleCheck/>}
                     </span></div>
                 })
             }
 
         </div>
-        <div className="bg-gray-50 mt-5 p-2 rounded">
+        <div className="bg-muted mt-5 p-2 rounded">
             {
                 currentStepper
             }

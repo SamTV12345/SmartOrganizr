@@ -3,7 +3,7 @@ import {useKeycloak} from "@/src/Keycloak/useKeycloak";
 import {EventModel, StatusModel} from "@/src/models/EventModel";
 import {useTranslation} from "react-i18next";
 import {EventCard} from "@/src/components/EventCard";
-import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
+import {Card, CardContent} from "@/components/ui/card";
 import {useState} from "react";
 import {EventDetailDialog} from "@/src/components/EventDetailDialog";
 import {ClubEventsSection} from "@/src/components/ClubEventsSection";
@@ -17,7 +17,7 @@ export const EventView = ()=> {
   // Stable for the component lifetime: recomputing on each render would change the
   // query key every render and trigger an infinite refetch loop.
   const [since] = useState(() => new Date().toISOString())
-  const [tab, setTab] = useState<"feed" | "club">("feed")
+  const [chosenTab, setTab] = useState<"feed" | "club" | null>(null)
 
   const {data} = $api.useQuery("get", "/v1/events/{userId}", {
     params: {
@@ -32,54 +32,38 @@ export const EventView = ()=> {
     return aTime - bTime
   })
 
+  // Without a synced feed the club events are what there is to see.
+  const tab = chosenTab ?? (data && events.length === 0 ? "club" : "feed")
+
   const acceptedCount = events.filter((event) => event.status === StatusModel.Ok).length
   const declinedCount = events.filter((event) => event.status === StatusModel.Deny).length
   const openCount = events.filter((event) => event.status === StatusModel.NotYetDecided).length
 
   return (
-    <section className="space-y-4 p-4 md:p-6">
-      <header className="space-y-2">
-        <h2 className="text-2xl font-bold">{t('my-dates')}</h2>
-        <p className="text-muted-foreground text-sm">{t('event-current')}</p>
+    <section className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
+      <header>
+        <h1 className="text-3xl font-bold md:text-4xl">{t('my-dates')}</h1>
+        <p className="text-muted-foreground mt-1">{t('event-current')}</p>
       </header>
 
       <div className="flex gap-2">
-        <Button variant={tab === "feed" ? "default" : "outline"} size="sm" onClick={() => setTab("feed")}>
-          {t("synced-feed")}
-        </Button>
-        <Button variant={tab === "club" ? "default" : "outline"} size="sm" onClick={() => setTab("club")}>
-          {t("club-events")}
-        </Button>
+        {(["feed", "club"] as const).map((value) => (
+          <Button
+            key={value}
+            variant={tab === value ? "secondary" : "ghost"}
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+          >
+            {t(value === "feed" ? "synced-feed" : "club-events")}
+          </Button>
+        ))}
       </div>
 
       {tab === "feed" && (
         <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">{t("events.total")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold">{events.length}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">{t("events.accepted")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-green-600">{acceptedCount}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">{t("events.openOrDeclined")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold">{openCount + declinedCount}</div>
-          </CardContent>
-        </Card>
-      </div>
+      <p className="text-muted-foreground">
+        {t("events.total")}: {events.length} · {t("events.accepted")}: {acceptedCount} · {t("events.openOrDeclined")}: {openCount + declinedCount}
+      </p>
 
       {events.length === 0 ? (
         <Card>

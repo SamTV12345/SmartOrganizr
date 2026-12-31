@@ -279,7 +279,23 @@
     "reinstate": "Undo cancellation",
     "showResponses": "Show responses",
     "upcoming": "Upcoming",
-    "past": "Past"
+    "past": "Past",
+    "card": {
+      "yesShort": "coming",
+      "maybeShort": "maybe",
+      "openShort": "open",
+      "noShort": "declined",
+      "program": "Program",
+      "programEmpty": "No program yet.",
+      "programEdit": "Open program",
+      "play": "Play mode",
+      "lineupTitle": "Lineup",
+      "myAnswer": "Your answer",
+      "minutes": "{{count}} min",
+      "empty": "No events."
+    },
+    "respondFailed": "Your answer could not be saved.",
+    "saveFailed": "The event could not be saved."
   },
   "gema": {
     "open": "Work list for GEMA",
@@ -848,7 +864,16 @@
     "rolesPerMember": {
       "title": "Roles per member",
       "hint": "A role is always the relationship between a member and the club."
-    }
+    },
+    "group": {
+      "austausch": "Exchange",
+      "mitglieder": "Members",
+      "einstellungen": "Settings"
+    },
+    "areas": "Club areas",
+    "subAreas": "View",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members"
   },
   "messages": {
     "title": "My messages",
@@ -981,7 +1006,16 @@
   "nav": {
     "navigation": "Navigation",
     "open": "Open navigation",
-    "chooseHere": "Please choose"
+    "chooseHere": "Please choose",
+    "start": "Home",
+    "messages": "Messages",
+    "sheets": "Sheet music",
+    "clubs": "Clubs",
+    "club": "Club",
+    "chat": "Chat",
+    "more": "More",
+    "profile": "Profile",
+    "quick": "Quick access"
   },
   "authorPage": {
     "namePlaceholder": "Enter a composer's name"
@@ -1238,5 +1272,39 @@
         "info": "Concert pitch, four valves"
       }
     }
+  },
+  "home": {
+    "greeting": "Hello {{name}}",
+    "greetingPlain": "Hello",
+    "openAnswers_one": "One event is still waiting for your answer.",
+    "openAnswers_other": "{{count}} events are still waiting for your answer.",
+    "allAnswered": "Everything answered.",
+    "searchSheets": "Search sheet music",
+    "next": "Next event",
+    "noNext": "No event planned",
+    "noNextHint": "As soon as your club adds an event, it shows up here.",
+    "practice": "Practise for it",
+    "noPractice": "No practice hints yet.",
+    "openSheets": "Open sheet music",
+    "bars": "Bars {{bars}}",
+    "weeks": "The next four weeks",
+    "allDates": "All events",
+    "open": "Still open",
+    "news": "News from your clubs",
+    "newsEmpty": "Nothing new right now.",
+    "unread_one": "{{count}} new message",
+    "unread_other": "{{count}} new messages",
+    "inventory": "Inventory",
+    "answerGroup": "Answer for {{event}}"
+  },
+  "sheets": {
+    "title": "Sheet music",
+    "sections": "Sections",
+    "search": "Search",
+    "startInventory": "Start inventory",
+    "add": "Add",
+    "rootFolders": "Folders",
+    "emptyFolders": "No folders yet. Create the first one above.",
+    "emptyConcerts": "No concerts yet."
   }
 }

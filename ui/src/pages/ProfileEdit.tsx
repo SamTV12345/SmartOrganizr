@@ -34,18 +34,18 @@ export const ProfileEdit = () => {
     };
 
     return (
-        <main className="from-background to-muted/30 min-h-[calc(100dvh-3.5rem)] bg-gradient-to-b px-4 py-6 md:px-8 md:py-10">
+        <main className="px-4 py-6 md:px-8 md:py-9">
             <div className="mx-auto w-full max-w-6xl space-y-6">
                 <header className="space-y-2">
-                    <h1 className="text-3xl font-semibold tracking-tight">{t("profilePage.title")}</h1>
+                    <h1 className="text-3xl font-bold md:text-4xl">{t("profilePage.title")}</h1>
                     <p className="text-muted-foreground text-sm">{t("profilePage.subtitle")}</p>
                 </header>
 
                 <Card>
-                    <CardHeader className="border-b">
+                    <CardHeader>
                         <CardTitle>{t("appearance")}</CardTitle>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-4 pt-6 md:flex-row md:items-center md:justify-between">
+                    <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                         <div className="text-muted-foreground text-sm">
                             {t("currentTheme")}: <span className="text-foreground font-medium">{themeLabel}</span>
                         </div>
@@ -71,10 +71,10 @@ export const ProfileEdit = () => {
                 </Card>
 
                 <Card>
-                    <CardHeader className="border-b">
+                    <CardHeader>
                         <CardTitle>{t("profilePage.language")}</CardTitle>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-4 pt-6 md:flex-row md:items-center md:justify-between">
+                    <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                         <div className="text-muted-foreground text-sm">{t("profilePage.languageHint")}</div>
                         <div className="flex gap-2">
                             {LANGUAGES.map((language) => (

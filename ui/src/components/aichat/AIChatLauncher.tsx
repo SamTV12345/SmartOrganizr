@@ -25,7 +25,7 @@ export const AIChatLauncher = () => {
     // The launcher used to be md-only, which hid the assistant on phones
     // entirely. The panel itself goes full-screen below sm.
     return (
-        <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+        <div className="fixed right-4 bottom-24 md:bottom-4 z-40 flex flex-col items-end gap-2">
             {isOpen && <AIChatPanel />}
             {!isOpen && (
                 <button

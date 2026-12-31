@@ -126,7 +126,7 @@ export const InviteAcceptView: FC = () => {
                                         </Button>
                                     </div>
                                     {completeMutation.isSuccess && (
-                                        <p className="text-sm text-emerald-600">{t("invite.accountCreated")}</p>
+                                        <p className="text-sm text-ok">{t("invite.accountCreated")}</p>
                                     )}
                                     {completeMutation.isError && <p className="text-sm text-destructive">{t("invite.accountFailed")}</p>}
                                 </div>

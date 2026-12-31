@@ -121,9 +121,9 @@ export const ClubFilesSection: FC<Props> = ({ clubId, canWrite }) => {
                             </div>
                         )}
                         {uploadMutation.isError && (
-                            <p className="text-sm text-red-500">{t("files.upload-failed")}</p>
+                            <p className="text-sm text-destructive">{t("files.upload-failed")}</p>
                         )}
-                        {error && <p className="text-sm text-red-500">{error}</p>}
+                        {error && <p className="text-sm text-destructive">{error}</p>}
                     </CardContent>
                 </Card>
             )}
@@ -148,7 +148,7 @@ export const ClubFilesSection: FC<Props> = ({ clubId, canWrite }) => {
                                     {canWrite && (
                                         <AlertDialog>
                                             <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>
-                                                <Trash2 className="size-4 text-red-500" />
+                                                <Trash2 className="size-4 text-destructive" />
                                             </AlertDialogTrigger>
                                             <AlertDialogContent>
                                                 <AlertDialogHeader>

@@ -160,10 +160,10 @@ const formSchema = z.object({
         inviteMutation.mutate(emails)
     }
 
-    return <div className="md:ml-8 mt-4 md:mr-4">
-        <h2 className="text-2xl font-bold">{t('create-club')}</h2>
+    return <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
+        <h1 className="text-3xl font-bold md:text-4xl">{t('create-club')}</h1>
         {createdClub && (
-            <div className="mt-4 max-w-2xl space-y-4 rounded border bg-card p-4">
+            <div className="mt-4 max-w-2xl space-y-4 rounded-2xl border bg-card p-5">
                 <h3 className="text-xl font-semibold">{t("club-create-success-title")}</h3>
                 <p className="text-sm text-muted-foreground">
                     {t("club-create-success-description", { name: createdClub.name })}
@@ -341,7 +341,11 @@ const formSchema = z.object({
                             render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>{t("club-feedback-visibility")}</FormLabel>
-                                    <Select value={field.value} onValueChange={field.onChange}>
+                                    <Select
+                                value={field.value}
+                                items={visibilityOptions.map((option) => ({ value: option, label: t(`club-visibility-${option}`) }))}
+                                onValueChange={field.onChange}
+                            >
                                         <FormControl>
                                             <SelectTrigger className="w-full">
                                                 <SelectValue />
@@ -365,7 +369,11 @@ const formSchema = z.object({
                             render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>{t("club-reason-visibility")}</FormLabel>
-                                    <Select value={field.value} onValueChange={field.onChange}>
+                                    <Select
+                                value={field.value}
+                                items={visibilityOptions.map((option) => ({ value: option, label: t(`club-visibility-${option}`) }))}
+                                onValueChange={field.onChange}
+                            >
                                         <FormControl>
                                             <SelectTrigger className="w-full">
                                                 <SelectValue />

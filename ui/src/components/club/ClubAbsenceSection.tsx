@@ -158,7 +158,7 @@ export const ClubAbsenceSection: FC<Props> = ({ clubId, canManage }) => {
                                     <AlertDialogTrigger
                                         render={<Button variant="ghost" size="sm" aria-label={t("absence.delete") as string} />}
                                     >
-                                        <Trash2 className="size-4 text-red-500" />
+                                        <Trash2 className="size-4 text-destructive" />
                                     </AlertDialogTrigger>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>

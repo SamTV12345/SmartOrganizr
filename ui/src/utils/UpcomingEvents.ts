@@ -9,6 +9,9 @@ export type UpcomingItem = {
     clubName?: string;
     /** Set for club events; needed to open the event program in the play mode. */
     clubId?: string;
+    eventType?: string;
+    /** The event concerns one section (Register) only. */
+    sectionBound?: boolean;
 };
 
 type FeedEvent = { uid?: string; summary?: string; startDate?: string; location?: string };
@@ -20,6 +23,8 @@ type ClubEvent = {
     clubName?: string;
     clubId?: string;
     cancelled?: boolean;
+    eventType?: string;
+    sectionId?: string;
 };
 
 const NO_DATE = Number.MAX_SAFE_INTEGER;
@@ -57,6 +62,8 @@ export const mergeUpcoming = (
             origin: "club",
             clubName: event.clubName,
             clubId: event.clubId,
+            eventType: event.eventType,
+            sectionBound: !!event.sectionId,
         });
     }
     return items.sort((a, b) => startsAt(a) - startsAt(b)).slice(0, limit);

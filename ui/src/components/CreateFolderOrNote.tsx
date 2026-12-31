@@ -818,12 +818,13 @@ export function CreateFolderOrNote() {
                 setOpen(nextOpen);
             }}
         >
-            <DialogTrigger render={<Button variant="outline" className="float-right mr-5 mt-5" />}>
+            <DialogTrigger render={<Button />}>
                 <PlusIcon />
+                {t("sheets.add")}
             </DialogTrigger>
 
             <DialogContent>
-                <DialogTitle className="border-b pb-2 text-3xl font-semibold">
+                <DialogTitle className="border-b pb-3">
                     Ordner oder Musiknote erstellen
                 </DialogTitle>
 
@@ -1039,7 +1040,7 @@ export function CreateFolderOrNote() {
                                         </p>
                                     )}
                                     {!scanError && scannedPdfContent && (
-                                        <p className="text-sm text-emerald-600">
+                                        <p className="text-sm text-ok">
                                             {t("scanImageWillBeUploaded")}
                                         </p>
                                     )}

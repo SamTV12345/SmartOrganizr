@@ -80,7 +80,7 @@ export const KonzertMeisterRestURL = ()=>{
     })
 
     return <Card>
-        <CardHeader className="bg-muted/40 border-b">
+        <CardHeader>
             <CardTitle>{t("profilePage.konzertmeisterUrl")}</CardTitle>
         </CardHeader>
         <CardContent>

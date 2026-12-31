@@ -36,7 +36,6 @@ export const RehearsalPrepToggle = (props: Props) => {
     <div className="space-y-2">
       <Button
         variant="ghost"
-        size="sm"
         className="-ml-2 px-2"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -71,7 +70,7 @@ const RehearsalPrepSection = ({ clubId, eventId, canManage = false }: Props) => 
   const failed = reorder.isError || remove.isError || practice.isError
 
   if (isLoading) return null
-  if (isError) return <p className="text-sm text-red-600">{t("rehearsalPrep.loadFailed")}</p>
+  if (isError) return <p className="text-sm text-destructive">{t("rehearsalPrep.loadFailed")}</p>
 
   return (
     <div className="space-y-3 rounded-lg border p-3" data-testid="rehearsal-prep">
@@ -124,7 +123,7 @@ const RehearsalPrepSection = ({ clubId, eventId, canManage = false }: Props) => 
                     )}
                     {hint.sectionName && (
                       <span
-                        className={`rounded px-1.5 py-0.5 text-xs ${hint.forMe ? "bg-accentDark text-white" : "bg-muted text-muted-foreground"}`}
+                        className={`rounded px-1.5 py-0.5 text-xs ${hint.forMe ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                       >
                         {hint.sectionName}
                       </span>
@@ -161,7 +160,7 @@ const RehearsalPrepSection = ({ clubId, eventId, canManage = false }: Props) => 
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="px-2" aria-label={t("rehearsalPrep.delete")} />}>
-                            <Trash2 className="size-4 text-red-500" />
+                            <Trash2 className="size-4 text-destructive" />
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
@@ -186,7 +185,7 @@ const RehearsalPrepSection = ({ clubId, eventId, canManage = false }: Props) => 
         </ul>
       )}
 
-      {failed && <p className="text-sm text-red-600" role="alert">{t("rehearsalPrep.saveFailed")}</p>}
+      {failed && <p className="text-sm text-destructive" role="alert">{t("rehearsalPrep.saveFailed")}</p>}
       {hints.length > 0 && <p className="text-muted-foreground text-xs">{t("rehearsalPrep.private")}</p>}
 
       {canManage &&
@@ -238,7 +237,7 @@ const OpenSheetMusic = ({ clubId, eventId, hint }: { clubId: string; eventId: st
         <FileMusic className="size-4" />
         {t("rehearsalPrep.open")}
       </Button>
-      {failed && <span className="text-xs text-red-600">{t("rehearsalPrep.openFailed")}</span>}
+      {failed && <span className="text-xs text-destructive">{t("rehearsalPrep.openFailed")}</span>}
     </>
   )
 }
@@ -352,7 +351,7 @@ const HintForm = ({ clubId, eventId, hint, onDone }: { clubId: string; eventId: 
           <Input id={`${id}-to`} type="number" min={1} max={9999} value={barTo} onChange={(e) => setBarTo(e.target.value)} />
         </div>
       </div>
-      {!bars && <p className="text-sm text-red-600">{t("rehearsalPrep.barsInvalid")}</p>}
+      {!bars && <p className="text-sm text-destructive">{t("rehearsalPrep.barsInvalid")}</p>}
       <div className="grid gap-2">
         <Label htmlFor={`${id}-text`}>{t("rehearsalPrep.text")}</Label>
         <Textarea
@@ -363,7 +362,7 @@ const HintForm = ({ clubId, eventId, hint, onDone }: { clubId: string; eventId: 
           onChange={(e) => setText(e.target.value)}
         />
       </div>
-      {(create.isError || update.isError) && <p className="text-sm text-red-600" role="alert">{t("rehearsalPrep.saveFailed")}</p>}
+      {(create.isError || update.isError) && <p className="text-sm text-destructive" role="alert">{t("rehearsalPrep.saveFailed")}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={!title.trim() || !bars || pending}>
           {t("rehearsalPrep.save")}

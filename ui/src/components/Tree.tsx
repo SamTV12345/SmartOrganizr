@@ -1,4 +1,4 @@
-import React, { FC, useMemo, useState } from "react";
+import React, { FC, useEffect, useMemo, useState } from "react";
 import "./Tree.css";
 import { ElementItem, isNote } from "../models/ElementItem";
 import { http as axios, parentDecksQueryKey } from "@/src/api/client";
@@ -30,7 +30,26 @@ type TreeNodeProps = {
 
 interface TreeProps {
     data: TreeData[];
+    /** Start with the given folders expanded and their content loaded. */
+    defaultOpen?: boolean;
 }
+
+/** Moves a folder or piece into another folder, on the server and in the cache. */
+export const useMoveElement = () => {
+    const queryClient = useQueryClient();
+    return (element: TreeData, folderId: string) => {
+        axios
+            .patch(apiURL + `/v1/elements/${element.id}/${folderId}`)
+            .then(() => {
+                queryClient.setQueryData(parentDecksQueryKey, (folders: ElementItem[] = []) =>
+                    addChild(element, deleteChild(element.id, folders), folderId)
+                );
+            })
+            .catch((error) => {
+                console.log(error);
+            });
+    };
+};
 
 const collectFolderIds = (nodes: ElementItem[]): string[] => {
     const ids: string[] = [];
@@ -43,26 +62,18 @@ const collectFolderIds = (nodes: ElementItem[]): string[] => {
     return ids;
 };
 
-export const TreeElement: FC<TreeProps> = ({ data }) => {
+export const TreeElement: FC<TreeProps> = ({ data, defaultOpen = false }) => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
     const loadedFolders = useAppSelector((state) => state.commonReducer.loadedFolders);
     const queryClient = useQueryClient();
-    const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+    const [expandedIds, setExpandedIds] = useState<Set<string>>(
+        () => new Set(defaultOpen ? data.map((element) => element.id) : [])
+    );
 
     const allKnownFolderIds = useMemo(() => collectFolderIds(data), [data]);
 
-    const onToggleFolder = async (event: FolderItem) => {
-        setExpandedIds((prev) => {
-            const next = new Set(prev);
-            if (next.has(event.id)) {
-                next.delete(event.id);
-            } else {
-                next.add(event.id);
-            }
-            return next;
-        });
-
+    const loadChildren = async (event: FolderItem) => {
         if (!loadedFolders.includes(event.id)) {
             dispatch(setLoadedFolders(event.id));
             try {
@@ -77,6 +88,27 @@ export const TreeElement: FC<TreeProps> = ({ data }) => {
             }
         }
     };
+
+    const onToggleFolder = async (event: FolderItem) => {
+        setExpandedIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(event.id)) {
+                next.delete(event.id);
+            } else {
+                next.add(event.id);
+            }
+            return next;
+        });
+
+        await loadChildren(event);
+    };
+
+    useEffect(() => {
+        if (!defaultOpen) return;
+        for (const element of data) if (element.type === "folder") void loadChildren(element);
+        // Only once: the parent remounts the tree for another folder.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     return (
         <div className="tree-shell">
@@ -132,24 +164,7 @@ const TreeNode: FC<TreeNodeProps> = ({
         ev.dataTransfer.setData("id", JSON.stringify(id));
     };
 
-    const moveToFolder = async (element: TreeData, keyNum: string) => {
-        await new Promise<ElementItem[]>(() => {
-            axios
-                .patch(apiURL + `/v1/elements/${element.id}/${keyNum}`)
-                .then(() => {
-                    queryClient.setQueryData(parentDecksQueryKey, (folders: ElementItem[] = []) => {
-                        return addChild(
-                            element,
-                            deleteChild(element.id, folders),
-                            keyNum
-                        );
-                    });
-                })
-                .catch((error) => {
-                    console.log(error);
-                });
-        });
-    };
+    const moveToFolder = useMoveElement();
 
     const openPDFInNewTab = (base64URL: string) => {
         const win = window.open();

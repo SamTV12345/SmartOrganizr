@@ -32,9 +32,9 @@ export const AppStatusToasts = () => {
     if (!lastError && !updateAvailable && !reminder) return null;
 
     return (
-        <div className="fixed bottom-4 left-1/2 z-50 flex w-max max-w-[90vw] -translate-x-1/2 flex-col gap-2">
+        <div className="fixed bottom-24 left-1/2 md:bottom-4 z-50 flex w-max max-w-[90vw] -translate-x-1/2 flex-col gap-2">
             {lastError && (
-                <div role="alert" className="flex items-center gap-3 rounded-md bg-red-700 px-4 py-2 text-sm text-white shadow-lg">
+                <div role="alert" className="flex items-center gap-3 rounded-md bg-destructive text-background px-4 py-2 text-sm shadow-lg">
                     <span>{t("offline.syncFailed")}</span>
                     <button
                         type="button"
@@ -58,7 +58,7 @@ export const AppStatusToasts = () => {
                 </div>
             )}
             {updateAvailable && (
-                <div role="status" className="flex items-center gap-3 rounded-md bg-gray-800 px-4 py-2 text-sm text-white shadow-lg">
+                <div role="status" className="flex items-center gap-3 rounded-md bg-hero-deep px-4 py-2 text-sm text-white shadow-lg">
                     <span>{t("offline.updateAvailable")}</span>
                     <Button size="sm" variant="secondary" onClick={() => window.location.reload()}>
                         {t("offline.reload")}

@@ -159,16 +159,16 @@ export const NoteDetailView = () => {
     }
 
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 md:px-6 md:py-8">
-            <section className="rounded-2xl border bg-gradient-to-br from-primary/10 via-background to-secondary/30 p-6">
+        <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
+            <section>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-semibold tracking-tight">{currentNote.name}</h1>
-                        <p className="text-muted-foreground mt-2 text-sm">
+                        <h1 className="text-3xl font-bold md:text-4xl">{currentNote.name}</h1>
+                        <p className="text-muted-foreground mt-1">
                             {currentNote.author?.name} · {currentNote.parent?.name}
                         </p>
                         {lastSeen?.lastSeenAt && (
-                            <p className="text-muted-foreground mt-1 text-xs">
+                            <p className="text-muted-foreground mt-1 text-sm">
                                 {t("inventory.lastSeen", {
                                     folder: lastSeen.lastSeenFolder,
                                     date: formatDateOnly(lastSeen.lastSeenAt),
@@ -284,7 +284,7 @@ export const NoteDetailView = () => {
                                 {t("download-pdf")}
                             </Button>
                         </div>
-                        {pdfError && <p className="text-sm text-red-500">{t("pdf-load-failed")}</p>}
+                        {pdfError && <p className="text-sm text-destructive">{t("pdf-load-failed")}</p>}
                         {showPdf && pdfUrl && (
                             <iframe
                                 src={pdfUrl}

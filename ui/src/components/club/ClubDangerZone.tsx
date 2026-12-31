@@ -45,9 +45,9 @@ export const ClubDangerZone = ({ clubId, clubName, isLeiter, isLastLeiter }: Pro
     })
 
     return (
-        <Card className="border-red-300 dark:border-red-900">
+        <Card className="border-destructive/50">
             <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-red-600">
+                <CardTitle className="flex items-center gap-2 text-destructive">
                     <TriangleAlert className="size-5" />
                     {t("club-danger-zone")}
                 </CardTitle>

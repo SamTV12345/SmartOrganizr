@@ -9,7 +9,7 @@ export function WikidataBadge({ id }: { id?: string | null }) {
     return (
         <span
             title={t("wikidata.badgeTitle", "Aus Wikidata angereichert ({{id}})", { id })}
-            className="ml-2 inline-flex items-center rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+            className="ml-2 inline-flex items-center rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accentDark "
         >
             W
         </span>
