@@ -149,9 +149,11 @@ werden.
 - **Wörter**: alles ab drei Buchstaben, dazu „a 2“, „D.C.“. Über der ersten Zeile eines Blatts zählen Titel
   und Namen nicht dazu.
 
-Gemessen an zwei selbst gesetzten Blättern (31 Texte, 6 Übungszeichen, 23 Triller und andere Verzierungen),
-je drei „Fotos“ in zwei Notenschriften: alle Tempoangaben und Wörter richtig. Einmal wurde eine Fermate zum
-Triller, ein eingerahmtes „Trio“ stand auf Fotos ohne Rahmen da.
+Gemessen an zwei selbst gesetzten Blättern in zwei Notenschriften, je drei „Fotos“ und das saubere Bild: Alle
+Tonhöhen, Notenwerte und Tempoangaben stimmten. Bekannte Fehler: Eine Fermate direkt unter einer Tempoangabe
+wurde auf allen sechs Fotos zum Triller, einmal wurde ein Mordent zum Triller. Auf zwei Fotos verschmolz ein Triller mit
+dem Text daneben („trpoco rit.“). Ein eingerahmtes „Trio“ stand auf Fotos ohne Rahmen da. Mit echten Noten
+ist noch nicht gemessen.
 
 ## Tests
 
