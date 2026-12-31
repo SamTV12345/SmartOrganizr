@@ -1,6 +1,6 @@
 import type { Transposition } from "@/src/player/practice/tuning"
 import type { ScoreTransposition } from "./transpose"
-import { child, type Score, type ScoreMeasure, type ScoreNote, SEMITONES } from "./scoreNotes"
+import { type Score, type ScoreMeasure, type ScoreNote, SEMITONES } from "./scoreNotes"
 
 /** What is to be played, with times in parts of a whole note. */
 export interface Sound {
@@ -111,6 +111,48 @@ const soundOf = (note: ScoreNote, start: number, volume: number, offset: number)
     }
 }
 
+/** A section to practice is played once through, without its repeats. */
+const orderOf = (measures: ScoreMeasure[], range: MeasureRange | undefined): number[] => {
+    if (!range) return playOrder(measures)
+    return measures.map((_, i) => i).filter((i) => i >= range.from && i <= range.to)
+}
+
+/** Collects the sounds, measure by measure; ties go on from one into the next. */
+class SoundCollector {
+    readonly sounds: Sound[] = []
+    private held = new Map<string, Sound>()
+
+    addMeasure(notes: ScoreNote[], time: number, soundAt: (note: ScoreNote, start: number) => Sound) {
+        const held = this.held
+        this.held = new Map()
+        for (const note of notes) {
+            if (note.rest) continue
+            const sound = soundAt(note, time + note.start)
+            if (note.grace) this.sounds.push({ ...sound, start: Math.max(0, sound.start - GRACE_LENGTH), length: GRACE_LENGTH })
+            else this.addNote(note, sound, held)
+        }
+    }
+
+    /** `before` holds the notes tied over from the measure before. */
+    private addNote(note: ScoreNote, sound: Sound, before: Map<string, Sound>) {
+        const height = `${note.part}/${note.voice}/${note.step}${note.octave}`
+        const tied = isTiedTo(note, "stop") ? (this.held.get(height) ?? before.get(height)) : undefined
+        const goesOn = !!tied && Math.abs(tied.start + tied.length - sound.start) < 1e-6
+        if (goesOn) tied.length += sound.length
+        else this.sounds.push(sound)
+        if (isTiedTo(note, "start")) this.held.set(height, goesOn ? tied : sound)
+        else this.held.delete(height)
+    }
+}
+
+const marksOf = (notes: ScoreNote[], time: number, measure: number): Mark[] => {
+    const starting = new Map<number, ScoreNote[]>()
+    for (const note of notes) {
+        if (!note.grace) starting.set(time + note.start, [...(starting.get(time + note.start) ?? []), note])
+    }
+    return [...starting].sort(([a], [b]) => a - b).map(([start, group]) => ({ start, notes: group.map((note) => note.index), measure }))
+}
+
 /**
  * Works out what to play. It sounds as on the instrument the notes were written for, so it
  * fits when playing along; a chosen octave is added.
@@ -118,56 +160,23 @@ const soundOf = (note: ScoreNote, start: number, volume: number, offset: number)
 export const performanceOf = (score: Score, { from, octave }: ScoreTransposition, range?: MeasureRange): Performance => {
     const offset = SOUNDING[from] + 12 * octave
     const measures = score.parts[0] ?? []
-    const order = playOrder(measures).filter((i, k, all) => {
-        if (!range) return true
-        // A section to practice is played once through, without its repeats.
-        return i >= range.from && i <= range.to && all.indexOf(i) === k
-    })
-    const inMeasure = new Map<number, ScoreNote[]>()
-    for (const note of score.notes) inMeasure.set(note.measure, [...(inMeasure.get(note.measure) ?? []), note])
+    const order = orderOf(measures, range)
     const volumes = score.parts.map((_, part) => volumesOf(score, part))
+    const soundAt = (note: ScoreNote, start: number) => soundOf(note, start, volumes[note.part].get(note.element) ?? VOLUMES.mf, offset)
 
-    const sounds: Sound[] = []
+    const collector = new SoundCollector()
     const marks: Mark[] = []
-    // Notes held over by a tie, which the next one of the same height prolongs.
-    let held = new Map<string, Sound>()
     let time = 0
     for (const measure of order) {
-        const notes = inMeasure.get(measure) ?? []
-        const starting = new Map<number, number[]>()
-        const nextHeld = new Map<string, Sound>()
-        for (const note of notes) {
-            const start = time + note.start
-            if (!note.grace) starting.set(start, [...(starting.get(start) ?? []), note.index])
-            if (note.rest) continue
-            const height = `${note.part}/${note.voice}/${note.step}${note.octave}`
-            const before = nextHeld.get(height) ?? held.get(height)
-            const sound = soundOf(note, start, volumes[note.part].get(note.element) ?? VOLUMES.mf, offset)
-            let playing = sound
-            if (note.grace) {
-                Object.assign(sound, { start: Math.max(0, start - GRACE_LENGTH), length: GRACE_LENGTH })
-                sounds.push(sound)
-                continue
-            }
-            if (before && isTiedTo(note, "stop") && Math.abs(before.start + before.length - start) < 1e-6) {
-                before.length += sound.length
-                playing = before
-            } else {
-                sounds.push(sound)
-            }
-            if (isTiedTo(note, "start")) nextHeld.set(height, playing)
-            else nextHeld.delete(height)
-        }
-        for (const [start, indexes] of [...starting].sort(([a], [b]) => a - b)) marks.push({ start, notes: indexes, measure })
-        held = nextHeld
+        const notes = score.notes.filter((note) => note.measure === measure)
+        collector.addMeasure(notes, time, soundAt)
+        marks.push(...marksOf(notes, time, measure))
         time += Math.max(...score.parts.map((part) => part[measure]?.length ?? 0))
     }
-    sounds.sort((a, b) => a.start - b.start)
-    const { beat, count } = beatOf(measures[order[0] ?? 0] ?? { beats: 4, beatType: 4 })
+    const sounds = collector.sounds.sort((a, b) => a.start - b.start)
+    const { beat, count } = beatOf(measures[order[0]] ?? { beats: 4, beatType: 4 })
     return { sounds, marks, length: time, beat, countIn: count }
 }
 
 /** Number of the first and last measure, for choosing a section. */
 export const measureNumbers = (score: Score): string[] => (score.parts[0] ?? []).map((measure) => measure.number)
-
-export const hasNotes = (score: Score) => score.notes.some((note) => child(note.element, "pitch"))

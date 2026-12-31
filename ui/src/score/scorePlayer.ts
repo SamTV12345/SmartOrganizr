@@ -130,20 +130,27 @@ export class ScorePlayer {
         // Phone calls or a sleeping tablet suspend the context.
         if (ctx.state !== "running") void ctx.resume().catch(() => undefined)
         const until = clock.positionAt(ctx.currentTime + LOOKAHEAD_S)
-        const { countIn, beat, sounds, length } = performance
-        while (this.options.countIn && this.click < countIn && (this.click - countIn) * beat <= until) {
+        if (this.options.countIn) this.scheduleClicks(ctx, bus, clock, performance, until)
+        this.scheduleSounds(ctx, bus, clock, performance, until)
+    }
+
+    private scheduleClicks(ctx: AudioContext, bus: GainNode, clock: PlayClock, { countIn, beat }: Performance, until: number) {
+        for (; this.click < countIn && (this.click - countIn) * beat <= until; this.click++) {
             this.playClick(ctx, bus, clock.timeAt((this.click - countIn) * beat), this.click === 0)
-            this.click++
         }
+    }
+
+    private scheduleSounds(ctx: AudioContext, bus: GainNode, clock: PlayClock, { sounds, length }: Performance, until: number) {
+        if (sounds.length === 0) return
         for (;;) {
             if (this.next >= sounds.length) {
-                if (!this.options.loop || sounds.length === 0 || (this.round + 1) * length > until) break
+                if (!this.options.loop || (this.round + 1) * length > until) return
                 this.next = 0
                 this.round++
             }
             const sound = sounds[this.next]
             const position = sound.start + this.round * length
-            if (position > until) break
+            if (position > until) return
             this.playSound(ctx, bus, sound, clock.timeAt(position), clock.seconds(sound.length))
             this.next++
         }

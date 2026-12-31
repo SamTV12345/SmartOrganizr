@@ -140,28 +140,36 @@ const applySigns = (score: Score, part: number, measure: number) => {
 
 const kindOf = (note: Element): Kind | undefined => KINDS.find((kind) => TYPES[kind] === textOf(note, "type"))
 
+type Beamed = { element: Element; levels: number }
+
+/** Kind of the beam at a level, or nothing. The first level decides who belongs together. */
+const beamAt = (group: Beamed[], i: number, level: number): string | undefined => {
+    const has = (k: number, wanted: number) => (group[k]?.levels ?? 0) >= wanted
+    if (!has(i, level)) return undefined
+    if (has(i - 1, level)) return has(i + 1, level) ? "continue" : "end"
+    if (has(i + 1, level)) return "begin"
+    if (has(i - 1, 1)) return "backward hook"
+    return has(i + 1, 1) ? "forward hook" : undefined
+}
+
 /** Joins short notes within a beat with beams again. */
 const applyBeams = (score: Score, part: number, measure: number) => {
     const { beats, beatType } = score.parts[part][measure]
     const beat = beatType === 8 && beats % 3 === 0 ? 3 / 8 : 1 / 4
-    const groups = new Map<string, { element: Element; levels: number }[]>()
-    for (const note of score.notes) {
-        if (note.part !== part || note.measure !== measure || note.grace) continue
-        removeAll(note.element, "beam")
-        if (note.chord) continue
-        const levels = note.rest ? 0 : Math.log2(kindOf(note.element) ?? 4) - 2
-        const group = `${note.voice}/${Math.floor(note.start / beat + 1e-6)}`
-        groups.set(group, [...(groups.get(group) ?? []), { element: note.element, levels }])
+    const notes = score.notes.filter((n) => n.part === part && n.measure === measure && !n.grace)
+    const groups = new Map<string, Beamed[]>()
+    for (const { element, chord, rest, voice, start } of notes) {
+        removeAll(element, "beam")
+        if (chord) continue
+        const levels = rest ? 0 : Math.log2(kindOf(element) ?? 4) - 2
+        const group = `${voice}/${Math.floor(start / beat + 1e-6)}`
+        groups.set(group, [...(groups.get(group) ?? []), { element, levels }])
     }
     for (const group of groups.values()) {
-        for (let level = 1; level <= 3; level++) {
-            // The first level decides who belongs together; the others only join within it.
-            const has = (i: number) => (group[i]?.levels ?? 0) >= level
-            const joined = (i: number, k: number) => (group[i]?.levels ?? 0) >= 1 && (group[k]?.levels ?? 0) >= 1
+        for (const level of [1, 2, 3]) {
             group.forEach(({ element }, i) => {
-                if (!has(i) || (!joined(i, i - 1) && !joined(i, i + 1))) return
-                const kind = has(i - 1) ? (has(i + 1) ? "continue" : "end") : has(i + 1) ? "begin" : joined(i, i - 1) ? "backward hook" : "forward hook"
-                put(element, create(element, "beam", kind, { number: String(level) }))
+                const kind = beamAt(group, i, level)
+                if (kind) put(element, create(element, "beam", kind, { number: String(level) }))
             })
         }
     }
