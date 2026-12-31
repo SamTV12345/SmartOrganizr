@@ -21,6 +21,8 @@ export interface Segment {
     text: string
     x: number
     y: number
+    width: number
+    height: number
 }
 
 /** A gap this many letter heights wide separates two texts. */
@@ -42,8 +44,11 @@ export const segmentsOf = (words: Word[]): Segment[] => {
         let end = -Infinity
         for (const word of line) {
             const current = segments[segments.length - 1]
-            if (word.x - end < word.height * PAPER * GAP) current.text += ` ${word.text}`
-            else segments.push({ text: word.text, x: word.x, y: word.y })
+            if (word.x - end < word.height * PAPER * GAP) {
+                current.text += ` ${word.text}`
+                current.width = word.x + word.width - current.x
+                current.height = Math.max(current.height, word.height)
+            } else segments.push({ ...word })
             end = word.x + word.width
         }
     }

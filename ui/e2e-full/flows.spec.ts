@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { collection } from "../e2e/collectionPdf";
 import { test, expect } from "./fixtures";
 
@@ -289,6 +290,37 @@ test("special characters in names stay readable", async ({ page, data, request }
     const row = page.locator("div.rounded-lg").filter({ hasText: name }).last();
     await row.getByRole("button", { name: "Inventur starten" }).click();
     await expect(page.getByText(`Inventur: ${name}`)).toBeVisible();
+});
+
+test.describe("Titelseite fotografieren", () => {
+    // Dark and tilted, with staves below the text.
+    const photo = "../api_go/omr/testdata/title.jpg";
+
+    test("a new piece gets title, composer and arranger", async ({ page }) => {
+        await page.goto("/ui/noteManagement/folders");
+        await page.getByRole("button", { name: "Hinzufügen" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("radio", { name: "Stück" }).click();
+        await dialog.locator('input[type="file"][capture]').first().setInputFiles(photo);
+        const field = (name: string) => dialog.getByRole("textbox", { name });
+        await expect(field("Titel")).toHaveValue("Des Großen Kurfürsten Reitermarsch", { timeout: 30_000 });
+        await expect(field("Komponist*in")).toHaveValue("Cuno Graf von Moltke");
+        await expect(field("Arrangeur*in")).toHaveValue("Friedrich Deisenroth");
+        await expect(field("Beschreibung")).toHaveValue("1. Posaune in C\nAM II, 72");
+    });
+
+    test("the inventory finds the piece by its photo", async ({ page, data, request }) => {
+        const api = "http://localhost:8080/api/v1";
+        const folder = await (await request.post(`${api}/elements/folders`, { data: { name: `Reiter ${data.run}`, description: "" } })).json();
+        for (const name of ["Des Großen Kurfürsten Reitermarsch", "Kaiserjägermarsch"]) {
+            await request.post(`${api}/elements/notes`, { data: { name, description: "", numberOfPages: 1, parentId: folder.id, authorId: data.teike.id } });
+        }
+        await page.goto("/ui/inventory");
+        await page.locator("div.rounded-lg").filter({ hasText: `Reiter ${data.run}` }).last().getByRole("button", { name: "Inventur starten" }).click();
+        await page.locator('input[type="file"]').setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: readFileSync(photo) });
+        await expect(page.getByText("Des Großen Kurfürsten Reitermarsch").first()).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByText("Kaiserjägermarsch")).toHaveCount(0);
+    });
 });
 
 test.describe("Notenarchiv", () => {

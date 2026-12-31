@@ -67,11 +67,11 @@ func TestMul(t *testing.T) {
 func TestConvolutions(t *testing.T) {
 	in := New(random(2*5*21*19), 2, 5, 21, 19)
 	for _, c := range []struct{ filters, group, size, stride, pad int }{
-		{7, 1, 3, 1, 1}, {6, 1, 1, 2, 0}, {64, 1, 7, 2, 3}, {5, 5, 7, 1, 3},
+		{7, 1, 3, 1, 1}, {6, 1, 1, 2, 0}, {64, 1, 7, 2, 3}, {5, 5, 7, 1, 3}, {5, 5, 5, 2, 2},
 	} {
 		weights := New(random(c.filters*5/c.group*c.size*c.size), c.filters, 5/c.group, c.size, c.size)
 		bias := New(random(c.filters), c.filters)
-		n := &node{ints: map[string][]int{"strides": {c.stride}, "pads": {c.pad}, "group": {c.group}}}
+		n := &node{ints: map[string][]int{"strides": {c.stride, 1}, "pads": {c.pad, c.pad, c.pad, c.pad}, "group": {c.group}}}
 		m := &Model{filters: map[*Tensor]*filters{}}
 		got := opConv(m, n, []*Tensor{in, weights, bias})[0]
 		expectClose(t, got.F, slowConvolution(in, weights, bias, newWindow(in, c.size, c.size, n)))
@@ -85,7 +85,7 @@ func slowConvolution(in, weights, bias *Tensor, w window) []float32 {
 			for at := range w.outH * w.outW {
 				sum := bias.F[f]
 				for k := range product(weights.Shape[1:]) {
-					channel, y, x := k/(w.h*w.w), k/w.w%w.h+at/w.outW*w.stride-w.pad, k%w.w+at%w.outW*w.stride-w.pad
+					channel, y, x := k/(w.h*w.w), k/w.w%w.h+at/w.outW*w.strideY-w.padY, k%w.w+at%w.outW*w.strideX-w.padX
 					if weights.Shape[1] == 1 {
 						channel = f
 					}

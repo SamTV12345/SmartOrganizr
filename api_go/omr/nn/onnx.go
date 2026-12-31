@@ -15,6 +15,7 @@ const (
 	typeFloat = 1
 	typeUint8 = 2
 	typeInt8  = 3
+	typeInt32 = 6
 	typeInt64 = 7
 )
 
@@ -145,6 +146,11 @@ func parseTensor(b []byte) (name string, t *Tensor, err error) {
 		t.I = raw.numbers
 		for i := 0; i+8 <= len(raw.bytes); i += 8 {
 			t.I = append(t.I, int(int64(binary.LittleEndian.Uint64(raw.bytes[i:]))))
+		}
+	case typeInt32:
+		t.I = raw.numbers
+		for i := 0; i+4 <= len(raw.bytes); i += 4 {
+			t.I = append(t.I, int(int32(binary.LittleEndian.Uint32(raw.bytes[i:]))))
 		}
 	case typeFloat:
 		t.F = append(raw.floats, floats(raw.bytes)...)

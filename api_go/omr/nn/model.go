@@ -156,15 +156,37 @@ func init() {
 		"Gelu":    unary(func(x float32) float32 { return x / 2 * (1 + erf(x/math.Sqrt2)) }),
 		"Sigmoid": unary(func(x float32) float32 { return float32(1 / (1 + math.Exp(-float64(x)))) }),
 
-		"Conv": opConv,
+		"Sqrt": unary(func(x float32) float32 { return float32(math.Sqrt(float64(x))) }),
+		"HardSigmoid": func(_ *Model, n *node, in []*Tensor) []*Tensor {
+			alpha, beta := n.floats["alpha"], n.floats["beta"]
+			return one(each(in[0], func(x float32) float32 { return min(max(alpha*x+beta, 0), 1) }))
+		},
+		"Identity": func(_ *Model, _ *node, in []*Tensor) []*Tensor { return one(in[0]) },
+
+		"Conv":          opConv,
+		"ConvTranspose": func(_ *Model, _ *node, in []*Tensor) []*Tensor { return one(enlarge(in[0], in[1])) },
+		"AveragePool": func(_ *Model, n *node, in []*Tensor) []*Tensor {
+			size := n.ints["kernel_shape"]
+			return one(averagePool(in[0], newWindow(in[0], size[0], size[1], n)))
+		},
+		"GlobalAveragePool": func(_ *Model, n *node, in []*Tensor) []*Tensor {
+			return one(averagePool(in[0], newWindow(in[0], in[0].Shape[2], in[0].Shape[3], n)))
+		},
+		"BatchNormalization": func(_ *Model, n *node, in []*Tensor) []*Tensor {
+			return one(batchNorm(in[0], in[1], in[2], in[3], in[4], n.floats["epsilon"]))
+		},
 		"MaxPool": func(_ *Model, n *node, in []*Tensor) []*Tensor {
 			size := n.ints["kernel_shape"]
 			return one(maxPool(in[0], newWindow(in[0], size[0], size[1], n)))
 		},
 		"Resize": func(_ *Model, _ *node, in []*Tensor) []*Tensor {
+			if len(in) == 3 { // a factor instead of a size
+				return one(resizeNearest(in[0], in[0].Shape[2]*int(in[2].F[2]), in[0].Shape[3]*int(in[2].F[3])))
+			}
 			return one(resizeNearest(in[0], in[3].I[2], in[3].I[3]))
 		},
 		"Gemm":                   opGemm,
+		"MatMul":                 opMatMul,
 		"MatMulInteger":          opMatMulInteger,
 		"DynamicQuantizeLinear":  opQuantize,
 		"DequantizeLinear":       opDequantize,
@@ -208,8 +230,12 @@ func init() {
 func opConv(m *Model, n *node, in []*Tensor) []*Tensor {
 	weights := in[1]
 	w := newWindow(in[0], weights.Shape[2], weights.Shape[3], n)
+	var bias *Tensor
+	if len(in) > 2 {
+		bias = in[2]
+	}
 	if group := n.ints["group"]; len(group) > 0 && group[0] > 1 {
-		return one(depthwise(in[0], weights, in[2], w))
+		return one(depthwise(in[0], weights, bias, w))
 	}
 	m.mu.Lock()
 	packed := m.filters[weights]
@@ -218,7 +244,7 @@ func opConv(m *Model, n *node, in []*Tensor) []*Tensor {
 		m.filters[weights] = packed
 	}
 	m.mu.Unlock()
-	return one(packed.convolve(in[0], in[2], w))
+	return one(packed.convolve(in[0], bias, w))
 }
 
 func opGemm(m *Model, n *node, in []*Tensor) []*Tensor {
@@ -241,6 +267,29 @@ func opGemm(m *Model, n *node, in []*Tensor) []*Tensor {
 		}
 	}
 	return one(New(out, rows, b.n))
+}
+
+// opMatMul multiplies with weights, or two stacks of matrices one by one.
+func opMatMul(m *Model, _ *node, in []*Tensor) []*Tensor {
+	a, b := in[0], in[1]
+	height, inner, width := a.dim(-2), a.dim(-1), b.dim(-1)
+	shape := append(append([]int{}, a.Shape[:len(a.Shape)-1]...), width)
+	if len(b.Shape) == 2 {
+		m.mu.Lock()
+		weights := m.matrices[b]
+		if weights == nil {
+			weights = &matrix{k: inner, n: width, raw: b.F}
+			m.matrices[b] = weights
+		}
+		m.mu.Unlock()
+		return one(New(weights.mul(a.F, len(a.F)/inner), shape...))
+	}
+	out := New(make([]float32, 0, product(shape)), shape...)
+	for i := range len(a.F) / (height * inner) {
+		right := &matrix{k: inner, n: width, raw: b.F[i*inner*width:][:inner*width]}
+		out.F = append(out.F, right.mul(a.F[i*height*inner:][:height*inner], height)...)
+	}
+	return one(out)
 }
 
 // opMatMulInteger multiplies quantized values. The products are small enough for
@@ -385,22 +434,25 @@ func opSoftmax(_ *Model, _ *node, in []*Tensor) []*Tensor {
 }
 
 func opReduce(_ *Model, n *node, in []*Tensor) []*Tensor {
-	x := in[0]
+	x, axes := in[0], option(n, "axes", in, 1)
 	reduced := make([]bool, len(x.Shape))
 	for i := range reduced {
-		reduced[i] = len(in) < 2 || in[1] == nil
+		reduced[i] = len(axes) == 0
 	}
-	if len(in) > 1 && in[1] != nil {
-		for _, axis := range in[1].I {
-			reduced[(axis+len(x.Shape))%len(x.Shape)] = true
-		}
+	for _, axis := range axes {
+		reduced[(axis+len(x.Shape))%len(x.Shape)] = true
 	}
+	keep := n.ints["keepdims"] // unless told otherwise, reduced dimensions stay with size 1
 	shape, count := []int{}, 1
 	for i, size := range x.Shape {
-		if reduced[i] {
-			count *= size
-		} else {
+		switch {
+		case !reduced[i]:
 			shape = append(shape, size)
+		case len(keep) == 0 || keep[0] == 1:
+			shape = append(shape, 1)
+			fallthrough
+		default:
+			count *= size
 		}
 	}
 	out, own := New(make([]float32, product(shape)), shape...), strides(x.Shape)

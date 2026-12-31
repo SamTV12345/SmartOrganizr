@@ -40,12 +40,8 @@ import {
     setElementSelectedAuthorName,
 } from "@/src/ElementCreateSlice";
 import { useAppDispatch } from "@/src/store/hooks";
-import {
-    extractDescriptionFromOcr,
-    extractAuthorFromOcr,
-    extractNameFromOcr,
-    extractPagesFromText,
-} from "@/src/utils/OcrScanUtils";
+import { readTextLines } from "@/src/utils/readText";
+import { readTitlePage } from "@/src/utils/titlePage";
 import { Author } from "@/src/models/Author";
 import { Page } from "@/src/models/Page";
 import { AuthorEmbeddedContainer } from "@/src/models/AuthorEmbeddedContainer";
@@ -713,87 +709,28 @@ export function CreateFolderOrNote() {
             const scannedImageDataUrl = await readFileAsDataUrl(file);
             setScannedPdfContent(scannedImageDataUrl);
 
-            const tesseractModule = await import("tesseract.js");
-            const createWorker =
-                tesseractModule.createWorker ??
-                tesseractModule.default?.createWorker;
-            if (!createWorker) throw new Error("OCR worker is not available.");
-
-            const worker = await createWorker("deu+eng");
-            const result = await worker.recognize(
-                file,
-                {},
-                { text: true, blocks: true }
-            );
-            await worker.terminate();
-
-            const scannedText = (result?.data?.text ?? "").trim();
-            if (!scannedText) {
+            const found = readTitlePage(await readTextLines(file));
+            if (!found.title && !found.composer && found.notes.length === 0) {
                 setScanError(t("scanNoTextFound"));
                 return;
             }
-
-            const currentValues = form.getValues() as Extract<
-                FormValues,
-                { type: "note" }
-            >;
-            const currentDescription = currentValues.description ?? "";
-            const currentName = currentValues.name ?? "";
-            const currentPages = currentValues.numberOfPages ?? 1;
-            const currentAuthorName = currentValues.authorName ?? "";
-
-            const nameFromScan = extractNameFromOcr(scannedText, result?.data);
-            const authorFromScan = extractAuthorFromOcr(scannedText, result?.data);
-            const scannedDescription = extractDescriptionFromOcr(
-                scannedText,
-                result?.data
-            );
-            const mergedDescription = currentDescription
-                ? `${currentDescription}\n\n${scannedDescription}`
-                : scannedDescription;
-
-            form.setValue("description", mergedDescription, {
-                shouldDirty: true,
-            });
-
-            if (!currentName && nameFromScan) {
-                form.setValue("name", nameFromScan, { shouldDirty: true });
+            // What was typed already stays.
+            const current = form.getValues() as Extract<FormValues, { type: "note" }>;
+            const fill = (name: "name" | "description" | "authorName" | "arrangerName", value: string) => {
+                if (value && !current[name]) form.setValue(name, value, { shouldDirty: true, shouldValidate: name === "authorName" });
+            };
+            fill("name", found.title);
+            // One photo is one page, unless something else was entered.
+            if (!current.numberOfPages) form.setValue("numberOfPages", 1);
+            fill("description", found.notes.join("\n"));
+            fill("authorName", found.composer);
+            fill("arrangerName", found.arranger);
+            if (found.composer && !current.authorName) {
+                form.setValue("authorId", "", { shouldDirty: true });
+                dispatch(setElementSelectedAuthorName(found.composer));
             }
-
-            if (watchType === "note") {
-                (
-                    form.setValue as (
-                        name: "numberOfPages",
-                        value: number
-                    ) => void
-                )(
-                    "numberOfPages",
-                    extractPagesFromText(scannedText, currentPages)
-                );
-
-                if (!currentAuthorName && authorFromScan) {
-                    (
-                        form.setValue as (
-                            name: "authorName",
-                            value: string,
-                            options: { shouldDirty: boolean; shouldValidate: boolean }
-                        ) => void
-                    )("authorName", authorFromScan, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                    });
-                    (
-                        form.setValue as (
-                            name: "authorId",
-                            value: string,
-                            options: { shouldDirty: boolean; shouldValidate: boolean }
-                        ) => void
-                    )("authorId", "", {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                    });
-                    dispatch(setElementSelectedAuthorName(authorFromScan));
-                }
+            if (found.arranger && !current.arrangerName) {
+                form.setValue("arrangerId", "", { shouldDirty: true });
             }
         } catch (error) {
             console.error(error);
