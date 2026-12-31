@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	github.com/Nerzal/gocloak/v13 v13.9.0
+	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/arran4/golang-ical v0.4.0
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-faker/faker/v4 v4.13.0

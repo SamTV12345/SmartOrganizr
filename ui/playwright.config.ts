@@ -17,6 +17,8 @@ export default defineConfig({
     use: {
         baseURL: BASE_URL,
         ignoreHTTPSErrors: true,
+        // Service workers are loaded by the browser itself, which checks the certificate on its own.
+        launchOptions: { args: ["--ignore-certificate-errors"] },
         trace: "on-first-retry",
     },
     projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

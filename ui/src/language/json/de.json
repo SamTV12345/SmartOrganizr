@@ -454,6 +454,18 @@
   "signOut": "Abmelden",
   "author": "Komponist*in",
   "arranger": "Arrangeur*in",
+  "push": {
+    "title": "Benachrichtigungen auf diesem Gerät",
+    "hint": "Bekomme einen Hinweis aufs Handy oder den Computer, auch wenn SmartOrganizr geschlossen ist.",
+    "install": "Auf iPhone und iPad geht das nur, wenn SmartOrganizr auf dem Home-Bildschirm liegt: In Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen und die App von dort öffnen.",
+    "unsupported": "Dieser Browser kann keine Benachrichtigungen empfangen.",
+    "enable": "Benachrichtigungen einschalten",
+    "disable": "Ausschalten",
+    "events": "Termine: neu, verschoben, anderer Ort, abgesagt, Erinnerung",
+    "messages": "Neue Nachrichten",
+    "denied": "Dein Browser blockiert Benachrichtigungen. Erlaube sie in seinen Einstellungen für diese Seite.",
+    "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
+  },
   "calendarFeed": {
     "title": "Kalender-Feed",
     "description": "Abonniere deine Vereinstermine in Google oder Apple Kalender über eine persönliche Feed-URL.",

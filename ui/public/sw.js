@@ -1,3 +1,5 @@
+importScripts("/ui/push.js");
+
 const CACHE = "smartorganizr-shell-v1";
 const APP_SHELL = ["/ui/", "/ui/index.html"];
 

@@ -144,10 +144,11 @@ func (m *MessageService) CreateChat(clubID string, requesterID string, recipient
 		}
 		if m.hub != nil {
 			m.hub.Publish(recipientID, NotificationEvent{
-				Type:    "message",
+				Type:    NotifMessage,
 				ClubID:  clubID,
 				ChatID:  chatID,
 				Preview: normalizedContent,
+				Actor:   requesterID,
 			})
 		}
 	}
@@ -295,10 +296,11 @@ func (m *MessageService) publishMessage(clubID string, chatID string, senderID s
 		recipient = chat.UserBID
 	}
 	m.hub.Publish(recipient, NotificationEvent{
-		Type:    "message",
+		Type:    NotifMessage,
 		ClubID:  clubID,
 		ChatID:  chatID,
 		Preview: content,
+		Actor:   senderID,
 	})
 }
 

@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { authFetch } from "@/src/api/client";
 import { apiURL } from "@/src/Keycloak";
 import { useKeycloak } from "@/src/Keycloak/useKeycloak";
+import { useTranslation } from "react-i18next";
+import { restorePush } from "./push";
 import { showEventReminder } from "./reminderStore";
 
 const RECONNECT_DELAY_MS = 5000;
@@ -14,6 +16,13 @@ const RECONNECT_DELAY_MS = 5000;
 export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const queryClient = useQueryClient();
     const user = useKeycloak();
+    const { i18n } = useTranslation();
+    const { language } = i18n;
+
+    useEffect(() => {
+        // Without network it is tried again at the next start.
+        if (user.subject) restorePush(user.subject, language).catch(() => undefined);
+    }, [user.subject, language]);
 
     useEffect(() => {
         if (!user.subject) {
@@ -57,6 +66,7 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) 
                     refreshChats();
                     break;
                 case "club_event_created":
+                case "club_event_updated":
                 case "club_event_cancelled":
                 case "club_event_response":
                     refreshClubEvents();

@@ -1438,3 +1438,26 @@ UPDATE note_score SET status = 'FAILED', error_code = 'FAILED' WHERE status = 'R
 
 -- name: DeleteNoteScore :execrows
 DELETE FROM note_score WHERE note_id = ? AND status <> 'RUNNING';
+
+-- ==== push notifications ====
+
+-- name: GetPushKey :one
+SELECT public_key, private_key FROM push_key WHERE id = 1;
+
+-- name: InsertPushKey :exec
+INSERT IGNORE INTO push_key (id, public_key, private_key) VALUES (1, ?, ?);
+
+-- name: UpsertPushSubscription :execrows
+INSERT INTO push_subscription (id, user_id, endpoint, p256dh, auth, language, events, messages)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), p256dh = VALUES(p256dh), auth = VALUES(auth),
+                        language = VALUES(language), events = VALUES(events), messages = VALUES(messages);
+
+-- name: ListPushSubscriptions :many
+SELECT * FROM push_subscription WHERE user_id = ?;
+
+-- name: GetPushSubscription :one
+SELECT * FROM push_subscription WHERE id = ?;
+
+-- name: DeletePushSubscription :exec
+DELETE FROM push_subscription WHERE id = ? AND user_id = ?;
