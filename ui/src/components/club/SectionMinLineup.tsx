@@ -10,20 +10,25 @@ type Props = { clubId: string; section: ClubSection; onSaved: () => void }
 /** Minimum lineup of one section, saved on blur or Enter; empty turns the check off. */
 export const SectionMinLineup = ({ clubId, section, onSaved }: Props) => {
   const { t } = useTranslation()
-  const [value, setValue] = useState(section.minLineup ? String(section.minLineup) : "")
-  // Compared with what was saved last, not with `section`: that one lags behind until
-  // the list is reloaded, and a quick second change would look like no change.
-  const saved = useRef<number | null>(section.minLineup ?? null)
+  // null until the user types. From then on a reload of the list must not touch the input.
+  const [draft, setDraft] = useState<string | null>(null)
+  const value = draft ?? String(section.minLineup ?? "")
+  // The value sent last; undefined after a failure, so it can be sent again. `section`
+  // lags behind until the list is reloaded, a quick second change would look like none.
+  const sent = useRef<number | null | undefined>(section.minLineup ?? null)
   const save = $api.useMutation("put", "/v1/clubs/{clubId}/sections/{sectionId}/min-lineup", {
-    onSuccess: (_, { body }) => {
-      saved.current = body.minLineup ?? null
-      onSaved()
+    // One at a time per section, so an older value cannot overtake a newer one.
+    scope: { id: `min-lineup-${section.id}` },
+    onSuccess: onSaved,
+    onError: (_, { body }) => {
+      if (sent.current === (body.minLineup ?? null)) sent.current = undefined
     },
   })
   const parsed = parseMinLineup(value)
 
   const commit = () => {
-    if (parsed === undefined || parsed === saved.current) return
+    if (draft === null || parsed === undefined || parsed === sent.current) return
+    sent.current = parsed
     save.mutate({
       params: { path: { clubId, sectionId: section.id ?? "" } },
       body: { minLineup: parsed ?? undefined },
@@ -40,10 +45,12 @@ export const SectionMinLineup = ({ clubId, section, onSaved }: Props) => {
           className="w-14 text-center"
           placeholder="–"
           value={value}
-          disabled={save.isPending}
           aria-label={t("lineup.minFor", { section: section.name })}
           aria-invalid={parsed === undefined || save.isError}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            if (draft === null) sent.current = section.minLineup ?? null
+            setDraft(e.target.value)
+          }}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur()

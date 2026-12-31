@@ -122,3 +122,68 @@ test("manager sets and clears the minimum lineup of a section", async ({ page, a
     ]);
     expect(cleared.postDataJSON()).toEqual({});
 });
+
+test("a change made while the previous one is still being saved is not lost", async ({ page, api }) => {
+    bootstrap(api, true);
+    const bodies: unknown[] = [];
+    let running = 0;
+    let overlapped = false;
+    await page.route(`**/clubs/${CLUB_ID}/sections/s4/min-lineup`, async (route) => {
+        overlapped ||= ++running > 1;
+        bodies.push(route.request().postDataJSON());
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        running--;
+        await route.fulfill({ status: 204 });
+    });
+    await page.goto(`/ui/clubs/${CLUB_ID}?section=mitglieder`);
+
+    const input = page.getByLabel(/(Mindestbesetzung|Minimum lineup) Tuba/);
+    await input.fill("2");
+    await input.press("Enter");
+    await expect.poll(() => bodies.length).toBe(1);
+
+    await input.fill("", { timeout: 500 });
+    await input.press("Enter");
+    await expect.poll(() => bodies).toEqual([{ minLineup: 2 }, {}]);
+    // One after the other, so the older value cannot win on the server.
+    expect(overlapped).toBe(false);
+});
+
+test("typing is not interrupted when the saved list arrives", async ({ page, api }) => {
+    bootstrap(api, true);
+    api.empty(`/v1/clubs/${CLUB_ID}/sections/s4/min-lineup`, { method: "PUT" });
+    await page.goto(`/ui/clubs/${CLUB_ID}?section=mitglieder`);
+    const input = page.getByLabel(/(Mindestbesetzung|Minimum lineup) Tuba/);
+    await expect(input).toBeVisible();
+
+    const reloaded = Promise.withResolvers<void>();
+    await page.route(`**/clubs/${CLUB_ID}/sections`, async (route) => {
+        await reloaded.promise;
+        await route.fulfill({ json: [{ id: "s4", name: "Tuba reloaded", memberCount: 1, minLineup: 2 }] });
+    });
+    await input.fill("2");
+    await input.press("Enter");
+    await page.getByLabel(/(Mindestbesetzung|Minimum lineup) Tuba/).fill("35");
+    reloaded.resolve();
+    await expect(page.getByText("Tuba reloaded")).toBeVisible();
+    const after = page.getByLabel(/(Mindestbesetzung|Minimum lineup) Tuba/);
+    await expect(after).toHaveValue("35");
+    await expect(after).toBeFocused();
+});
+
+test("a minimum lineup that could not be saved can be sent again", async ({ page, api }) => {
+    bootstrap(api, true);
+    let attempts = 0;
+    await page.route(`**/clubs/${CLUB_ID}/sections/s4/min-lineup`, (route) =>
+        route.fulfill({ status: ++attempts === 1 ? 500 : 204 }),
+    );
+    await page.goto(`/ui/clubs/${CLUB_ID}?section=mitglieder`);
+
+    const input = page.getByLabel(/(Mindestbesetzung|Minimum lineup) Tuba/);
+    await input.fill("2");
+    await input.press("Enter");
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await input.press("Enter");
+    await expect.poll(() => attempts).toBe(2);
+    await expect(input).toHaveAttribute("aria-invalid", "false");
+});
