@@ -322,6 +322,12 @@ func (n NoteService) CreateNote(userId string, note dto.NotePostDto) (*models.No
 	return &noteModel, nil
 }
 
+// OwnsNote tells whether a piece is in the user's own library.
+func (n NoteService) OwnsNote(ctx context.Context, userID, noteID string) (bool, error) {
+	return n.Queries.OwnsNote(ctx, db.OwnsNoteParams{ID: noteID, UserIDFk: db.NewSQLNullString(userID)})
+}
+
+// UpdateNote changes what is written about a piece; its pages belong to api_go/sheets.
 func (n NoteService) UpdateNote(userId string, note models.Note) (models.Note, error) {
 	var noteDB, err = n.LoadNote(note.Id, userId)
 	if err != nil {
@@ -330,18 +336,6 @@ func (n NoteService) UpdateNote(userId string, note models.Note) (models.Note, e
 
 	if noteDB.Creator.UserId != userId {
 		return models.Note{}, errors.New("not author of note")
-	}
-
-	var pdfContent sql.NullString
-	if len(note.PDFContent) == 0 {
-		pdfContent = sql.NullString{
-			Valid: false,
-		}
-	} else {
-		pdfContent = sql.NullString{
-			String: string(note.PDFContent),
-			Valid:  true,
-		}
 	}
 
 	var arrangerIDFk sql.NullString
@@ -353,7 +347,6 @@ func (n NoteService) UpdateNote(userId string, note models.Note) (models.Note, e
 		ID:            note.Id,
 		Description:   db.NewSQLNullString(note.Description),
 		NumberOfPages: db.NewSQLNullInt(note.NumberOfPages),
-		PdfContent:    pdfContent,
 		Name:          db.NewSQLNullString(note.Name),
 		ComposerIDFk:  db.NewNullableSQLString(note.Author.ID),
 		ArrangerIDFk:  arrangerIDFk,

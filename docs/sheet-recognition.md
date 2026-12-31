@@ -8,7 +8,7 @@ schattige Fotos sind kein Problem. Alles läuft im eigenen Backend, es wird nich
 
 1. **Browser** (`ui/src/utils/sheetPages.ts`): verkleinert Fotos auf 3000 px, wendet die Drehung aus
    dem Handy an und zeichnet PDF-Seiten als Bild. Höchstens 20 Seiten.
-2. **Backend** (`service/noteScoreService.go`): merkt sich den Auftrag und arbeitet im Hintergrund,
+2. **Backend** (`api_go/sheets`, siehe `architecture.md`): merkt sich den Auftrag und arbeitet im Hintergrund,
    immer nur ein Stück gleichzeitig. Der Browser fragt alle 3 Sekunden nach.
 3. **Erkennung** (`api_go/omr`): Bild → MusicXML, siehe unten.
 4. **Anzeige** (`ui/src/components/notes/MusicXmlView.tsx`): OpenSheetMusicDisplay zeichnet das

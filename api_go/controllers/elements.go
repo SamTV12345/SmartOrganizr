@@ -389,60 +389,6 @@ func GetParentOfNote(c fiber.Ctx) error {
 	return c.SendString(note.Parent.Id)
 }
 
-// GetNoteasPDF godoc
-// @Summary  Download the PDF attached to a note
-// @Tags     elements
-// @Produce  application/pdf
-// @Param    noteId  path  string  true  "Note ID"
-// @Success  200     {file} file
-// @Router   /v1/elements/{noteId}/pdf [get]
-func GetNoteasPDF(c fiber.Ctx) error {
-	var userId = GetLocal[string](c, "userId")
-	var noteId = c.Params("noteId")
-	var noteService = GetLocal[service.NoteService](c, "noteService")
-	pdf, err := noteService.PDF(userId, noteId)
-	if err != nil {
-		log.Errorf("GetNoteasPDF failed to load note %q for user %q: %v", noteId, userId, err)
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
-		})
-	}
-	c.Type("pdf")
-	return c.Send(pdf)
-}
-
-// UpdatePDFOfNote godoc
-// @Summary  Replace the PDF for a note (raw body)
-// @Tags     elements
-// @Accept   application/pdf
-// @Produce  json
-// @Param    noteId  path  string  true  "Note ID"
-// @Success  200     {object} dto.Note
-// @Router   /v1/elements/{noteId}/pdf [post]
-func UpdatePDFOfNote(c fiber.Ctx) error {
-	var userId = GetLocal[string](c, "userId")
-	var noteId = c.Params("noteId")
-	var noteService = GetLocal[service.NoteService](c, "noteService")
-	var note, err = noteService.LoadNote(noteId, userId)
-	if err != nil {
-		log.Errorf("UpdatePDFOfNote failed to load note %q for user %q: %v", noteId, userId, err)
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
-		})
-	}
-	var pdfContent = c.Body()
-	note.PDFContent = pdfContent
-	updatedNote, err := noteService.UpdateNote(userId, note)
-	if err != nil {
-		log.Errorf("UpdatePDFOfNote failed to update note %q for user %q: %v", noteId, userId, err)
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
-		})
-	}
-	var noteDto = mappers.ConvertNoteDtoFromModel(&updatedNote, c)
-	return c.JSON(noteDto)
-}
-
 // ExportPDFFromNotes godoc
 // @Summary  Generate a combined PDF for all notes in a folder
 // @Tags     elements

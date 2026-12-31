@@ -217,7 +217,7 @@ SELECT COUNT(*) FROM elements WHERE name LIKE CONCAT('%', ?, '%') and type = 'fo
 DELETE FROM elements WHERE id = ? AND user_id_fk = ?;
 
 -- name: UpdateNote :exec
-UPDATE elements SET name = ?, description = ?, composer_id_fk = ?, arranger_id_fk = ?, number_of_pages = ?, pdf_content = ? WHERE id = ?;
+UPDATE elements SET name = ?, description = ?, composer_id_fk = ?, arranger_id_fk = ?, number_of_pages = ? WHERE id = ?;
 
 -- name: UpdateFolder :exec
 UPDATE elements SET name=?, description = ?, parent = ? WHERE id = ? and user_id_fk = ?;
@@ -1196,11 +1196,9 @@ DELETE FROM club_score_part WHERE id = ? AND score_id = ?;
 
 -- name: ListClubScoreParts :many
 -- Part metadata only — never the PDF blob.
-SELECT p.id, p.score_id, p.name, p.section_fk, sec.name AS section_name, p.position, p.size_bytes,
-       COALESCE(n.status, '') AS notes_status, n.music_xml IS NOT NULL AS has_notes
+SELECT p.id, p.score_id, p.name, p.section_fk, sec.name AS section_name, p.position, p.size_bytes
 FROM club_score_part p
          LEFT JOIN club_section sec ON sec.id = p.section_fk
-         LEFT JOIN note_score n ON n.part_id = p.id
 WHERE p.score_id = ?
 ORDER BY p.position, p.name;
 
@@ -1231,33 +1229,6 @@ SELECT c.score_id, c.part_id
 FROM club_score_part_choice c
          JOIN club_score s ON s.id = c.score_id
 WHERE c.user_id = ? AND s.club_id = ?;
-
--- ==== sheet music annotations ====
-
--- name: ListSheetAnnotations :many
-SELECT page, data, updated_at FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? ORDER BY page;
-
--- name: UpsertSheetAnnotation :exec
-INSERT INTO sheet_annotation (user_id, pdf_key, page, data) VALUES (?, ?, ?, ?)
-ON DUPLICATE KEY UPDATE data = VALUES(data);
-
--- name: DeleteSheetAnnotation :exec
-DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ? AND page = ?;
-
--- name: CountSheetAnnotationsForUser :one
-SELECT COUNT(*) FROM sheet_annotation WHERE user_id = ?;
-
--- ==== metronome tempo per piece ====
-
--- name: GetNoteTempo :one
-SELECT bpm, beats_per_bar FROM note_tempo WHERE user_id = ? AND pdf_key = ?;
-
--- name: UpsertNoteTempo :exec
-INSERT INTO note_tempo (user_id, pdf_key, bpm, beats_per_bar) VALUES (?, ?, ?, ?)
-ON DUPLICATE KEY UPDATE bpm = VALUES(bpm), beats_per_bar = VALUES(beats_per_bar);
-
--- name: CountNoteTemposForUser :one
-SELECT COUNT(*) FROM note_tempo WHERE user_id = ?;
 
 -- ==== reminders for open event responses ====
 
@@ -1416,34 +1387,8 @@ FROM club_substitute_part sp
          JOIN club_score s ON s.id = p.score_id
 WHERE sp.request_id = ? AND sp.part_id = ?;
 
--- ==== recognized notes (MusicXML) of a piece ====
-
 -- name: OwnsNote :one
 SELECT EXISTS(SELECT 1 FROM elements WHERE id = ? AND user_id_fk = ? AND type = 'note');
-
--- name: GetNoteScore :one
-SELECT * FROM note_score WHERE id = ?;
-
--- name: InsertRunningNoteScore :execrows
-INSERT IGNORE INTO note_score (id, note_id, part_id, status) VALUES (?, ?, ?, 'RUNNING');
-
--- name: RestartNoteScore :execrows
-UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE id = ? AND status <> 'RUNNING';
-
--- name: FinishNoteScore :exec
-UPDATE note_score SET status = 'DONE', music_xml = ? WHERE id = ?;
-
--- name: CorrectNoteScore :exec
-UPDATE note_score SET music_xml = ? WHERE id = ? AND status <> 'RUNNING' AND music_xml IS NOT NULL;
-
--- name: FailNoteScore :exec
-UPDATE note_score SET status = 'FAILED', error_code = ? WHERE id = ?;
-
--- name: FailInterruptedNoteScores :exec
-UPDATE note_score SET status = 'FAILED', error_code = 'FAILED' WHERE status = 'RUNNING';
-
--- name: DeleteNoteScore :execrows
-DELETE FROM note_score WHERE id = ? AND status <> 'RUNNING';
 
 -- ==== push notifications ====
 
@@ -1467,6 +1412,3 @@ SELECT * FROM push_subscription WHERE id = ?;
 
 -- name: DeletePushSubscription :exec
 DELETE FROM push_subscription WHERE id = ? AND user_id = ?;
-
--- name: DeleteSheetAnnotations :exec
-DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ?;

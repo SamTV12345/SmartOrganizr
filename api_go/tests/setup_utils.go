@@ -5,6 +5,7 @@ import (
 	db2 "api_go/db"
 	"api_go/logger"
 	"api_go/routers"
+	"api_go/wiring"
 	"context"
 	"database/sql"
 
@@ -92,6 +93,9 @@ var testQueries *db2.Queries
 // Production SQL stays free of test-only helpers this way.
 var testDB *sql.DB
 
+// readers stand in for the networks, which have their own tests. See useReader.
+var readers wiring.Readers
+
 func SetupTest(t *testing.T) *fiber.App {
 	ctx := context.Background()
 	if mysqlInstance == nil {
@@ -125,7 +129,7 @@ func SetupTest(t *testing.T) *fiber.App {
 	testQueries = db
 	testDB = rawDB
 	setupLogger := logger.SetupLogger()
-	var app = routers.SetupRouter(db, appconfig, setupLogger)
+	var app = routers.SetupRouter(db, rawDB, readers, appconfig, setupLogger)
 	var syncUser, _ = http.NewRequest("PUT", "http://localhost/api/v1/users/", nil)
 	app.Test(syncUser)
 	if app == nil {

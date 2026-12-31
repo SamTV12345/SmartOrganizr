@@ -21,5 +21,5 @@ Fehler: 415 kein PDF oder Foto, 422 beschädigtes oder geschütztes PDF, 413 üb
 wie es war.
 
 Früher wurde das Foto vom Anlegen unverändert als „PDF“ gespeichert und ließ sich deshalb nirgends öffnen.
-`service/sheetPdf.go` macht solche Fotos beim Lesen zu einem PDF und dreht sie dabei richtig, alte Stücke
+`sheets/pdf` macht solche Fotos beim Lesen zu einem PDF und dreht sie dabei richtig, alte Stücke
 funktionieren also ohne Umwandlung der Datenbank.

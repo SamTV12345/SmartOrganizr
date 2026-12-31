@@ -138,7 +138,7 @@ func TestEventPlaylistResolvesOwnNotes(t *testing.T) {
 	eventID := createEvent(t, app, clubID, "Probe")
 
 	// Only the first note gets a PDF.
-	req, _ := http.NewRequest("POST", "http://localhost/api/v1/elements/"+noteIDs[0]+"/pdf", bytes.NewBufferString("%PDF-1.4 test"))
+	req, _ := http.NewRequest("POST", "http://localhost/api/v1/elements/"+noteIDs[0]+"/pdf", bytes.NewReader(tinyPDF()))
 	req.Header.Set("Content-Type", "application/pdf")
 	if res, err := app.Test(req); err != nil || res.StatusCode >= 300 {
 		t.Fatalf("upload pdf failed: %v %v", err, res)
