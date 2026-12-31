@@ -30,6 +30,9 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 
 	app := fiber.New(fiber.Config{
 		BodyLimit: 30 * 1024 * 1024, // allow club file uploads up to 25 MB plus overhead
+		// Without this, strings from a request change as soon as the next one arrives. Notes are
+		// read, reminders sent and conductors followed with such ids long after their request.
+		Immutable: true,
 	})
 	validate := validator.New(validator.WithRequiredStructEnabled())
 
