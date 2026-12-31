@@ -4072,6 +4072,124 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recognized notes of a club part (any member) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Score ID */
+                    scoreId: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.NoteScoreDto"];
+                    };
+                };
+            };
+        };
+        /** Replace the recognized notes of a club part with a corrected version (managers) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Score ID */
+                    scoreId: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.NoteScorePutDto"];
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Start reading the notes of a club part (managers) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Score ID */
+                    scoreId: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["postV1Clubs_clubid_scores_scoreid_parts_partid_notes"];
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Remove the recognized notes of a club part (managers) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Score ID */
+                    scoreId: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/pdf": {
         parameters: {
             query?: never;
@@ -4786,12 +4904,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Corrected MusicXML */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.NoteScorePutDto"];
-                };
-            };
+            requestBody: components["requestBodies"]["dto.NoteScorePutDto"];
             responses: {
                 /** @description No Content */
                 204: {
@@ -4813,17 +4926,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "multipart/form-data": {
-                        /**
-                         * Format: binary
-                         * @description Pages in order (JPEG or PNG)
-                         */
-                        files: string;
-                    };
-                };
-            };
+            requestBody: components["requestBodies"]["postV1Clubs_clubid_scores_scoreid_parts_partid_notes"];
             responses: {
                 /** @description Accepted */
                 202: {
@@ -7157,6 +7260,8 @@ export interface components {
         };
         "dto.ClubScoreDto": {
             arranger?: string;
+            /** @description CanReadNotes tells whether this server can read notes from the PDFs. */
+            canReadNotes?: boolean;
             composer?: string;
             createdAt: string;
             id: string;
@@ -7168,8 +7273,12 @@ export interface components {
             partId: string;
         };
         "dto.ClubScorePartDto": {
+            /** @description HasNotes: the notes were read from the PDF and can be transposed and played. */
+            hasNotes?: boolean;
             id: string;
             name: string;
+            /** @description NotesStatus is empty (never read), RUNNING, DONE or FAILED. */
+            notesStatus?: string;
             position: number;
             scoreId: string;
             sectionId?: string;
@@ -7825,6 +7934,17 @@ export interface components {
                 "application/json": components["schemas"]["dto.ClubScorePostDto"];
             };
         };
+        postV1Clubs_clubid_scores_scoreid_parts_partid_notes: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Pages in order (JPEG or PNG)
+                     */
+                    files: string;
+                };
+            };
+        };
         /** @description Item */
         "dto.ClubEquipmentUpsertDto": {
             content: {
@@ -7847,6 +7967,12 @@ export interface components {
         "dto.PinboardPostUpsertDto": {
             content: {
                 "application/json": components["schemas"]["dto.PinboardPostUpsertDto"];
+            };
+        };
+        /** @description Corrected MusicXML */
+        "dto.NoteScorePutDto": {
+            content: {
+                "application/json": components["schemas"]["dto.NoteScorePutDto"];
             };
         };
         /** @description Section payload */

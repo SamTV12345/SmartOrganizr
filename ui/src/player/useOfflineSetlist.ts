@@ -13,7 +13,7 @@ import { loadTempo } from "@/src/offline/noteTempoStore"
 import { fetchTempoRemote } from "./practice/useSavedTempo"
 import { loadScore } from "@/src/offline/scoreStore"
 import { warmScoreDrawing } from "@/src/score/drawScore"
-import { fetchScoreRemote, scoreNoteId } from "./useScores"
+import { fetchScoreRemote, itemSheetKey } from "./useScores"
 import type { Playlist } from "./usePlaylist"
 
 export type OfflineState =
@@ -53,8 +53,8 @@ export const useOfflineSetlist = (key: string, playlist: Playlist) => {
             await Promise.all(noteIds.map((key) => loadAnnotations(key, fetchAnnotationsRemote).catch(() => undefined)))
             await Promise.all(noteIds.map((key) => loadTempo(key, fetchTempoRemote).catch(() => undefined)))
             // Notes read from photos, and what is needed to draw them.
-            const own = playlist.items.map(scoreNoteId).filter((id) => id !== undefined)
-            const scores = await Promise.all(own.map((id) => loadScore(id, fetchScoreRemote).catch(() => undefined)))
+            const sheets = playlist.items.map(itemSheetKey).filter((key) => key !== undefined)
+            const scores = await Promise.all(sheets.map((key) => loadScore(key, fetchScoreRemote).catch(() => undefined)))
             if (scores.some(Boolean)) await warmScoreDrawing()
             setState({ status: "saved", setlist })
         } catch {

@@ -67,6 +67,24 @@ func (q *Queries) CloseClubPoll(ctx context.Context, arg CloseClubPollParams) (i
 	return result.RowsAffected()
 }
 
+const clubHasScorePart = `-- name: ClubHasScorePart :one
+SELECT EXISTS(SELECT 1 FROM club_score_part p JOIN club_score s ON s.id = p.score_id
+              WHERE p.id = ? AND p.score_id = ? AND s.club_id = ?)
+`
+
+type ClubHasScorePartParams struct {
+	ID      string
+	ScoreID string
+	ClubID  string
+}
+
+func (q *Queries) ClubHasScorePart(ctx context.Context, arg ClubHasScorePartParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, clubHasScorePart, arg.ID, arg.ScoreID, arg.ClubID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const completeInventorySweep = `-- name: CompleteInventorySweep :exec
 UPDATE inventory_sweep SET completed_at = CURRENT_TIMESTAMP WHERE id = ?
 `
@@ -77,16 +95,16 @@ func (q *Queries) CompleteInventorySweep(ctx context.Context, id string) error {
 }
 
 const correctNoteScore = `-- name: CorrectNoteScore :exec
-UPDATE note_score SET music_xml = ? WHERE note_id = ? AND status <> 'RUNNING' AND music_xml IS NOT NULL
+UPDATE note_score SET music_xml = ? WHERE id = ? AND status <> 'RUNNING' AND music_xml IS NOT NULL
 `
 
 type CorrectNoteScoreParams struct {
 	MusicXml sql.NullString
-	NoteID   string
+	ID       string
 }
 
 func (q *Queries) CorrectNoteScore(ctx context.Context, arg CorrectNoteScoreParams) error {
-	_, err := q.db.ExecContext(ctx, correctNoteScore, arg.MusicXml, arg.NoteID)
+	_, err := q.db.ExecContext(ctx, correctNoteScore, arg.MusicXml, arg.ID)
 	return err
 }
 
@@ -1558,11 +1576,11 @@ func (q *Queries) DeleteNoteInConcert(ctx context.Context, arg DeleteNoteInConce
 }
 
 const deleteNoteScore = `-- name: DeleteNoteScore :execrows
-DELETE FROM note_score WHERE note_id = ? AND status <> 'RUNNING'
+DELETE FROM note_score WHERE id = ? AND status <> 'RUNNING'
 `
 
-func (q *Queries) DeleteNoteScore(ctx context.Context, noteID string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteNoteScore, noteID)
+func (q *Queries) DeleteNoteScore(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteNoteScore, id)
 	if err != nil {
 		return 0, err
 	}
@@ -1698,16 +1716,16 @@ func (q *Queries) FailInterruptedNoteScores(ctx context.Context) error {
 }
 
 const failNoteScore = `-- name: FailNoteScore :exec
-UPDATE note_score SET status = 'FAILED', error_code = ? WHERE note_id = ?
+UPDATE note_score SET status = 'FAILED', error_code = ? WHERE id = ?
 `
 
 type FailNoteScoreParams struct {
 	ErrorCode string
-	NoteID    string
+	ID        string
 }
 
 func (q *Queries) FailNoteScore(ctx context.Context, arg FailNoteScoreParams) error {
-	_, err := q.db.ExecContext(ctx, failNoteScore, arg.ErrorCode, arg.NoteID)
+	_, err := q.db.ExecContext(ctx, failNoteScore, arg.ErrorCode, arg.ID)
 	return err
 }
 
@@ -3667,16 +3685,16 @@ func (q *Queries) FindUserById(ctx context.Context, id string) (User, error) {
 }
 
 const finishNoteScore = `-- name: FinishNoteScore :exec
-UPDATE note_score SET status = 'DONE', music_xml = ? WHERE note_id = ?
+UPDATE note_score SET status = 'DONE', music_xml = ? WHERE id = ?
 `
 
 type FinishNoteScoreParams struct {
 	MusicXml sql.NullString
-	NoteID   string
+	ID       string
 }
 
 func (q *Queries) FinishNoteScore(ctx context.Context, arg FinishNoteScoreParams) error {
-	_, err := q.db.ExecContext(ctx, finishNoteScore, arg.MusicXml, arg.NoteID)
+	_, err := q.db.ExecContext(ctx, finishNoteScore, arg.MusicXml, arg.ID)
 	return err
 }
 
@@ -4117,18 +4135,20 @@ func (q *Queries) GetIndexAuthorsOnPage(ctx context.Context, name sql.NullString
 }
 
 const getNoteScore = `-- name: GetNoteScore :one
-SELECT note_id, status, error_code, music_xml, updated_at FROM note_score WHERE note_id = ?
+SELECT status, error_code, music_xml, updated_at, id, note_id, part_id FROM note_score WHERE id = ?
 `
 
-func (q *Queries) GetNoteScore(ctx context.Context, noteID string) (NoteScore, error) {
-	row := q.db.QueryRowContext(ctx, getNoteScore, noteID)
+func (q *Queries) GetNoteScore(ctx context.Context, id string) (NoteScore, error) {
+	row := q.db.QueryRowContext(ctx, getNoteScore, id)
 	var i NoteScore
 	err := row.Scan(
-		&i.NoteID,
 		&i.Status,
 		&i.ErrorCode,
 		&i.MusicXml,
 		&i.UpdatedAt,
+		&i.ID,
+		&i.NoteID,
+		&i.PartID,
 	)
 	return i, err
 }
@@ -4396,11 +4416,17 @@ func (q *Queries) InsertPushKey(ctx context.Context, arg InsertPushKeyParams) er
 }
 
 const insertRunningNoteScore = `-- name: InsertRunningNoteScore :execrows
-INSERT IGNORE INTO note_score (note_id, status) VALUES (?, 'RUNNING')
+INSERT IGNORE INTO note_score (id, note_id, part_id, status) VALUES (?, ?, ?, 'RUNNING')
 `
 
-func (q *Queries) InsertRunningNoteScore(ctx context.Context, noteID string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, insertRunningNoteScore, noteID)
+type InsertRunningNoteScoreParams struct {
+	ID     string
+	NoteID sql.NullString
+	PartID sql.NullString
+}
+
+func (q *Queries) InsertRunningNoteScore(ctx context.Context, arg InsertRunningNoteScoreParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, insertRunningNoteScore, arg.ID, arg.NoteID, arg.PartID)
 	if err != nil {
 		return 0, err
 	}
@@ -5416,9 +5442,11 @@ func (q *Queries) ListClubScorePartChoicesForUser(ctx context.Context, arg ListC
 }
 
 const listClubScoreParts = `-- name: ListClubScoreParts :many
-SELECT p.id, p.score_id, p.name, p.section_fk, sec.name AS section_name, p.position, p.size_bytes
+SELECT p.id, p.score_id, p.name, p.section_fk, sec.name AS section_name, p.position, p.size_bytes,
+       COALESCE(n.status, '') AS notes_status, n.music_xml IS NOT NULL AS has_notes
 FROM club_score_part p
          LEFT JOIN club_section sec ON sec.id = p.section_fk
+         LEFT JOIN note_score n ON n.part_id = p.id
 WHERE p.score_id = ?
 ORDER BY p.position, p.name
 `
@@ -5431,6 +5459,8 @@ type ListClubScorePartsRow struct {
 	SectionName sql.NullString
 	Position    int32
 	SizeBytes   int64
+	NotesStatus string
+	HasNotes    bool
 }
 
 // Part metadata only — never the PDF blob.
@@ -5451,6 +5481,8 @@ func (q *Queries) ListClubScoreParts(ctx context.Context, scoreID string) ([]Lis
 			&i.SectionName,
 			&i.Position,
 			&i.SizeBytes,
+			&i.NotesStatus,
+			&i.HasNotes,
 		); err != nil {
 			return nil, err
 		}
@@ -7029,11 +7061,11 @@ func (q *Queries) ReplaceSubstituteToken(ctx context.Context, arg ReplaceSubstit
 }
 
 const restartNoteScore = `-- name: RestartNoteScore :execrows
-UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE note_id = ? AND status <> 'RUNNING'
+UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE id = ? AND status <> 'RUNNING'
 `
 
-func (q *Queries) RestartNoteScore(ctx context.Context, noteID string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, restartNoteScore, noteID)
+func (q *Queries) RestartNoteScore(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, restartNoteScore, id)
 	if err != nil {
 		return 0, err
 	}

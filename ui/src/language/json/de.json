@@ -1286,6 +1286,19 @@
     "deleteScore": "Werk löschen",
     "deleteConfirm": "Werk mit allen Stimmen löschen?"
   },
+  "partNotes": {
+    "show": "Noten",
+    "read": "Noten lesen",
+    "reading": "Wird gelesen",
+    "readAll": "Alle Stimmen lesen",
+    "readAllHint": "Einmal gelesen, kann jedes Mitglied die Noten für sein Instrument transponieren, anhören und spielen. Dauert etwa eine halbe Minute pro Seite.",
+    "sending": "Stimme {{current}} von {{total}} wird übertragen. Bitte bleib so lange hier.",
+    "sendFailed": "Nicht übertragen: {{names}}",
+    "none": "Diese Stimme wurde noch nicht gelesen. Das können die Leitungen des Vereins im Notenarchiv machen.",
+    "notFound": "Stimme nicht gefunden",
+    "back": "Zum Notenarchiv",
+    "original": "Im Spielmodus öffnen"
+  },
   "scoreSplit": {
     "start": "Sammel-PDF aufteilen",
     "hint": "Alle Stimmen in einem PDF? Die App liest die Überschriften und schlägt vor, welche Seiten zu welcher Stimme gehören.",

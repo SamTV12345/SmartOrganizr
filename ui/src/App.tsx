@@ -11,7 +11,7 @@ import {
     ScalesHelpViewLazyLoad,
     AuthorLazyLoad,
     ConcertViewLazyLoad,
-    FolderViewLazyLoad, HelpViewLazyLoad, ImportExportViewLazyLoad, InstrumentHelpViewLazyLoad, InstrumentQuizViewLazyLoad,
+    FolderViewLazyLoad, HelpViewLazyLoad, ImportExportViewLazyLoad, InstrumentHelpViewLazyLoad, InstrumentQuizViewLazyLoad, PartNotesViewLazyLoad,
     SearchElementViewLazyLoad
 } from "./utils/LazyLoadComponents";
 import WelcomePage from "./pages/WelcomePage";
@@ -73,6 +73,7 @@ function App() {
           <Routes>
               <Route path="/invite/:token" element={<Suspense><InviteAcceptView/></Suspense>} />
               {/* Play mode is fullscreen, outside the app chrome. */}
+              <Route path="/play/part/:clubId/:scoreId/:partId" element={<NotificationProvider><PlayerView/></NotificationProvider>} />
               <Route path="/play/:kind/:id/:eventId?" element={<NotificationProvider><PlayerView/></NotificationProvider>} />
               <Route element={<RootLayout />}>
                   <Route path="/" element={<Navigate to={"/dashboard"}/>}/>
@@ -88,6 +89,7 @@ function App() {
                   <Route path="/help/instruments/:instrumentId/quiz" element={<Suspense><InstrumentQuizViewLazyLoad/></Suspense>}/>
                   <Route path="/createClub" element={<Suspense><ClubView/></Suspense>} />
                   <Route path="/clubs/:clubId" element={<Suspense><ClubDetailView/></Suspense>} />
+                  <Route path="/clubs/:clubId/scores/:scoreId/parts/:partId" element={<Suspense><PartNotesViewLazyLoad/></Suspense>} />
                   <Route path="/noteManagement" element={<NotesLayout/>}>
                       <Route index element={<Navigate to="folders" replace/>}/>
                       <Route path={"/noteManagement/authors"} element={

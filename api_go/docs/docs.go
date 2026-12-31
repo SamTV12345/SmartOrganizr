@@ -3876,6 +3876,172 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/notes": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-scores"
+                ],
+                "summary": "Recognized notes of a club part (any member)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Score ID",
+                        "name": "scoreId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.NoteScoreDto"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-scores"
+                ],
+                "summary": "Replace the recognized notes of a club part with a corrected version (managers)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Score ID",
+                        "name": "scoreId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Corrected MusicXML",
+                        "name": "score",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.NoteScorePutDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "tags": [
+                    "club-scores"
+                ],
+                "summary": "Start reading the notes of a club part (managers)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Score ID",
+                        "name": "scoreId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Pages in order (JPEG or PNG)",
+                        "name": "files",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "club-scores"
+                ],
+                "summary": "Remove the recognized notes of a club part (managers)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Score ID",
+                        "name": "scoreId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/pdf": {
             "get": {
                 "produces": [
@@ -7407,6 +7573,10 @@ const docTemplate = `{
                 "arranger": {
                     "type": "string"
                 },
+                "canReadNotes": {
+                    "description": "CanReadNotes tells whether this server can read notes from the PDFs.",
+                    "type": "boolean"
+                },
                 "composer": {
                     "type": "string"
                 },
@@ -7451,10 +7621,18 @@ const docTemplate = `{
                 "sizeBytes"
             ],
             "properties": {
+                "hasNotes": {
+                    "description": "HasNotes: the notes were read from the PDF and can be transposed and played.",
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                },
+                "notesStatus": {
+                    "description": "NotesStatus is empty (never read), RUNNING, DONE or FAILED.",
                     "type": "string"
                 },
                 "position": {

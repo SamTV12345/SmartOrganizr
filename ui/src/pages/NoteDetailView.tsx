@@ -262,7 +262,7 @@ export const NoteDetailView = () => {
                 </Card>
             </div>
 
-            {isOnline && <NoteScoreCard key={currentNote.id} noteId={currentNote.id} hasPdf={!!currentNote.pdfAvailable} />}
+            {isOnline && <NoteScoreCard key={currentNote.id} sheetKey={currentNote.id} hasPdf={!!currentNote.pdfAvailable} mayEdit />}
 
             {currentNote.pdfAvailable && (
                 <Card>

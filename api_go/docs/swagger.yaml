@@ -925,6 +925,10 @@ definitions:
     properties:
       arranger:
         type: string
+      canReadNotes:
+        description: CanReadNotes tells whether this server can read notes from the
+          PDFs.
+        type: boolean
       composer:
         type: string
       createdAt:
@@ -954,9 +958,16 @@ definitions:
     type: object
   dto.ClubScorePartDto:
     properties:
+      hasNotes:
+        description: 'HasNotes: the notes were read from the PDF and can be transposed
+          and played.'
+        type: boolean
       id:
         type: string
       name:
+        type: string
+      notesStatus:
+        description: NotesStatus is empty (never read), RUNNING, DONE or FAILED.
         type: string
       position:
         type: integer
@@ -4959,6 +4970,119 @@ paths:
           schema:
             $ref: '#/definitions/dto.ClubScoreDto'
       summary: Rename a part or move it to another section
+      tags:
+      - club-scores
+  /v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/notes:
+    delete:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Score ID
+        in: path
+        name: scoreId
+        required: true
+        type: string
+      - description: Part ID
+        in: path
+        name: partId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Remove the recognized notes of a club part (managers)
+      tags:
+      - club-scores
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Score ID
+        in: path
+        name: scoreId
+        required: true
+        type: string
+      - description: Part ID
+        in: path
+        name: partId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.NoteScoreDto'
+      summary: Recognized notes of a club part (any member)
+      tags:
+      - club-scores
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Score ID
+        in: path
+        name: scoreId
+        required: true
+        type: string
+      - description: Part ID
+        in: path
+        name: partId
+        required: true
+        type: string
+      - description: Pages in order (JPEG or PNG)
+        in: formData
+        name: files
+        required: true
+        type: file
+      responses:
+        "202":
+          description: Accepted
+      summary: Start reading the notes of a club part (managers)
+      tags:
+      - club-scores
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Score ID
+        in: path
+        name: scoreId
+        required: true
+        type: string
+      - description: Part ID
+        in: path
+        name: partId
+        required: true
+        type: string
+      - description: Corrected MusicXML
+        in: body
+        name: score
+        required: true
+        schema:
+          $ref: '#/definitions/dto.NoteScorePutDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Replace the recognized notes of a club part with a corrected version
+        (managers)
       tags:
       - club-scores
   /v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/pdf:

@@ -21,6 +21,21 @@ export const parsePdfKey = (key: string): PdfRef | undefined => {
     return clubId && scoreId && partId ? { kind: "part", clubId, scoreId, partId } : undefined
 }
 
+/** Where the notes read from a sheet are. */
+export const notesUrl = (key: string): string => {
+    const ref = parsePdfKey(key)
+    if (!ref) throw new Error(`invalid pdf key ${key}`)
+    return ref.kind === "note"
+        ? `${apiURL}/v1/elements/notes/${ref.noteId}/score`
+        : `${apiURL}/v1/clubs/${ref.clubId}/scores/${ref.scoreId}/parts/${ref.partId}/notes`
+}
+
+/** The play mode for a single sheet. */
+export const playPath = (key: string): string => {
+    const ref = parsePdfKey(key)
+    return ref?.kind === "part" ? `/play/part/${ref.clubId}/${ref.scoreId}/${ref.partId}` : `/play/note/${key}`
+}
+
 const urlFor = (ref: PdfRef): string =>
     ref.kind === "note"
         ? `${apiURL}/v1/elements/${ref.noteId}/pdf`

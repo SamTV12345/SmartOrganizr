@@ -74,6 +74,7 @@ func GetClubScore(c fiber.Ctx) error {
 	if err != nil {
 		return mapScoreError(err)
 	}
+	out.CanReadNotes = noteScoreService(c).Available()
 	return c.JSON(out)
 }
 

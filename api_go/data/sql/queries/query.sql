@@ -1196,9 +1196,11 @@ DELETE FROM club_score_part WHERE id = ? AND score_id = ?;
 
 -- name: ListClubScoreParts :many
 -- Part metadata only — never the PDF blob.
-SELECT p.id, p.score_id, p.name, p.section_fk, sec.name AS section_name, p.position, p.size_bytes
+SELECT p.id, p.score_id, p.name, p.section_fk, sec.name AS section_name, p.position, p.size_bytes,
+       COALESCE(n.status, '') AS notes_status, n.music_xml IS NOT NULL AS has_notes
 FROM club_score_part p
          LEFT JOIN club_section sec ON sec.id = p.section_fk
+         LEFT JOIN note_score n ON n.part_id = p.id
 WHERE p.score_id = ?
 ORDER BY p.position, p.name;
 
@@ -1215,6 +1217,10 @@ SELECT p.content
 FROM club_score_part p
          JOIN club_score s ON s.id = p.score_id
 WHERE p.id = ? AND p.score_id = ? AND s.club_id = ?;
+
+-- name: ClubHasScorePart :one
+SELECT EXISTS(SELECT 1 FROM club_score_part p JOIN club_score s ON s.id = p.score_id
+              WHERE p.id = ? AND p.score_id = ? AND s.club_id = ?);
 
 -- name: UpsertClubScorePartChoice :exec
 INSERT INTO club_score_part_choice (score_id, user_id, part_id) VALUES (?, ?, ?)
@@ -1416,28 +1422,28 @@ WHERE sp.request_id = ? AND sp.part_id = ?;
 SELECT EXISTS(SELECT 1 FROM elements WHERE id = ? AND user_id_fk = ? AND type = 'note');
 
 -- name: GetNoteScore :one
-SELECT * FROM note_score WHERE note_id = ?;
+SELECT * FROM note_score WHERE id = ?;
 
 -- name: InsertRunningNoteScore :execrows
-INSERT IGNORE INTO note_score (note_id, status) VALUES (?, 'RUNNING');
+INSERT IGNORE INTO note_score (id, note_id, part_id, status) VALUES (?, ?, ?, 'RUNNING');
 
 -- name: RestartNoteScore :execrows
-UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE note_id = ? AND status <> 'RUNNING';
+UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE id = ? AND status <> 'RUNNING';
 
 -- name: FinishNoteScore :exec
-UPDATE note_score SET status = 'DONE', music_xml = ? WHERE note_id = ?;
+UPDATE note_score SET status = 'DONE', music_xml = ? WHERE id = ?;
 
 -- name: CorrectNoteScore :exec
-UPDATE note_score SET music_xml = ? WHERE note_id = ? AND status <> 'RUNNING' AND music_xml IS NOT NULL;
+UPDATE note_score SET music_xml = ? WHERE id = ? AND status <> 'RUNNING' AND music_xml IS NOT NULL;
 
 -- name: FailNoteScore :exec
-UPDATE note_score SET status = 'FAILED', error_code = ? WHERE note_id = ?;
+UPDATE note_score SET status = 'FAILED', error_code = ? WHERE id = ?;
 
 -- name: FailInterruptedNoteScores :exec
 UPDATE note_score SET status = 'FAILED', error_code = 'FAILED' WHERE status = 'RUNNING';
 
 -- name: DeleteNoteScore :execrows
-DELETE FROM note_score WHERE note_id = ? AND status <> 'RUNNING';
+DELETE FROM note_score WHERE id = ? AND status <> 'RUNNING';
 
 -- ==== push notifications ====
 
