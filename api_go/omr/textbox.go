@@ -110,28 +110,34 @@ func spots(chances []float32, width int) []spot {
 		if seen[start] || chance <= textChance {
 			continue
 		}
-		seen[start] = true
-		area := []int{start}
+		area := spread(chances, seen, width, start)
+		points := make([]spotPoint, len(area))
 		var sum float64
-		for i := 0; i < len(area); i++ {
-			sum += float64(chances[area[i]])
-			x, y := area[i]%width, area[i]/width
-			for k := range 9 {
-				nextX, nextY := x+k%3-1, y+k/3-1
-				next := nextY*width + nextX
-				if nextX >= 0 && nextX < width && nextY >= 0 && next < len(chances) && !seen[next] && chances[next] > textChance {
+		for i, at := range area {
+			points[i] = spotPoint{float64(at%width) + 0.5, float64(at/width) + 0.5}
+			sum += float64(chances[at])
+		}
+		result = append(result, spot{hull(points), sum / float64(len(area))})
+	}
+	return result
+}
+
+// spread returns the points of likely text connected with the start and marks them as seen.
+func spread(chances []float32, seen []bool, width, start int) []int {
+	seen[start] = true
+	area := []int{start}
+	for i := 0; i < len(area); i++ {
+		x, y := area[i]%width, area[i]/width
+		for nextY := max(y-1, 0); nextY <= min(y+1, len(chances)/width-1); nextY++ {
+			for nextX := max(x-1, 0); nextX <= min(x+1, width-1); nextX++ {
+				if next := nextY*width + nextX; !seen[next] && chances[next] > textChance {
 					seen[next] = true
 					area = append(area, next)
 				}
 			}
 		}
-		points := make([]spotPoint, len(area))
-		for i, at := range area {
-			points[i] = spotPoint{float64(at%width) + 0.5, float64(at/width) + 0.5}
-		}
-		result = append(result, spot{hull(points), sum / float64(len(area))})
 	}
-	return result
+	return area
 }
 
 // hull returns the corners of the smallest area without dents around the points.
