@@ -1085,6 +1085,32 @@ definitions:
     - location
     - title
     type: object
+  dto.ConductDto:
+    properties:
+      active:
+        type: boolean
+      entryId:
+        type: string
+      mayConduct:
+        description: 'MayConduct: the caller may start conducting.'
+        type: boolean
+      mine:
+        description: 'Mine: the caller conducts, on this device or another one.'
+        type: boolean
+      name:
+        type: string
+    required:
+    - active
+    - mayConduct
+    - mine
+    type: object
+  dto.ConductLeadDto:
+    properties:
+      entryId:
+        type: string
+    required:
+    - entryId
+    type: object
   dto.Error:
     properties:
       code:
@@ -3325,6 +3351,73 @@ paths:
       summary: Soft-cancel a native club event
       tags:
       - club-events
+  /v1/clubs/{clubId}/events/{eventId}/conduct:
+    delete:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Stop leading through the program
+      tags:
+      - club-event-program
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ConductDto'
+      summary: Who leads through the program of an event, and which piece is open
+      tags:
+      - club-event-program
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: The piece
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ConductLeadDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Open a piece of the program for everybody (whoever may manage the event)
+      tags:
+      - club-event-program
   /v1/clubs/{clubId}/events/{eventId}/lineup:
     get:
       parameters:

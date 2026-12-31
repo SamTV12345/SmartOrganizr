@@ -940,6 +940,17 @@
     "timeout": "Reading took too long. Try fewer pages.",
     "failed": "The notes could not be read. Try a sharper photo."
   },
+  "conduct": {
+    "start": "Conduct: everybody opens the same piece",
+    "stop": "Stop conducting",
+    "takeOver": "Take over conducting from {{name}}",
+    "conducting": "You are conducting",
+    "following": "Following {{name}}",
+    "follow": "Follow {{name}}",
+    "somebody": "the conductor",
+    "toast": "“{{summary}}” is being conducted.",
+    "join": "Join in"
+  },
   "scoreView": {
     "settings": "Transpose and size",
     "writtenFor": "Notes written for",

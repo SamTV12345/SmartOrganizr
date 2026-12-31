@@ -1571,6 +1571,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/events/{eventId}/conduct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who leads through the program of an event, and which piece is open */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ConductDto"];
+                    };
+                };
+            };
+        };
+        /** Open a piece of the program for everybody (whoever may manage the event) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            /** @description The piece */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ConductLeadDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Stop leading through the program */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Event ID */
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/events/{eventId}/lineup": {
         parameters: {
             query?: never;
@@ -7237,6 +7329,18 @@ export interface components {
             /** @description NoteIds is the complete ordered program of the concert (replace semantics). */
             noteIds?: string[];
             title: string;
+        };
+        "dto.ConductDto": {
+            active: boolean;
+            entryId?: string;
+            /** @description MayConduct: the caller may start conducting. */
+            mayConduct: boolean;
+            /** @description Mine: the caller conducts, on this device or another one. */
+            mine: boolean;
+            name?: string;
+        };
+        "dto.ConductLeadDto": {
+            entryId: string;
         };
         "dto.Error": {
             code?: number;

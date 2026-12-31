@@ -1418,6 +1418,107 @@
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/conduct": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Who leads through the program of an event, and which piece is open",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ConductDto"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Open a piece of the program for everybody (whoever may manage the event)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The piece",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ConductLeadDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Stop leading through the program",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/lineup": {
             "get": {
                 "produces": [
@@ -7685,6 +7786,44 @@
                     }
                 },
                 "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ConductDto": {
+            "type": "object",
+            "required": [
+                "active",
+                "mayConduct",
+                "mine"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "entryId": {
+                    "type": "string"
+                },
+                "mayConduct": {
+                    "description": "MayConduct: the caller may start conducting.",
+                    "type": "boolean"
+                },
+                "mine": {
+                    "description": "Mine: the caller conducts, on this device or another one.",
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ConductLeadDto": {
+            "type": "object",
+            "required": [
+                "entryId"
+            ],
+            "properties": {
+                "entryId": {
                     "type": "string"
                 }
             }

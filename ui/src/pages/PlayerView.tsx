@@ -41,6 +41,9 @@ import { emptyPage, PEN_COLORS, type PageAnnotations, type Tool } from "@/src/pl
 import { BeatIndicator } from "@/src/player/practice/BeatIndicator"
 import { PracticePanel, type PracticePrefs } from "@/src/player/practice/PracticePanel"
 import { DEFAULT_A4 } from "@/src/player/practice/tuning"
+import { ConductButton, ConductStatus } from "@/src/player/ConductStatus"
+import { ToolbarButton } from "@/src/player/ToolbarButton"
+import { useConduct } from "@/src/player/useConduct"
 import { useScores, itemSheetKey } from "@/src/player/useScores"
 import { DEFAULT_SCORE_ZOOM, ScorePanel } from "@/src/score/ScorePanel"
 import { ListenPanel } from "@/src/score/ListenPanel"
@@ -332,6 +335,17 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         setSetlistOpen(false)
     }
 
+    // In the program of an event somebody can lead: the others open the same piece.
+    const openEntry = useCallback(
+        (entryId: string) => {
+            const piece = items.findIndex((item) => item.key === entryId)
+            if (piece >= 0 && piece !== position.piece) jumpTo(piece)
+            return piece >= 0
+        },
+        [items, position.piece],
+    )
+    const conduct = useConduct(source, current, openEntry)
+
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             const target = e.target as HTMLElement | null
@@ -382,7 +396,8 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         else void document.documentElement.requestFullscreen?.().catch(() => undefined)
     }
 
-    const close = () => {
+    const close = async () => {
+        await conduct.leave()
         if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
         if (window.history.length > 1) navigate(-1)
         else navigate("/dashboard")
@@ -612,6 +627,8 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                 </button>
             )}
 
+            <ConductStatus conduct={conduct} passive={annotating} />
+
             {/* Progress through the whole setlist — always visible, never in the way. */}
             <div className="h-1 w-full bg-black/10">
                 <div className="h-full bg-primary transition-[width]" style={{ width: `${progress(position, pageCounts) * 100}%` }} />
@@ -624,7 +641,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                     onPointerDown={(e) => e.stopPropagation()}
                     onPointerUp={(e) => e.stopPropagation()}
                 >
-                    <ToolbarButton label={t("player.close")} onClick={close}>
+                    <ToolbarButton label={t("player.close")} onClick={() => void close()}>
                         <ArrowLeft className="h-5 w-5" />
                     </ToolbarButton>
                     <div className="min-w-0 flex-1">
@@ -658,6 +675,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                             <span className="truncate">{current.partName}</span>
                         </button>
                     )}
+                    <ConductButton conduct={conduct} />
                     {current && (
                         <ToolbarButton
                             label={t("practiceTools.title")}
@@ -869,18 +887,6 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         </div>
     )
 }
-
-const ToolbarButton = ({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) => (
-    <button
-        type="button"
-        title={label}
-        aria-label={label}
-        onClick={onClick}
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-        {children}
-    </button>
-)
 
 const OfflineButton = ({
     state,

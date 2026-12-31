@@ -1513,6 +1513,119 @@
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/conduct": {
+            "get": {
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Who leads through the program of an event, and which piece is open",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.ConductDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Open a piece of the program for everybody (whoever may manage the event)",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/dto.ConductLeadDto"
+                            }
+                        }
+                    },
+                    "description": "The piece",
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Stop leading through the program",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/lineup": {
             "get": {
                 "tags": [
@@ -8284,6 +8397,44 @@
                         }
                     },
                     "title": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.ConductDto": {
+                "type": "object",
+                "required": [
+                    "active",
+                    "mayConduct",
+                    "mine"
+                ],
+                "properties": {
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "entryId": {
+                        "type": "string"
+                    },
+                    "mayConduct": {
+                        "description": "MayConduct: the caller may start conducting.",
+                        "type": "boolean"
+                    },
+                    "mine": {
+                        "description": "Mine: the caller conducts, on this device or another one.",
+                        "type": "boolean"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.ConductLeadDto": {
+                "type": "object",
+                "required": [
+                    "entryId"
+                ],
+                "properties": {
+                    "entryId": {
                         "type": "string"
                     }
                 }

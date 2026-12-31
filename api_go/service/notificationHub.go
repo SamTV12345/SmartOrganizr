@@ -28,6 +28,7 @@ const (
 	NotifClubEventUpdated   = "club_event_updated"
 	NotifClubEventCancelled = "club_event_cancelled"
 	NotifClubEventResponse  = "club_event_response"
+	NotifClubEventConducted = "club_event_conducted" // somebody leads through the program
 	NotifPinboardPost       = "pinboard_post"
 	NotifClubFile           = "club_file"
 )

@@ -73,8 +73,8 @@ function App() {
           <Routes>
               <Route path="/invite/:token" element={<Suspense><InviteAcceptView/></Suspense>} />
               {/* Play mode is fullscreen, outside the app chrome. */}
-              <Route path="/play/part/:clubId/:scoreId/:partId" element={<PlayerView/>} />
-              <Route path="/play/:kind/:id/:eventId?" element={<PlayerView/>} />
+              <Route path="/play/part/:clubId/:scoreId/:partId" element={<NotificationProvider><PlayerView/></NotificationProvider>} />
+              <Route path="/play/:kind/:id/:eventId?" element={<NotificationProvider><PlayerView/></NotificationProvider>} />
               <Route element={<RootLayout />}>
                   <Route path="/" element={<Navigate to={"/dashboard"}/>}/>
                   <Route path={"/dashboard"} element={<DashboardView/>}/>
