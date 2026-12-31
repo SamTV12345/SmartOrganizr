@@ -69,6 +69,23 @@ async function draw(page: Page, from: [number, number], to: [number, number]) {
     await page.mouse.up();
 }
 
+/** Edits waiting on the device for the server. */
+const queuedEdits = (page: Page) =>
+    page.evaluate(
+        () =>
+            new Promise<number>((resolve, reject) => {
+                const open = indexedDB.open("smartorganizr-offline");
+                open.onerror = () => reject(open.error);
+                open.onsuccess = () => {
+                    const count = open.result.transaction("pendingAnnotations").objectStore("pendingAnnotations").count();
+                    count.onsuccess = () => {
+                        open.result.close();
+                        resolve(count.result);
+                    };
+                };
+            }),
+    );
+
 test.describe("annotations", () => {
     test.use({ viewport: { width: 768, height: 1024 }, locale: "de-DE" });
 
@@ -134,6 +151,9 @@ test.describe("annotations", () => {
         await draw(page, [0.2, 0.6], [0.8, 0.6]);
         await expect(page.getByTestId("annotation-layer").locator("path")).toHaveCount(1);
         expect(server.puts).toHaveLength(0);
+
+        // On the device for good, not just on the screen.
+        await expect.poll(() => queuedEdits(page)).toBe(1);
 
         // Reload while still offline: the edit is still there.
         await page.goto(`/ui/play/note/${NOTE_ID}`);
