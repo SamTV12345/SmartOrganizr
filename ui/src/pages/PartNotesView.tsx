@@ -35,12 +35,7 @@ export const PartNotesView = () => {
     return (
         <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
             <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0">
-                    <h1 className="text-3xl font-bold wrap-anywhere md:text-4xl">{part?.name ?? t("partNotes.notFound")}</h1>
-                    <p className="text-muted-foreground mt-1">
-                        {[score?.title, score?.composer, score?.arranger && t("scores.arrangedBy", { name: score.arranger })].filter(Boolean).join(" · ")}
-                    </p>
-                </div>
+                <PartTitle name={part?.name} score={score} />
                 <div className="flex flex-wrap gap-3">
                     <Link to={`/clubs/${clubId}?section=notenarchiv`} className={cn(buttonVariants({ variant: "outline" }))}>
                         <ArrowLeft className="mr-2 size-4" />
@@ -59,5 +54,18 @@ export const PartNotesView = () => {
                 <NoteScoreCard key={sheetKey} sheetKey={sheetKey} partName={part.name} hasPdf mayEdit={MANAGERS.includes(permissions.data.role)} />
             )}
         </main>
+    )
+}
+
+type Score = { title: string; composer?: string; arranger?: string }
+
+const PartTitle = ({ name, score }: { name?: string; score?: Score }) => {
+    const { t } = useTranslation()
+    const arranger = score?.arranger && t("scores.arrangedBy", { name: score.arranger })
+    return (
+        <div className="min-w-0">
+            <h1 className="text-3xl font-bold wrap-anywhere md:text-4xl">{name ?? t("partNotes.notFound")}</h1>
+            <p className="text-muted-foreground mt-1">{[score?.title, score?.composer, arranger].filter(Boolean).join(" · ")}</p>
+        </div>
     )
 }

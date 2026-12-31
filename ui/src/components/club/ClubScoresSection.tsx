@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { type ReactNode, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
 import { $api, uploadWithProgress } from "@/src/api/client"
@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChevronDown, ChevronRight, Eye, FileMusic, Library, Plus, Scissors, Trash2, Upload } from "lucide-react"
 import { downloadPdfBlob, pdfKey } from "@/src/player/notePdf"
 import { formatBytes } from "@/src/utils/formatBytes"
-import { isReading, PartNotesLink, ReadAllParts } from "@/src/components/club/PartNotes"
+import { isReading, type Part, PartNotesLink, ReadAllParts } from "@/src/components/club/PartNotes"
 import { SplitDialog } from "@/src/scoreSplit/SplitDialog"
 import { guessSectionId, partNameFromFile } from "@/src/utils/ScoreParts"
 
@@ -144,12 +144,12 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
     )
     const { data: sections } = $api.useQuery("get", "/v1/clubs/{clubId}/sections", { params: { path: { clubId } } })
 
+    const parts = score?.parts ?? []
+    const canReadNotes = canEdit && !!score?.canReadNotes
     const refresh = () => {
         void queryClient.invalidateQueries({ queryKey: SCORE_KEY })
         void queryClient.invalidateQueries({ queryKey: SCORES_KEY })
     }
-    const updatePart = $api.useMutation("patch", "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}", { onSuccess: refresh })
-    const deletePart = $api.useMutation("delete", "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}", { onSuccess: refresh })
     const deleteScore = $api.useMutation("delete", "/v1/clubs/{clubId}/scores/{scoreId}", {
         onSuccess: () => void queryClient.invalidateQueries({ queryKey: SCORES_KEY }),
     })
@@ -187,19 +187,6 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
         setUploads((all) => all.filter((u) => u.error))
     }
 
-    const openPart = async (partId: string) => {
-        // Opened synchronously so popup blockers allow it; filled once the PDF is there.
-        const win = window.open("", "_blank")
-        try {
-            const blob = await downloadPdfBlob(pdfKey({ kind: "part", clubId, scoreId, partId }))
-            const url = URL.createObjectURL(blob)
-            if (win) win.location.href = url
-            else window.location.href = url
-        } catch {
-            win?.close()
-        }
-    }
-
     const sectionSelect = (value: string, onChange: (v: string) => void, testId?: string) => (
         <select
             className="h-9 rounded-md border bg-background px-2 text-sm"
@@ -218,63 +205,17 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
 
     return (
         <div className="space-y-3 border-t p-3">
-            {(score?.parts?.length ?? 0) === 0 ? (
+            {parts.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("scores.noParts")}</p>
             ) : (
                 <ul className="space-y-1">
-                    {score?.parts?.map((part) => (
-                        <li key={part.id} className="flex flex-wrap items-center gap-2 rounded-md p-1 hover:bg-muted/40" data-testid="score-part">
-                            <FileMusic className="size-4 shrink-0 text-muted-foreground" />
-                            {canEdit ? (
-                                <Input
-                                    className="h-9 min-w-40 flex-1"
-                                    defaultValue={part.name}
-                                    onBlur={(e) => {
-                                        const name = e.target.value.trim()
-                                        if (name && name !== part.name && part.id) {
-                                            updatePart.mutate({
-                                                params: { path: { clubId, scoreId, partId: part.id } },
-                                                body: { name, sectionId: part.sectionId ?? undefined },
-                                            })
-                                        }
-                                    }}
-                                />
-                            ) : (
-                                <span className="min-w-40 flex-1">{part.name}</span>
-                            )}
-                            {canEdit ? (
-                                sectionSelect(part.sectionId ?? "", (sectionId) =>
-                                    part.id &&
-                                    updatePart.mutate({
-                                        params: { path: { clubId, scoreId, partId: part.id } },
-                                        body: { name: part.name ?? "", sectionId: sectionId || undefined },
-                                    }),
-                                )
-                            ) : (
-                                <span className="text-sm text-muted-foreground">{part.sectionName ?? t("scores.noSection")}</span>
-                            )}
-                            <span className="w-16 text-right text-xs text-muted-foreground">{formatBytes(part.sizeBytes ?? 0)}</span>
-                            <PartNotesLink clubId={clubId} scoreId={scoreId} part={part} canRead={canEdit && !!score.canReadNotes} />
-                            <Button variant="ghost" size="sm" title={t("scores.open")} aria-label={t("scores.open")} onClick={() => part.id && void openPart(part.id)}>
-                                <Eye className="size-4" />
-                            </Button>
-                            {canEdit && (
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    title={t("scores.deletePart")}
-                                    aria-label={t("scores.deletePart")}
-                                    onClick={() => part.id && deletePart.mutate({ params: { path: { clubId, scoreId, partId: part.id } } })}
-                                >
-                                    <Trash2 className="size-4" />
-                                </Button>
-                            )}
-                        </li>
+                    {parts.map((part) => (
+                        <PartRow key={part.id} clubId={clubId} part={part} canEdit={canEdit} canRead={canReadNotes} sectionSelect={sectionSelect} onChanged={refresh} />
                     ))}
                 </ul>
             )}
 
-            {canEdit && score?.canReadNotes && <ReadAllParts clubId={clubId} scoreId={scoreId} parts={score.parts ?? []} onSent={refresh} />}
+            {canReadNotes && <ReadAllParts clubId={clubId} scoreId={scoreId} parts={parts} onSent={refresh} />}
 
             {canEdit && (
                 <div className="space-y-2 rounded-md border border-dashed p-3">
@@ -378,5 +319,84 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
                 </div>
             )}
         </div>
+    )
+}
+
+type PartRowProps = {
+    clubId: string
+    part: Part
+    canEdit: boolean
+    canRead: boolean
+    sectionSelect: (value: string, onChange: (value: string) => void) => ReactNode
+    onChanged: () => void
+}
+
+const PartRow = ({ clubId, part, canEdit, canRead, sectionSelect, onChanged }: PartRowProps) => {
+    const { t } = useTranslation()
+    const { scoreId } = part
+    const updatePart = $api.useMutation("patch", "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}", { onSuccess: onChanged })
+    const deletePart = $api.useMutation("delete", "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}", { onSuccess: onChanged })
+
+    const openPart = async (partId: string) => {
+        // Opened synchronously so popup blockers allow it; filled once the PDF is there.
+        const win = window.open("", "_blank")
+        try {
+            const blob = await downloadPdfBlob(pdfKey({ kind: "part", clubId, scoreId, partId }))
+            const url = URL.createObjectURL(blob)
+            if (win) win.location.href = url
+            else window.location.href = url
+        } catch {
+            win?.close()
+        }
+    }
+
+    return (
+        <li className="flex flex-wrap items-center gap-2 rounded-md p-1 hover:bg-muted/40" data-testid="score-part">
+            <FileMusic className="size-4 shrink-0 text-muted-foreground" />
+            {canEdit ? (
+                <Input
+                    className="h-9 min-w-40 flex-1"
+                    defaultValue={part.name}
+                    onBlur={(e) => {
+                        const name = e.target.value.trim()
+                        if (name && name !== part.name && part.id) {
+                            updatePart.mutate({
+                                params: { path: { clubId, scoreId, partId: part.id } },
+                                body: { name, sectionId: part.sectionId ?? undefined },
+                            })
+                        }
+                    }}
+                />
+            ) : (
+                <span className="min-w-40 flex-1">{part.name}</span>
+            )}
+            {canEdit ? (
+                sectionSelect(part.sectionId ?? "", (sectionId) =>
+                    part.id &&
+                    updatePart.mutate({
+                        params: { path: { clubId, scoreId, partId: part.id } },
+                        body: { name: part.name ?? "", sectionId: sectionId || undefined },
+                    }),
+                )
+            ) : (
+                <span className="text-sm text-muted-foreground">{part.sectionName ?? t("scores.noSection")}</span>
+            )}
+            <span className="w-16 text-right text-xs text-muted-foreground">{formatBytes(part.sizeBytes ?? 0)}</span>
+            <PartNotesLink clubId={clubId} scoreId={part.scoreId} part={part} canRead={canRead} />
+            <Button variant="ghost" size="sm" title={t("scores.open")} aria-label={t("scores.open")} onClick={() => part.id && void openPart(part.id)}>
+                <Eye className="size-4" />
+            </Button>
+            {canEdit && (
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    title={t("scores.deletePart")}
+                    aria-label={t("scores.deletePart")}
+                    onClick={() => part.id && deletePart.mutate({ params: { path: { clubId, scoreId, partId: part.id } } })}
+                >
+                    <Trash2 className="size-4" />
+                </Button>
+            )}
+        </li>
     )
 }

@@ -64,29 +64,35 @@ export const sourceKey = (source: PlaylistSource): string => {
     }
 }
 
+/** A single part of the club, like a playlist with one piece. */
+const usePartPlaylist = (source: PlaylistSource): Playlist => {
+    const isPart = source.kind === "part"
+    const { clubId, scoreId, partId } = isPart ? source : { clubId: "", scoreId: "", partId: "" }
+    const { data, isLoading, isError } = $api.useQuery("get", "/v1/clubs/{clubId}/scores/{scoreId}", { params: { path: { clubId, scoreId } } }, { enabled: isPart })
+    const title = data?.title ?? ""
+    const part = data?.parts?.find((p) => p.id === partId)
+    const key = pdfKey({ kind: "part", clubId, scoreId, partId })
+    return {
+        title,
+        items: part ? [{ key, title, pdfKey: key, pdfAvailable: true, partName: part.name }] : [],
+        isLoading,
+        isError,
+        apiPath: playlistApiPath(source),
+        response: data,
+    }
+}
+
 /**
  * Turns any playable source into one ordered list of pieces. All queries
  * are declared unconditionally (rules of hooks) and only the matching one runs.
  */
 export const usePlaylist = (source: PlaylistSource): Playlist => {
+    const part = usePartPlaylist(source)
     const note = $api.useQuery(
         "get",
         "/v1/elements/notes/{noteId}",
         { params: { path: { noteId: source.kind === "note" ? source.noteId : "" } } },
         { enabled: source.kind === "note" },
-    )
-    const score = $api.useQuery(
-        "get",
-        "/v1/clubs/{clubId}/scores/{scoreId}",
-        {
-            params: {
-                path: {
-                    clubId: source.kind === "part" ? source.clubId : "",
-                    scoreId: source.kind === "part" ? source.scoreId : "",
-                },
-            },
-        },
-        { enabled: source.kind === "part" },
     )
     const concert = $api.useQuery(
         "get",
@@ -141,18 +147,8 @@ export const usePlaylist = (source: PlaylistSource): Playlist => {
                 response: note.data,
             }
         }
-        case "part": {
-            const part = score.data?.parts?.find((p) => p.id === source.partId)
-            const key = pdfKey(source)
-            return {
-                title: score.data?.title ?? "",
-                items: part ? [{ key, title: score.data?.title ?? "", pdfKey: key, pdfAvailable: true, partName: part.name }] : [],
-                isLoading: score.isLoading,
-                isError: score.isError,
-                apiPath: playlistApiPath(source),
-                response: score.data,
-            }
-        }
+        case "part":
+            return part
         case "concert": {
             const entries = [...(concert.data?.noteInConcerts ?? [])].sort(
                 (a, b) => (a.placeInConcert ?? 0) - (b.placeInConcert ?? 0),
