@@ -914,6 +914,7 @@
     "fromPhotos": "Fotos auswählen",
     "fromPdf": "Aus dem PDF lesen",
     "photosHint": "Mehrere Seiten auf einmal möglich, sie werden nach Dateinamen sortiert. Am besten jede Seite ganz und scharf im Bild.",
+    "uploading": "Seiten werden hochgeladen. Bitte bleib so lange hier.",
     "running": "Noten werden gelesen. Das dauert etwa eine halbe Minute pro Seite, du kannst die Seite solange verlassen.",
     "check": "Automatisch gelesen, Fehler sind möglich. Vergleiche die Noten vor dem Spielen mit dem Original.",
     "remove": "Noten entfernen",

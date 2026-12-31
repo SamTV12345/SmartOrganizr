@@ -299,25 +299,9 @@ func notesOf(measure []group, octaves int) []*note {
 		if !g.isNotes() {
 			continue
 		}
-		var notes []*note
-		for _, s := range g.symbols {
-			n := &note{symbol: s, duration: durationOf(s.rhythm), start: g.start}
-			if len(s.pitch) == 2 && strings.HasPrefix(s.rhythm, "note") {
-				n.step, n.octave = s.pitch[:1], int(s.pitch[1]-'0')+octaves
-				n.alter = map[string]int{"#": 1, "##": 2, "b": -1, "bb": -2}[s.lift]
-			} else if n.grace {
-				continue // a rest without length
-			}
-			n.beam = beamOf(s.slur)
-			n.slurStart, n.slurStop = strings.Contains(s.slur, "slurStart"), strings.Contains(s.slur, "slurStop")
-			notes = append(notes, n)
-		}
-		slices.SortStableFunc(notes, func(a, b *note) int {
-			return cmp.Or(cmp.Compare(a.position, b.position), -boolCompare(a.grace, b.grace), cmp.Compare(a.length, b.length), cmp.Compare(a.height(), b.height()))
-		})
 		var last *note
-		for _, n := range notes {
-			if last != nil && last.position == n.position && last.length == n.length && last.grace == n.grace {
+		for _, n := range g.notes(octaves) {
+			if last != nil && last.joins(n) {
 				if n.isRest() || last.isRest() {
 					continue
 				}
@@ -331,6 +315,34 @@ func notesOf(measure []group, octaves int) []*note {
 		}
 	}
 	return result
+}
+
+// notes returns the notes and rests of a group, those of one chord next to each other.
+func (g group) notes(octaves int) []*note {
+	var notes []*note
+	for _, s := range g.symbols {
+		n := &note{
+			symbol: s, duration: durationOf(s.rhythm), start: g.start, beam: beamOf(s.slur),
+			slurStart: strings.Contains(s.slur, "slurStart"), slurStop: strings.Contains(s.slur, "slurStop"),
+		}
+		if len(s.pitch) == 2 && strings.HasPrefix(s.rhythm, "note") {
+			n.step, n.octave = s.pitch[:1], int(s.pitch[1]-'0')+octaves
+			n.alter = map[string]int{"#": 1, "##": 2, "b": -1, "bb": -2}[s.lift]
+		}
+		if n.isRest() && n.grace {
+			continue // a rest without length
+		}
+		notes = append(notes, n)
+	}
+	slices.SortStableFunc(notes, func(a, b *note) int {
+		return cmp.Or(cmp.Compare(a.position, b.position), -boolCompare(a.grace, b.grace), cmp.Compare(a.length, b.length), cmp.Compare(a.height(), b.height()))
+	})
+	return notes
+}
+
+// joins tells whether both notes belong to the same chord.
+func (n *note) joins(o *note) bool {
+	return n.position == o.position && n.length == o.length && n.grace == o.grace
 }
 
 func boolCompare(a, b bool) int {

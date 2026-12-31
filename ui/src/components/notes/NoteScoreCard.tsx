@@ -68,7 +68,9 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
   // Without the recognition service there is nothing to offer, but notes read earlier stay visible.
   if (!score || (!score.available && !score.musicXml)) return null
 
-  const running = start.isPending || score.status === "RUNNING"
+  // Only what has arrived at the server goes on when the page is left.
+  const uploading = start.isPending
+  const running = uploading || score.status === "RUNNING"
   const failure = () => {
     if (start.error instanceof TooManyPagesError) return t("noteScore.tooMany")
     if (start.isError) return t("noteScore.startFailed")
@@ -92,7 +94,7 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
         {running && (
           <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
             <Loader2 className="size-4 shrink-0 animate-spin" />
-            {t("noteScore.running")}
+            {uploading ? t("noteScore.uploading") : t("noteScore.running")}
           </p>
         )}
         {problem && <p role="alert" className="text-destructive text-sm">{problem}</p>}

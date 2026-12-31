@@ -3,6 +3,7 @@ package omr
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	"api_go/omr/nn"
@@ -35,44 +36,19 @@ func (n networks) read(ctx context.Context, s *stripe) ([]symbol, error) {
 	if err != nil {
 		return nil, err
 	}
-	picture := encoded["output"]
-	cache := map[string]*nn.Tensor{}
-	for i := range 32 {
-		cache[fmt.Sprintf("cache_in%d", i)] = nn.New([]float32{}, 1, 8, 0, 64)
-	}
-	last := map[string]int{"rhythms": 1, "pitchs": 0, "lifts": 0, "articulations": 0, "slurs": 0}
+	state := newReadingState(encoded["output"])
 	var result []symbol
 	for step := range maxSteps {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		inputs := map[string]*nn.Tensor{"context": picture, "cache_len": nn.Ints([]int{step}, 1)}
-		for name, token := range last {
-			inputs[name] = nn.Ints([]int{token}, 1, 1)
-		}
-		for name, tensor := range cache {
-			inputs[name] = tensor
-		}
-		out, err := n.decoder.Run(inputs)
+		out, err := n.decoder.Run(state.inputs(step))
 		if err != nil {
 			return nil, err
 		}
-		if step == 0 { // from now on it is in the cache
-			picture = nn.New(picture.F[:picture.Shape[2]], 1, 1, picture.Shape[2])
-		}
-		for i := range 32 {
-			cache[fmt.Sprintf("cache_in%d", i)] = out[fmt.Sprintf("cache_out%d", i)]
-		}
-		for name := range last {
-			last[name] = best(out["out_"+name].F)
-		}
-		if last["rhythms"] == endToken {
+		next, ended := state.next(out)
+		if ended {
 			break
-		}
-		next := symbol{
-			rhythm: vocabulary.rhythm[last["rhythms"]], pitch: vocabulary.pitch[last["pitchs"]], lift: vocabulary.lift[last["lifts"]],
-			articulation: vocabulary.articulation[last["articulations"]], slur: vocabulary.slur[last["slurs"]],
-			position: vocabulary.position[best(out["out_positions"].F)], x: float64(out["attention"].F[0]),
 		}
 		// A second staff that shows at the edge of the image is read on its own.
 		if !strings.HasPrefix(next.position, "lower") {
@@ -80,6 +56,53 @@ func (n networks) read(ctx context.Context, s *stripe) ([]symbol, error) {
 		}
 	}
 	return result, nil
+}
+
+// readingState is what the decoder gets for its next step: the picture, what it said
+// last, and its memory of all steps before.
+type readingState struct {
+	picture *nn.Tensor
+	last    map[string]int
+	memory  map[string]*nn.Tensor
+}
+
+const memories = 32
+
+func newReadingState(picture *nn.Tensor) *readingState {
+	state := &readingState{
+		picture: picture, memory: map[string]*nn.Tensor{},
+		last: map[string]int{"rhythms": 1, "pitchs": 0, "lifts": 0, "articulations": 0, "slurs": 0},
+	}
+	for i := range memories {
+		state.memory[fmt.Sprintf("cache_in%d", i)] = nn.New([]float32{}, 1, 8, 0, 64)
+	}
+	return state
+}
+
+func (r *readingState) inputs(step int) map[string]*nn.Tensor {
+	inputs := maps.Clone(r.memory)
+	inputs["context"], inputs["cache_len"] = r.picture, nn.Ints([]int{step}, 1)
+	for name, token := range r.last {
+		inputs[name] = nn.Ints([]int{token}, 1, 1)
+	}
+	return inputs
+}
+
+// next takes over what the decoder said and returns it as a symbol.
+func (r *readingState) next(out map[string]*nn.Tensor) (s symbol, ended bool) {
+	size := r.picture.Shape[2] // after the first step the picture is in the memory
+	r.picture = nn.New(r.picture.F[:size], 1, 1, size)
+	for i := range memories {
+		r.memory[fmt.Sprintf("cache_in%d", i)] = out[fmt.Sprintf("cache_out%d", i)]
+	}
+	for name := range r.last {
+		r.last[name] = best(out["out_"+name].F)
+	}
+	return symbol{
+		rhythm: vocabulary.rhythm[r.last["rhythms"]], pitch: vocabulary.pitch[r.last["pitchs"]], lift: vocabulary.lift[r.last["lifts"]],
+		articulation: vocabulary.articulation[r.last["articulations"]], slur: vocabulary.slur[r.last["slurs"]],
+		position: vocabulary.position[best(out["out_positions"].F)], x: float64(out["attention"].F[0]),
+	}, r.last["rhythms"] == endToken
 }
 
 func best(scores []float32) int {

@@ -10,7 +10,8 @@ test.describe("Noten lesen", () => {
         test.setTimeout(300_000);
         await page.goto(`/ui/noteManagement/notes/${data.planets.id}`);
         await page.getByLabel("Fotos auswählen").setInputFiles(photo);
-        await expect(page.getByRole("status")).toContainText("Noten werden gelesen");
+        // Leaving during the upload would cancel it, so the text only allows it afterwards.
+        await expect(page.getByRole("status")).toContainText("du kannst die Seite solange verlassen", { timeout: 30_000 });
         // Reading goes on when the page is left.
         await page.goto("/ui/noteManagement/folders");
         await page.goto(`/ui/noteManagement/notes/${data.planets.id}`);
