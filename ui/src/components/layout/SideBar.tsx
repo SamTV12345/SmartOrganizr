@@ -1,3 +1,4 @@
+import { disablePush } from "@/src/notifications/push";
 import { FC, ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -99,6 +100,11 @@ const ProfileMenu = ({ onNavigate }: { onNavigate?: () => void }) => {
         queryFn: async () => axios.get(`${apiURL}/v1/users/me`).then((response) => response.data),
         enabled: keycloak.authenticated,
     });
+    // The next person on this device must not get the notifications of this one.
+    const signOut = () =>
+        disablePush(keycloak.subject ?? "")
+            .catch(() => undefined)
+            .finally(() => void keycloak.logout({ redirectUri: uiURL }));
     const name = [keycloak.tokenParsed?.given_name, keycloak.tokenParsed?.family_name].filter(Boolean).join(" ");
 
     return (
@@ -125,7 +131,7 @@ const ProfileMenu = ({ onNavigate }: { onNavigate?: () => void }) => {
                 <DropdownMenuItem onClick={() => window.open(accountURL, "_blank", "noopener")}>
                     <UserRoundCog /> {t("accountSettings")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => keycloak.logout({ redirectUri: uiURL })}>
+                <DropdownMenuItem onClick={signOut}>
                     <LogOut /> {t("signOut")}
                 </DropdownMenuItem>
             </DropdownMenuContent>

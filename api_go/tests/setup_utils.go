@@ -154,6 +154,8 @@ func SetupTest(t *testing.T) *fiber.App {
 		// Club-related tables have no generated DeleteAll queries; clear them with
 		// raw deletes (FK checks are disabled above) so club tests stay isolated.
 		for _, table := range []string{
+			"push_subscription",
+			"push_key",
 			"note_score",
 			"inventory_sighting",
 			"inventory_sweep",

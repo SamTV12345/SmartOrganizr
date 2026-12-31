@@ -1,3 +1,4 @@
+import { PushCard } from "@/src/notifications/PushCard";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Languages, Moon, Sun } from "lucide-react";
@@ -100,6 +101,7 @@ export const ProfileEdit = () => {
                         <PasswordReset />
                     </div>
                     <div className="flex flex-col gap-4">
+                        <PushCard />
                         <KonzertMeisterRestURL />
                         <CalendarFeed />
                         <OfflineSyncCard />

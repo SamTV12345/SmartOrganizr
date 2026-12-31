@@ -1611,6 +1611,20 @@ func (q *Queries) DeleteProfilePicture(ctx context.Context, id string) error {
 	return err
 }
 
+const deletePushSubscription = `-- name: DeletePushSubscription :exec
+DELETE FROM push_subscription WHERE id = ? AND user_id = ?
+`
+
+type DeletePushSubscriptionParams struct {
+	ID     string
+	UserID string
+}
+
+func (q *Queries) DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) error {
+	_, err := q.db.ExecContext(ctx, deletePushSubscription, arg.ID, arg.UserID)
+	return err
+}
+
 const deleteRehearsalHint = `-- name: DeleteRehearsalHint :execrows
 DELETE FROM club_rehearsal_hint WHERE id = ? AND event_id = ?
 `
@@ -4198,6 +4212,45 @@ func (q *Queries) GetPinboardPost(ctx context.Context, arg GetPinboardPostParams
 	return i, err
 }
 
+const getPushKey = `-- name: GetPushKey :one
+
+SELECT public_key, private_key FROM push_key WHERE id = 1
+`
+
+type GetPushKeyRow struct {
+	PublicKey  string
+	PrivateKey string
+}
+
+// ==== push notifications ====
+func (q *Queries) GetPushKey(ctx context.Context) (GetPushKeyRow, error) {
+	row := q.db.QueryRowContext(ctx, getPushKey)
+	var i GetPushKeyRow
+	err := row.Scan(&i.PublicKey, &i.PrivateKey)
+	return i, err
+}
+
+const getPushSubscription = `-- name: GetPushSubscription :one
+SELECT id, user_id, endpoint, p256dh, auth, language, events, messages, created_at FROM push_subscription WHERE id = ?
+`
+
+func (q *Queries) GetPushSubscription(ctx context.Context, id string) (PushSubscription, error) {
+	row := q.db.QueryRowContext(ctx, getPushSubscription, id)
+	var i PushSubscription
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Endpoint,
+		&i.P256dh,
+		&i.Auth,
+		&i.Language,
+		&i.Events,
+		&i.Messages,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getSubstitutePartContent = `-- name: GetSubstitutePartContent :one
 SELECT p.name, s.title AS score_title, p.content
 FROM club_substitute_part sp
@@ -4325,6 +4378,20 @@ type InsertClubPollVoteParams struct {
 
 func (q *Queries) InsertClubPollVote(ctx context.Context, arg InsertClubPollVoteParams) error {
 	_, err := q.db.ExecContext(ctx, insertClubPollVote, arg.PollID, arg.OptionID, arg.UserID)
+	return err
+}
+
+const insertPushKey = `-- name: InsertPushKey :exec
+INSERT IGNORE INTO push_key (id, public_key, private_key) VALUES (1, ?, ?)
+`
+
+type InsertPushKeyParams struct {
+	PublicKey  string
+	PrivateKey string
+}
+
+func (q *Queries) InsertPushKey(ctx context.Context, arg InsertPushKeyParams) error {
+	_, err := q.db.ExecContext(ctx, insertPushKey, arg.PublicKey, arg.PrivateKey)
 	return err
 }
 
@@ -6238,6 +6305,43 @@ func (q *Queries) ListPlayableNotesForUser(ctx context.Context, userIDFk sql.Nul
 	return items, nil
 }
 
+const listPushSubscriptions = `-- name: ListPushSubscriptions :many
+SELECT id, user_id, endpoint, p256dh, auth, language, events, messages, created_at FROM push_subscription WHERE user_id = ?
+`
+
+func (q *Queries) ListPushSubscriptions(ctx context.Context, userID string) ([]PushSubscription, error) {
+	rows, err := q.db.QueryContext(ctx, listPushSubscriptions, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PushSubscription
+	for rows.Next() {
+		var i PushSubscription
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Endpoint,
+			&i.P256dh,
+			&i.Auth,
+			&i.Language,
+			&i.Events,
+			&i.Messages,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecentPinboardPostsForUser = `-- name: ListRecentPinboardPostsForUser :many
 SELECT
     p.id,
@@ -7813,6 +7917,41 @@ func (q *Queries) UpsertNoteTempo(ctx context.Context, arg UpsertNoteTempoParams
 		arg.BeatsPerBar,
 	)
 	return err
+}
+
+const upsertPushSubscription = `-- name: UpsertPushSubscription :execrows
+INSERT INTO push_subscription (id, user_id, endpoint, p256dh, auth, language, events, messages)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), p256dh = VALUES(p256dh), auth = VALUES(auth),
+                        language = VALUES(language), events = VALUES(events), messages = VALUES(messages)
+`
+
+type UpsertPushSubscriptionParams struct {
+	ID       string
+	UserID   string
+	Endpoint string
+	P256dh   string
+	Auth     string
+	Language string
+	Events   bool
+	Messages bool
+}
+
+func (q *Queries) UpsertPushSubscription(ctx context.Context, arg UpsertPushSubscriptionParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, upsertPushSubscription,
+		arg.ID,
+		arg.UserID,
+		arg.Endpoint,
+		arg.P256dh,
+		arg.Auth,
+		arg.Language,
+		arg.Events,
+		arg.Messages,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const upsertSheetAnnotation = `-- name: UpsertSheetAnnotation :exec

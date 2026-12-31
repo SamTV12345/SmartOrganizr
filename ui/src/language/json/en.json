@@ -442,6 +442,18 @@
   "signOut": "Sign out",
   "author": "Composer",
   "arranger": "Arranger",
+  "push": {
+    "title": "Notifications on this device",
+    "hint": "Get a notification on your phone or computer, even when SmartOrganizr is closed.",
+    "install": "On iPhone and iPad this only works with SmartOrganizr on the Home Screen: in Safari tap “Share”, choose “Add to Home Screen” and open the app from there.",
+    "unsupported": "This browser cannot receive notifications.",
+    "enable": "Turn on notifications",
+    "disable": "Turn off",
+    "events": "Events: new, rescheduled, moved, cancelled, reminder",
+    "messages": "New messages",
+    "denied": "Your browser blocks notifications. Allow them for this page in its settings.",
+    "failed": "That did not work. Reload the page and try again."
+  },
   "calendarFeed": {
     "title": "Calendar feed",
     "description": "Subscribe to your club events in Google or Apple Calendar via a personal feed URL.",

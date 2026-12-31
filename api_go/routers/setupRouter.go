@@ -142,6 +142,8 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 
 	var clubMemberService = service.NewClubMemberService(queries, clubService)
 	var notificationHub = service.NewNotificationHub()
+	var pushService = service.NewPushService(queries, config.App.URL, config.SMTP.FromAddress, logger)
+	notificationHub.Forward(pushService.Notify)
 	var messageService = service.NewMessageService(queries, notificationHub)
 	var pinboardService = service.NewPinboardService(queries, clubMemberService, notificationHub)
 	var clubFileService = service.NewClubFileService(queries, clubMemberService, notificationHub)
@@ -224,6 +226,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		SetLocal[service.AnnotationService](c, constants.AnnotationService, annotationService)
 		SetLocal[service.NoteTempoService](c, constants.NoteTempoService, noteTempoService)
 		SetLocal[*service.NoteScoreService](c, constants.NoteScoreService, noteScoreService)
+		SetLocal[*service.PushService](c, constants.PushService, pushService)
 		SetLocal[*service.TextService](c, constants.TextService, textService)
 		SetLocal[service.ReminderService](c, constants.ReminderService, reminderService)
 		SetLocal[service.ClubStatsService](c, constants.ClubStatsService, clubStatsService)
@@ -434,6 +437,11 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	profile.Route("v1/annotations", func(r fiber.Router) {
 		r.Get("/", controllers.GetSheetAnnotations)
 		r.Put("/page", controllers.PutSheetAnnotationPage)
+	})
+	profile.Route("v1/push", func(r fiber.Router) {
+		r.Get("/key", controllers.GetPushKey)
+		r.Put("/subscriptions", controllers.PutPushSubscription)
+		r.Delete("/subscriptions/:id", controllers.DeletePushSubscription)
 	})
 	profile.Post("v1/text", controllers.PostText)
 	profile.Route("v1/note-tempo", func(r fiber.Router) {

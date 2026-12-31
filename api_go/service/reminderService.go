@@ -152,7 +152,7 @@ func (s *ReminderService) remind(ev reminderEvent, mode ReminderMode, now time.T
 			}
 		}
 		if s.hub != nil {
-			s.hub.Publish(userID, NotificationEvent{Type: NotifEventReminder, ClubID: ev.ClubID, EventID: ev.ID, Preview: ev.Summary})
+			s.hub.Publish(userID, NotificationEvent{Type: NotifEventReminder, ClubID: ev.ClubID, EventID: ev.ID, Preview: ev.Summary, Start: ev.Start, Location: ev.Location})
 		}
 		if err := s.queries.MarkEventReminderSent(s.ctx, db.MarkEventReminderSentParams{EventID: ev.ID, UserID: userID, SentAt: now}); err != nil {
 			return sent, err

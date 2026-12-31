@@ -259,7 +259,10 @@ func (s *ClubEventService) Create(clubID, userID string, in dto.ClubEventUpsertD
 		}
 	}
 	// One notification per series, not per occurrence.
-	s.notifyMembers(clubID, firstID, NotifClubEventCreated, in.Summary, sectionFk)
+	s.notifyMembers(sectionFk, NotificationEvent{
+		Type: NotifClubEventCreated, ClubID: clubID, EventID: firstID, Preview: in.Summary,
+		Actor: userID, Start: start.Time, Location: nullableString(in.Location).String,
+	})
 	return s.getOne(clubID, userID, firstID)
 }
 
@@ -318,7 +321,27 @@ func (s *ClubEventService) Update(clubID, userID, eventID string, in dto.ClubEve
 	}); err != nil {
 		return dto.ClubEventDto{}, err
 	}
+	location := nullableString(in.Location).String
+	if change := eventChange(existing, start.Time, end, location); change != "" && !existing.Cancelled {
+		s.notifyMembers(sectionFk, NotificationEvent{
+			Type: NotifClubEventUpdated, ClubID: clubID, EventID: eventID, Preview: in.Summary,
+			Actor: userID, Start: start.Time, Location: location, Change: change,
+		})
+	}
 	return s.getOne(clubID, userID, eventID)
+}
+
+// eventChange tells what changed that people have to know, or "". Times are stored
+// without fractions of a second.
+func eventChange(before db.ClubEvent, start time.Time, end sql.NullTime, location string) string {
+	same := func(a, b time.Time) bool { return a.Truncate(time.Second).Equal(b.Truncate(time.Second)) }
+	switch {
+	case !same(before.StartDate, start), before.EndDate.Valid != end.Valid, !same(before.EndDate.Time, end.Time):
+		return EventMoved
+	case strings.TrimSpace(before.Location.String) != strings.TrimSpace(location):
+		return EventRelocated
+	}
+	return ""
 }
 
 // Cancel soft-cancels an event and notifies members.
@@ -333,7 +356,10 @@ func (s *ClubEventService) Cancel(clubID, userID, eventID string) error {
 	if err := s.queries.SoftCancelClubEvent(s.ctx, db.SoftCancelClubEventParams{ID: eventID, ClubID: clubID}); err != nil {
 		return err
 	}
-	s.notifyMembers(clubID, eventID, NotifClubEventCancelled, ev.Summary, ev.SectionFk)
+	s.notifyMembers(ev.SectionFk, NotificationEvent{
+		Type: NotifClubEventCancelled, ClubID: clubID, EventID: eventID, Preview: ev.Summary,
+		Actor: userID, Start: ev.StartDate, Location: ev.Location.String,
+	})
 	return nil
 }
 
@@ -351,8 +377,11 @@ func (s *ClubEventService) Reinstate(clubID, userID, eventID string) error {
 		return err
 	}
 	// Reuses the "created" notification: the audience needs to know the event is
-	// back on, and the client has no separate type for a revoked cancellation.
-	s.notifyMembers(clubID, eventID, NotifClubEventCreated, ev.Summary, ev.SectionFk)
+	// back on, and an open page has no separate type for a revoked cancellation.
+	s.notifyMembers(ev.SectionFk, NotificationEvent{
+		Type: NotifClubEventCreated, ClubID: clubID, EventID: eventID, Preview: ev.Summary,
+		Actor: userID, Start: ev.StartDate, Location: ev.Location.String, Change: EventReinstated,
+	})
 	return nil
 }
 
@@ -689,11 +718,11 @@ func (s *ClubEventService) getOne(clubID, userID, eventID string) (dto.ClubEvent
 
 // notifyMembers publishes to the event's audience: everyone for whole-club
 // events, the section's members plus managers for section events.
-func (s *ClubEventService) notifyMembers(clubID, eventID, notifType, preview string, sectionFk sql.NullString) {
+func (s *ClubEventService) notifyMembers(sectionFk sql.NullString, event NotificationEvent) {
 	if s.hub == nil {
 		return
 	}
-	members, err := s.members.GetAllMembersForClub(clubID)
+	members, err := s.members.GetAllMembersForClub(event.ClubID)
 	if err != nil {
 		return
 	}
@@ -701,9 +730,7 @@ func (s *ClubEventService) notifyMembers(clubID, eventID, notifType, preview str
 		if sectionFk.Valid && m.SectionID != sectionFk.String && !canManage(m.Role) {
 			continue
 		}
-		s.hub.Publish(m.User.UserId, NotificationEvent{
-			Type: notifType, ClubID: clubID, EventID: eventID, Preview: preview,
-		})
+		s.hub.Publish(m.User.UserId, event)
 	}
 }
 

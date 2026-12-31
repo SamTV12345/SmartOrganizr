@@ -488,6 +488,24 @@ type NoteTempo struct {
 	UpdatedAt   time.Time
 }
 
+type PushKey struct {
+	ID         int8
+	PublicKey  string
+	PrivateKey string
+}
+
+type PushSubscription struct {
+	ID        string
+	UserID    string
+	Endpoint  string
+	P256dh    string
+	Auth      string
+	Language  string
+	Events    bool
+	Messages  bool
+	CreatedAt time.Time
+}
+
 type SheetAnnotation struct {
 	UserID    string
 	PdfKey    string

@@ -349,3 +349,28 @@ test.describe("Notenarchiv", () => {
         expect(pictures.map((count) => count / pictures[0])).toEqual([1, 2, 2, 1]);
     });
 });
+
+test("a device for push notifications is stored, used and forgotten", async ({ page }) => {
+    // The browser's part is replaced; key, encryption and storage are real.
+    await page.addInitScript(() => {
+        const subscribe = async () => {
+            const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+            const encode = (bytes: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(bytes as ArrayBuffer))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+            const keys = { p256dh: encode(await crypto.subtle.exportKey("raw", pair.publicKey)), auth: encode(crypto.getRandomValues(new Uint8Array(16))) };
+            const endpoint = "https://push.invalid/device";
+            return { endpoint, toJSON: () => ({ endpoint, keys }), unsubscribe: async () => true };
+        };
+        const registration = { pushManager: { getSubscription: async () => null, subscribe } } as unknown as ServiceWorkerRegistration;
+        navigator.serviceWorker.getRegistration = async () => registration;
+        Object.defineProperty(navigator.serviceWorker, "ready", { value: Promise.resolve(registration) });
+        Notification.requestPermission = async () => "granted";
+    });
+    await page.goto("/ui/profile/edit");
+    await page.getByRole("button", { name: "Benachrichtigungen einschalten" }).click();
+    const messages = page.getByRole("checkbox", { name: "Neue Nachrichten" });
+    await expect(messages).toBeChecked();
+    await messages.click();
+    await expect(messages).not.toBeChecked();
+    await page.getByRole("button", { name: "Ausschalten" }).click();
+    await expect(page.getByRole("button", { name: "Benachrichtigungen einschalten" })).toBeVisible();
+});
