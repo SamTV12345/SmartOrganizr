@@ -22,6 +22,7 @@ import { http as axios } from "@/src/api/client";
 import type { InventoryLookup } from "@/src/api/types";
 import { useDateFormat } from "@/src/hooks/useDateFormat";
 import { fetchNotePdfBlob } from "@/src/player/notePdf";
+import { NoteScoreCard } from "@/src/components/notes/NoteScoreCard";
 import { getOfflinePdf } from "@/src/offline/offlineSheetMusic";
 
 export const NoteDetailView = () => {
@@ -251,6 +252,8 @@ export const NoteDetailView = () => {
                     </CardContent>
                 </Card>
             </div>
+
+            {isOnline && <NoteScoreCard key={currentNote.id} noteId={currentNote.id} hasPdf={!!currentNote.pdfAvailable} />}
 
             {currentNote.pdfAvailable && (
                 <Card>

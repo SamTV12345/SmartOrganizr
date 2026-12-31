@@ -32,3 +32,7 @@ const SMTPEnabled = "smtp.enabled"
 const AIBaseURL = "ai.base_url"
 const AIToken   = "ai.token"
 const AIModel   = "ai.model"
+
+// Sheet music recognition — directory with the neural networks, see omr/getmodels.
+// Empty or missing -> the feature is hidden.
+const OMRModels = "omr.models"

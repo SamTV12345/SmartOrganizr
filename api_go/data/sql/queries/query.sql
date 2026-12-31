@@ -1409,3 +1409,29 @@ FROM club_substitute_part sp
          JOIN club_score_part p ON p.id = sp.part_id
          JOIN club_score s ON s.id = p.score_id
 WHERE sp.request_id = ? AND sp.part_id = ?;
+
+-- ==== recognized notes (MusicXML) of a piece ====
+
+-- name: OwnsNote :one
+SELECT EXISTS(SELECT 1 FROM elements WHERE id = ? AND user_id_fk = ? AND type = 'note');
+
+-- name: GetNoteScore :one
+SELECT * FROM note_score WHERE note_id = ?;
+
+-- name: InsertRunningNoteScore :execrows
+INSERT IGNORE INTO note_score (note_id, status) VALUES (?, 'RUNNING');
+
+-- name: RestartNoteScore :execrows
+UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE note_id = ? AND status <> 'RUNNING';
+
+-- name: FinishNoteScore :exec
+UPDATE note_score SET status = 'DONE', music_xml = ? WHERE note_id = ?;
+
+-- name: FailNoteScore :exec
+UPDATE note_score SET status = 'FAILED', error_code = ? WHERE note_id = ?;
+
+-- name: FailInterruptedNoteScores :exec
+UPDATE note_score SET status = 'FAILED', error_code = 'FAILED' WHERE status = 'RUNNING';
+
+-- name: DeleteNoteScore :execrows
+DELETE FROM note_score WHERE note_id = ? AND status <> 'RUNNING';

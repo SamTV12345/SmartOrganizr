@@ -52,8 +52,35 @@ jobs:
       - name: Set up Docker
         uses: docker/setup-docker-action@v4
 
+      - name: Networks for reading sheet music
+        uses: actions/cache@v4
+        with:
+          path: api_go/omr/models
+          key: omr-models-${{ hashFiles('api_go/omr/getmodels/main.go') }}
+
       - name: Test
-        run: go test ./...
+        run: |
+          go run ./omr/getmodels omr/models
+          SMARTORGANIZR_OMR_MODELS="$PWD/omr/models" go test ./...
+        working-directory: ./api_go
+
+  # Reading sheet music uses assembly, which differs per processor.
+  test-arm:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: 1.25
+          cache-dependency-path: ./api_go/go.sum
+
+      - name: Test
+        run: |
+          go run ./omr/getmodels omr/models
+          SMARTORGANIZR_OMR_MODELS="$PWD/omr/models" go test ./omr/...
         working-directory: ./api_go
 
   # The UI in a real browser: once with a mocked API (details), once against the
@@ -105,6 +132,12 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
         working-directory: ./ui
 
+      - name: Networks for reading sheet music
+        uses: actions/cache@v4
+        with:
+          path: api_go/omr/models
+          key: omr-models-${{ hashFiles('api_go/omr/getmodels/main.go') }}
+
       - name: UI tests with a mocked API
         run: pnpm e2e
         working-directory: ./ui
@@ -123,7 +156,7 @@ jobs:
 
   build:
     if: github.ref == 'refs/heads/master'
-    needs: [test, e2e]
+    needs: [test, test-arm, e2e]
     strategy:
       fail-fast: false
       matrix:

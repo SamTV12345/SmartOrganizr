@@ -39,6 +39,7 @@
     "lucide-react": "^1.96.0",
     "openapi-fetch": "^0.17.0",
     "openapi-react-query": "^0.5.4",
+    "opensheetmusicdisplay": "^3.0.0",
     "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

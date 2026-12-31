@@ -908,6 +908,25 @@
     "send": "Senden",
     "loadOlder": "Ältere laden"
   },
+  "noteScore": {
+    "title": "Noten",
+    "hint": "Aus Fotos oder PDF gelesen und sauber neu gezeichnet – egal, wie schief das Foto ist.",
+    "fromPhotos": "Fotos auswählen",
+    "fromPdf": "Aus dem PDF lesen",
+    "photosHint": "Mehrere Seiten auf einmal möglich, sie werden nach Dateinamen sortiert. Am besten jede Seite ganz und scharf im Bild.",
+    "running": "Noten werden gelesen. Das dauert etwa eine halbe Minute pro Seite, du kannst die Seite solange verlassen.",
+    "check": "Automatisch gelesen, Fehler sind möglich. Vergleiche die Noten vor dem Spielen mit dem Original.",
+    "remove": "Noten entfernen",
+    "removeConfirm": "Gelesene Noten entfernen?",
+    "removeHint": "Das PDF und das Stück bleiben erhalten.",
+    "loadFailed": "Die Noten konnten nicht geladen werden.",
+    "startFailed": "Das Lesen konnte nicht gestartet werden. Versuche es noch einmal.",
+    "tooMany": "Höchstens 20 Seiten auf einmal.",
+    "drawFailed": "Die gelesenen Noten lassen sich nicht darstellen.",
+    "noStaves": "Auf dem Bild wurden keine Notenzeilen gefunden. Fotografiere näher und möglichst gerade von oben.",
+    "timeout": "Das Lesen hat zu lange gedauert. Versuche es mit weniger Seiten.",
+    "failed": "Die Noten konnten nicht gelesen werden. Versuche es mit einem schärferen Foto."
+  },
   "noteDetail": {
     "notFound": "Stück nicht gefunden",
     "notFoundHint": "Das Stück gibt es nicht oder du hast keinen Zugriff darauf.",

@@ -21,6 +21,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/gofiber/fiber/v3/middleware/keyauth"
+	recoverer "github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/static"
 	"go.uber.org/zap"
 )
@@ -31,6 +32,9 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		BodyLimit: 30 * 1024 * 1024, // allow club file uploads up to 25 MB plus overhead
 	})
 	validate := validator.New(validator.WithRequiredStructEnabled())
+
+	// A bug in one request must not take the server down for everybody.
+	app.Use(recoverer.New(recoverer.Config{EnableStackTrace: true}))
 
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: []string{"*"},
@@ -178,6 +182,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	var clubSubstituteService = service.NewClubSubstituteService(queries, clubMemberService, &mailService, config.App.URL)
 
 	noteService.FolderService = &folderService
+	var noteScoreService = service.NewNoteScoreService(queries, service.NewSheetReader(config.OMR.Models))
 
 	var concertService = service.ConcertService{
 		Queries:     queries,
@@ -216,6 +221,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		SetLocal[service.ClubScoreService](c, constants.ClubScoreService, clubScoreService)
 		SetLocal[service.AnnotationService](c, constants.AnnotationService, annotationService)
 		SetLocal[service.NoteTempoService](c, constants.NoteTempoService, noteTempoService)
+		SetLocal[*service.NoteScoreService](c, constants.NoteScoreService, noteScoreService)
 		SetLocal[service.ReminderService](c, constants.ReminderService, reminderService)
 		SetLocal[service.ClubStatsService](c, constants.ClubStatsService, clubStatsService)
 		SetLocal[service.ClubSubstituteService](c, constants.ClubSubstituteService, clubSubstituteService)
@@ -467,6 +473,9 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Post("/notes", controllers.CreateNote)
 		r.Patch("/folders/:folderId", controllers.UpdateFolder)
 		r.Patch("/notes/:noteId", controllers.UpdateNote)
+		r.Get("/notes/:noteId/score", controllers.GetNoteScore)
+		r.Post("/notes/:noteId/score", controllers.PostNoteScore)
+		r.Delete("/notes/:noteId/score", controllers.DeleteNoteScore)
 		r.Get("/:noteId/parent", controllers.GetParentOfNote)
 		r.Get("/:noteId/pdf", controllers.GetNoteasPDF)
 		r.Post("/:noteId/pdf", controllers.UpdatePDFOfNote)
