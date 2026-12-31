@@ -640,7 +640,6 @@ export const ClubDetailView: FC = () => {
                                                 )}
                                                 {canManageMembers && renamingSectionId !== section.id && (
                                                     <SectionMinLineup
-                                                        key={section.minLineup ?? "none"}
                                                         clubId={club.id}
                                                         section={section}
                                                         onSaved={refetchSections}

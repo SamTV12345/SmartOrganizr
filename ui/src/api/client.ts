@@ -13,6 +13,17 @@ apiFetch.use({
         }
         return request;
     },
+    async onResponse({ response }) {
+        // Without a body, `error` would be empty and the hooks would report success.
+        if (response.ok || (await response.clone().text())) return undefined;
+        const headers = new Headers(response.headers);
+        headers.delete("Content-Length");
+        return new Response(`Request failed with status ${response.status}`, {
+            status: response.status,
+            statusText: response.statusText,
+            headers,
+        });
+    },
     async onError({ request, error }) {
         // fetch rejected (offline / network failure) — serve from the local store when possible.
         // Guard for a browser env, and give new URL() a base so a relative request.url can't
