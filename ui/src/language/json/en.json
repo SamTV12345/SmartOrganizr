@@ -1055,6 +1055,10 @@
     "saveFailed": "Saving failed. Please try again."
   },
   "folderPage": {
+    "deleteNote": "Delete piece",
+    "deleteConfirm": "Delete “{{name}}”?",
+    "deleteNoteHint": "The piece is deleted for good with its PDF and the notes read from it, and removed from your concerts.",
+    "deleteFailed": "Deleting did not work. Please try again.",
     "structure": "Folder structure",
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",
