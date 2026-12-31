@@ -5,10 +5,10 @@ describe("transposition of a sheet", () => {
     beforeEach(() => window.localStorage.clear())
 
     it("takes the instrument from the name of the part", () => {
-        expect(writtenFor("2. Klarinette in B")).toBe("bb")
-        expect(writtenFor("Alto Saxophone Eb")).toBe("eb")
-        expect(writtenFor("1. Horn in F")).toBe("f")
-        expect(writtenFor("Flöte")).toBe("concert")
+        expect(writtenFor({ partName: "2. Klarinette in B" })).toBe("bb")
+        expect(writtenFor({ partName: "Alto Saxophone Eb" })).toBe("eb")
+        expect(writtenFor({ partName: "1. Horn in F" })).toBe("f")
+        expect(writtenFor({ partName: "Flöte" })).toBe("concert")
         expect(writtenFor(undefined)).toBe("concert")
     })
 

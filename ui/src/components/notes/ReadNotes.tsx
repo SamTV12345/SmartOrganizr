@@ -29,7 +29,7 @@ export const ReadNotes = ({ sheetKey, partName, musicXml: saved, locked, mayEdit
   const navigate = useNavigate()
   const draft = useScoreDraft(sheetKey, saved)
   const { musicXml } = draft
-  const [transposition, setTransposition] = useScoreTransposition(sheetKey, writtenFor(partName))
+  const [transposition, setTransposition] = useScoreTransposition(sheetKey, writtenFor({ partName }))
   const isTransposed = transposition.from !== transposition.to || transposition.octave !== NO_TRANSPOSITION.octave
   const [transposeOpen, setTransposeOpen] = useState(isTransposed)
   const [listenOpen, setListenOpen] = useState(false)

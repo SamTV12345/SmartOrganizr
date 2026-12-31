@@ -259,7 +259,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     const currentSheet = itemSheetKey(current)
     const currentScore = currentSheet ? scores[currentSheet] : null
     const scoreShown = showsScore(current)
-    const [transposition, setTransposition] = useScoreTransposition(currentSheet, writtenFor(current?.partName))
+    const [transposition, setTransposition] = useScoreTransposition(currentSheet, writtenFor(current))
     const musicXml = useMemo(
         () => (scoreShown && currentScore ? transposeMusicXml(currentScore, transposition) : undefined),
         [scoreShown, currentScore, transposition],

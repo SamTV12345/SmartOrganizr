@@ -19,8 +19,8 @@ export const readTransposition = (sheetKey: string | undefined, written: Transpo
 const WRITTEN_FOR: Record<string, Transposition> = { b: "bb", es: "eb", f: "f" }
 
 /** "2. Klarinette in B" is written for a B flat instrument. */
-export const writtenFor = (partName: string | undefined): Transposition =>
-    WRITTEN_FOR[(partName && parsePartName(partName)?.pitch) || ""] ?? "concert"
+export const writtenFor = (sheet: { partName?: string } | undefined): Transposition =>
+    WRITTEN_FOR[(sheet?.partName && parsePartName(sheet.partName)?.pitch) || ""] ?? "concert"
 
 /** The transposition of a sheet, remembered on this device. Until one is chosen it is shown as printed. */
 export const useScoreTransposition = (sheetKey: string | undefined, written: Transposition = "concert") => {

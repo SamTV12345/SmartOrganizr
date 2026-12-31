@@ -82,12 +82,43 @@ const usePartPlaylist = (source: PlaylistSource): Playlist => {
     }
 }
 
+/** The program of an event with whatever the player has for each piece. */
+const useEventPlaylist = (source: PlaylistSource): Playlist => {
+    const isEvent = source.kind === "event"
+    const { clubId, eventId } = isEvent ? source : { clubId: "", eventId: "" }
+    const params = { params: { path: { clubId, eventId } } }
+    const program = $api.useQuery("get", "/v1/clubs/{clubId}/events/{eventId}/program/playlist", params, { enabled: isEvent })
+    const detail = $api.useQuery("get", "/v1/clubs/{clubId}/events/{eventId}", params, { enabled: isEvent, retry: false })
+    return {
+        title: (detail.data as { summary?: string } | undefined)?.summary ?? "",
+        items: (Array.isArray(program.data) ? program.data : []).map((e, i) => ({
+            key: e.entryId ?? String(i),
+            title: e.title ?? "",
+            hint: e.noteText ?? undefined,
+            noteId: e.noteId ?? undefined,
+            pdfKey: e.partId && e.scoreId ? pdfKey({ kind: "part", clubId, scoreId: e.scoreId, partId: e.partId }) : (e.noteId ?? undefined),
+            pdfAvailable: !!e.pdfAvailable,
+            match: e.match,
+            clubId,
+            scoreId: e.scoreId ?? undefined,
+            partId: e.partId ?? undefined,
+            partName: e.partName ?? undefined,
+            parts: e.parts?.map((p) => ({ id: p.id ?? "", name: p.name ?? "", ownSection: !!p.ownSection })),
+        })),
+        isLoading: program.isLoading,
+        isError: program.isError,
+        apiPath: playlistApiPath(source),
+        response: program.data,
+    }
+}
+
 /**
  * Turns any playable source into one ordered list of pieces. All queries
  * are declared unconditionally (rules of hooks) and only the matching one runs.
  */
 export const usePlaylist = (source: PlaylistSource): Playlist => {
     const part = usePartPlaylist(source)
+    const event = useEventPlaylist(source)
     const note = $api.useQuery(
         "get",
         "/v1/elements/notes/{noteId}",
@@ -100,33 +131,6 @@ export const usePlaylist = (source: PlaylistSource): Playlist => {
         { params: { path: { concertId: source.kind === "concert" ? source.concertId : "" } } },
         { enabled: source.kind === "concert" },
     )
-    const event = $api.useQuery(
-        "get",
-        "/v1/clubs/{clubId}/events/{eventId}/program/playlist",
-        {
-            params: {
-                path: {
-                    clubId: source.kind === "event" ? source.clubId : "",
-                    eventId: source.kind === "event" ? source.eventId : "",
-                },
-            },
-        },
-        { enabled: source.kind === "event" },
-    )
-    const eventDetail = $api.useQuery(
-        "get",
-        "/v1/clubs/{clubId}/events/{eventId}",
-        {
-            params: {
-                path: {
-                    clubId: source.kind === "event" ? source.clubId : "",
-                    eventId: source.kind === "event" ? source.eventId : "",
-                },
-            },
-        },
-        { enabled: source.kind === "event", retry: false },
-    )
-
     switch (source.kind) {
         case "note": {
             const current = (note.data as NoteDetail | undefined)?.currentNote
@@ -169,29 +173,6 @@ export const usePlaylist = (source: PlaylistSource): Playlist => {
             }
         }
         case "event":
-            return {
-                title: (eventDetail.data as { summary?: string } | undefined)?.summary ?? "",
-                items: (Array.isArray(event.data) ? event.data : []).map((e, i) => ({
-                    key: e.entryId ?? String(i),
-                    title: e.title ?? "",
-                    hint: e.noteText ?? undefined,
-                    noteId: e.noteId ?? undefined,
-                    pdfKey:
-                        e.partId && e.scoreId
-                            ? pdfKey({ kind: "part", clubId: source.clubId, scoreId: e.scoreId, partId: e.partId })
-                            : (e.noteId ?? undefined),
-                    pdfAvailable: !!e.pdfAvailable,
-                    match: e.match,
-                    clubId: source.clubId,
-                    scoreId: e.scoreId ?? undefined,
-                    partId: e.partId ?? undefined,
-                    partName: e.partName ?? undefined,
-                    parts: e.parts?.map((p) => ({ id: p.id ?? "", name: p.name ?? "", ownSection: !!p.ownSection })),
-                })),
-                isLoading: event.isLoading,
-                isError: event.isError,
-                apiPath: playlistApiPath(source),
-                response: event.data,
-            }
+            return event
     }
 }
