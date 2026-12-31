@@ -19,17 +19,6 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
     Form,
     FormControl,
     FormField,
@@ -39,16 +28,13 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 
-import { cn } from "./NavigationButton";
+import { DeleteElementButton } from "@/src/components/DeleteElementButton";
 import { Page } from "@/src/models/Page";
 import { FolderEmbeddedContainer } from "@/src/models/FolderEmbeddedContainer";
 import { FolderItem, FolderPostDto } from "@/src/models/Folder";
 import { NoteItem, NotePutDto } from "@/src/models/NoteItem";
 import { AuthorEmbeddedContainer } from "@/src/models/AuthorEmbeddedContainer";
-import {
-    ElementItem,
-    isFolder,
-} from "@/src/models/ElementItem";
+import type { ElementItem } from "@/src/models/ElementItem";
 import {
     replaceElement,
 } from "@/src/utils/ElementUtils";
@@ -65,7 +51,6 @@ import { NoteAuthorCreateSearchBar } from "@/src/components/searchBars/NoteAutho
 export type UpdateFolderOrNoteProps = {
     element: ElementItem;
     trigger: React.ReactNode;
-    onDelete: (elementId: string) => void;
 };
 
 /* ------------------------------------------------------------------ */
@@ -75,7 +60,6 @@ export type UpdateFolderOrNoteProps = {
 export function UpdateFolderOrNote({
                                        element,
                                        trigger,
-                                       onDelete,
                                    }: UpdateFolderOrNoteProps) {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
@@ -148,19 +132,6 @@ export function UpdateFolderOrNote({
     /* ------------------------------------------------------------------ */
 
 
-
-    /* ------------------------------------------------------------------ */
-    /* Delete                                                            */
-    /* ------------------------------------------------------------------ */
-
-    const deleteElement = async () => {
-        await axios.delete(`${apiURL}/v1/elements/${element.id}`);
-    };
-
-    const deleteMutation = useMutation({
-        mutationFn: deleteElement,
-        onSuccess: () => onDelete(element.id),
-    });
 
     /* ------------------------------------------------------------------ */
     /* Update API                                                         */
@@ -335,47 +306,7 @@ export function UpdateFolderOrNote({
                             <p role="alert" className="text-destructive text-sm">{t("authorPage.saveFailed")}</p>
                         )}
                         <DialogFooter>
-                            {isFolder(element) && (
-                                <AlertDialog>
-                                    <AlertDialogTrigger
-                                        render={
-                                            <Button
-                                                type="button"
-                                                variant="destructive"
-                                                disabled={deleteMutation.isPending}
-                                            />
-                                        }
-                                    >
-                                        {deleteMutation.isPending && (
-                                            <Loader className="mr-2 animate-spin" />
-                                        )}
-                                        {t("deleteFolder")}
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>
-                                                {t("are-you-sure")}
-                                            </AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                {t("are-you-sure-folder-description")}
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>
-                                                {t("cancel")}
-                                            </AlertDialogCancel>
-                                            <AlertDialogAction
-                                                className="bg-destructive text-background hover:bg-destructive/90"
-                                                onClick={() => {
-                                                    deleteMutation.mutate();
-                                                }}
-                                            >
-                                                {t("continue")}
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            )}
+                            <DeleteElementButton element={element} onDeleted={() => setOpen(false)} />
                             <DialogClose render={<Button variant="secondary" />}>
                                 {t("cancel")}
                             </DialogClose>

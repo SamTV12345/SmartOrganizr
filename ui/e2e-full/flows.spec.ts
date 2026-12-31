@@ -43,6 +43,42 @@ test.describe("Noten", () => {
         await expect(page.getByRole("link", { name: `Jupiter ${data.run}` })).toBeVisible();
     });
 
+    test("a piece can be deleted, even when a concert contains it", async ({ page, data }) => {
+        await page.goto("/ui/noteManagement/folders");
+        await page.getByRole("list", { name: "Ordner" }).getByRole("button", { name: `Löschen ${data.run}` }).click();
+        const pieces = page.getByRole("link", { name: /^Weg \d/ });
+        await expect(pieces).toHaveCount(3);
+        await page.getByRole("button", { name: `Weg 1 ${data.run} bearbeiten` }).click();
+        await page.getByRole("button", { name: "Stück löschen" }).click();
+        const question = page.getByRole("alertdialog");
+        await expect(question).toContainText(`„Weg 1 ${data.run}“ löschen?`);
+        await question.getByRole("button", { name: "Abbrechen" }).click();
+        await expect(question).toHaveCount(0);
+        await page.getByRole("button", { name: "Stück löschen" }).click();
+        await question.getByRole("button", { name: "Stück löschen" }).click();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(pieces).toHaveCount(2);
+
+        await page.getByRole("link", { name: `Weg 2 ${data.run}` }).click();
+        await page.getByRole("button", { name: "Stück löschen" }).click();
+        await question.getByRole("button", { name: "Stück löschen" }).click();
+        await expect(page).toHaveURL(/noteManagement\/notes$/);
+        await expect(page.getByText(`Weg 3 ${data.run}`).first()).toBeVisible();
+        await expect(page.getByText(`Weg 2 ${data.run}`)).toHaveCount(0);
+
+        // A whole folder goes as well when one of its pieces is in a concert.
+        await page.goto("/ui/noteManagement/folders");
+        await page.getByRole("list", { name: "Ordner" }).getByRole("button", { name: `Löschen ${data.run}` }).click();
+        await page.getByRole("button", { name: `Löschen ${data.run} bearbeiten` }).click();
+        await page.getByRole("button", { name: "Ordner löschen" }).click();
+        await question.getByRole("button", { name: "Ordner löschen" }).click();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(page.getByText(`Löschen ${data.run}`)).toHaveCount(0);
+        await page.reload();
+        await expect(page.getByRole("list", { name: "Ordner" })).toBeVisible();
+        await expect(page.getByText(`Löschen ${data.run}`)).toHaveCount(0);
+    });
+
     test("an uploaded PDF can be opened afterwards and the folder stays filled", async ({ page, data }) => {
         await page.goto("/ui/noteManagement/folders");
         await page.getByRole("list", { name: "Ordner" }).getByRole("button", { name: `Konzertstücke ${data.run}` }).click();

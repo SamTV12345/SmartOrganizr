@@ -45,6 +45,12 @@ export async function seed(request: APIRequestContext) {
         dueDate: inDays(3), noteIds: [march.id, suite.id],
     });
 
+    // Pieces for deleting; all of them are in a concert.
+    const trash = await call("post", "/elements/folders", { name: `Löschen ${run}`, description: "" });
+    const doomed = [];
+    for (const number of [1, 2, 3]) doomed.push(await note(`Weg ${number}`, teike.id, trash.id));
+    await call("post", "/concerts", { title: `Abbau ${run}`, description: "", location: "", hints: "", dueDate: inDays(30), noteIds: doomed.map(({ id }) => id) });
+
     const club = await call("post", "/clubs", {
         name: `Musikverein ${run}`, club_type: "musikverein", street: "Hauptstraße", house_number: "7", location: "Bous",
         postal_code: "66359", country: "DE", confirmed_representative: true, dates_visible_for_all_members: true,

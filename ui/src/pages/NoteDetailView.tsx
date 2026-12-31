@@ -22,6 +22,7 @@ import { http as axios } from "@/src/api/client";
 import type { InventoryLookup } from "@/src/api/types";
 import { useDateFormat } from "@/src/hooks/useDateFormat";
 import { fetchNotePdfBlob } from "@/src/player/notePdf";
+import { DeleteElementButton } from "@/src/components/DeleteElementButton";
 import { NoteScoreCard } from "@/src/components/notes/NoteScoreCard";
 import { getOfflinePdf } from "@/src/offline/offlineSheetMusic";
 
@@ -177,10 +178,18 @@ export const NoteDetailView = () => {
                             </p>
                         )}
                     </div>
-                    <Button variant="outline" onClick={() => navigate("/noteManagement/notes")}>
-                        <ArrowLeft className="mr-2 size-4" />
-                        {t("noteDetail.backToSearch")}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button variant="outline" onClick={() => navigate("/noteManagement/notes")}>
+                            <ArrowLeft className="mr-2 size-4" />
+                            {t("noteDetail.backToSearch")}
+                        </Button>
+                        {isOnline && (
+                            <DeleteElementButton
+                                element={{ id: currentNote.id, name: currentNote.name, type: "note" }}
+                                onDeleted={() => navigate("/noteManagement/notes", { replace: true })}
+                            />
+                        )}
+                    </div>
                 </div>
             </section>
 

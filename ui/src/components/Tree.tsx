@@ -242,13 +242,9 @@ const Action = ({ label, icon, ...props }: ActionProps) => (
 
 const EditAction = ({ element }: { element: ElementItem }) => {
     const { t } = useTranslation();
-    const queryClient = useQueryClient();
     return (
         <UpdateFolderOrNote
             element={element}
-            onDelete={(id) =>
-                queryClient.setQueryData(parentDecksQueryKey, (nodes: ElementItem[] = []) => deleteChild(id, nodes))
-            }
             trigger={<Action label={t("folderPage.edit", { name: element.name })} icon={<Pencil />} />}
         />
     );

@@ -1055,6 +1055,10 @@
     "saveFailed": "Speichern hat nicht geklappt. Bitte versuche es noch einmal."
   },
   "folderPage": {
+    "deleteNote": "Stück löschen",
+    "deleteConfirm": "„{{name}}“ löschen?",
+    "deleteNoteHint": "Das Stück wird mit seinem PDF und den gelesenen Noten endgültig gelöscht und aus deinen Konzerten entfernt.",
+    "deleteFailed": "Das Löschen hat nicht geklappt. Versuche es noch einmal.",
     "structure": "Ordnerstruktur",
     "expandAll": "Alles aufklappen",
     "collapseAll": "Alles einklappen",
