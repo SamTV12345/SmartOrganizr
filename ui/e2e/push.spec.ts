@@ -46,7 +46,8 @@ const startWorker = async (page: Page) => {
     });
 };
 
-test.use({ locale: "de-DE" });
+// The slim browser Playwright uses otherwise refuses all notifications.
+test.use({ locale: "de-DE", channel: "chromium" });
 
 test("switching notifications on, choosing and off again", async ({ page, api, context }) => {
     await context.grantPermissions(["notifications"], { origin: ORIGIN });
