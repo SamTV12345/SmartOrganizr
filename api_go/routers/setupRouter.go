@@ -498,6 +498,8 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Post("/notes/:noteId/score", controllers.PostNoteScore)
 		r.Put("/notes/:noteId/score", controllers.PutNoteScore)
 		r.Delete("/notes/:noteId/score", controllers.DeleteNoteScore)
+		r.Post("/notes/:noteId/pages", controllers.PostNotePages)
+		r.Put("/notes/:noteId/pages", controllers.PutNotePages)
 		r.Get("/:noteId/parent", controllers.GetParentOfNote)
 		r.Get("/:noteId/pdf", controllers.GetNoteasPDF)
 		r.Post("/:noteId/pdf", controllers.UpdatePDFOfNote)

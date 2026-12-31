@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { $api } from "@/src/api/client";
 import { apiURL } from "@/src/Keycloak";
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Eye, FileMusic, FileText, Hash, Loader2, Play } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Eye, FileMusic, FilePlus, FileText, Hash, LayoutGrid, Loader2, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { NoteDetail } from "@/src/models/NoteDetail";
@@ -23,6 +23,8 @@ import type { InventoryLookup } from "@/src/api/types";
 import { useDateFormat } from "@/src/hooks/useDateFormat";
 import { fetchNotePdfBlob } from "@/src/player/notePdf";
 import { DeleteElementButton } from "@/src/components/DeleteElementButton";
+import { AddPagesDialog } from "@/src/components/notes/AddPagesDialog";
+import { PageOrder } from "@/src/components/notes/PageOrder";
 import { NoteScoreCard } from "@/src/components/notes/NoteScoreCard";
 import { getOfflinePdf } from "@/src/offline/offlineSheetMusic";
 
@@ -72,18 +74,22 @@ export const NoteDetailView = () => {
         };
     }, [id]);
     const [showPdf, setShowPdf] = useState(false);
+    const [arranging, setArranging] = useState(false);
+    const canOpenPdf = !!currentNote?.pdfAvailable && (isOnline || hasOfflineCopy);
     const [pdfLoading, setPdfLoading] = useState(false);
     const [pdfError, setPdfError] = useState(false);
 
-    // Reset the viewer when navigating to another note; release the object URL.
-    useEffect(() => {
+    // Reset the viewer for another note or other pages; release the object URL.
+    const resetViewer = useCallback(() => {
         setShowPdf(false);
+        setArranging(false);
         setPdfError(false);
         setPdfUrl((old) => {
             if (old) URL.revokeObjectURL(old);
             return undefined;
         });
-    }, [id]);
+    }, []);
+    useEffect(resetViewer, [id, resetViewer]);
 
     const loadPdf = async (): Promise<string | undefined> => {
         if (pdfUrl) return pdfUrl;
@@ -264,50 +270,63 @@ export const NoteDetailView = () => {
 
             {isOnline && <NoteScoreCard key={currentNote.id} sheetKey={currentNote.id} title={currentNote.name ?? ""} hasPdf={!!currentNote.pdfAvailable} mayEdit />}
 
-            {currentNote.pdfAvailable && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <FileText className="size-5 text-primary" />
-                            PDF
-                        </CardTitle>
-                    </CardHeader>
-                    {!isOnline && !hasOfflineCopy ? (
-                        <CardContent>
-                            <p className="text-muted-foreground text-sm">{t("offline.pdfPlaceholder")}</p>
-                        </CardContent>
-                    ) : (
-                    <CardContent className="space-y-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <FileText className="size-5 text-primary" />
+                        {currentNote.pdfAvailable ? "PDF" : t("sheetPages.title")}
+                    </CardTitle>
+                    {!currentNote.pdfAvailable && <CardDescription>{t("sheetPages.none")}</CardDescription>}
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {currentNote.pdfAvailable && !canOpenPdf && <p className="text-muted-foreground text-sm">{t("offline.pdfPlaceholder")}</p>}
+                    {!arranging && (
                         <div className="flex flex-wrap gap-3">
-                            <Button onClick={() => navigate(`/play/note/${currentNote.id}`)}>
-                                <Play className="mr-2 size-4" />
-                                {t("player.play")}
-                            </Button>
-                            <Button variant="outline" onClick={onTogglePdf} disabled={pdfLoading}>
-                                {pdfLoading ? (
-                                    <Loader2 className="mr-2 size-4 animate-spin" />
-                                ) : (
-                                    <Eye className="mr-2 size-4" />
-                                )}
-                                {showPdf ? t("hide-pdf") : t("show-pdf")}
-                            </Button>
-                            <Button variant="outline" onClick={onDownloadPdf} disabled={pdfLoading}>
-                                <Download className="mr-2 size-4" />
-                                {t("download-pdf")}
-                            </Button>
+                            {canOpenPdf && (
+                                <>
+                                    <Button onClick={() => navigate(`/play/note/${currentNote.id}`)}>
+                                        <Play className="mr-2 size-4" />
+                                        {t("player.play")}
+                                    </Button>
+                                    <Button variant="outline" onClick={onTogglePdf} disabled={pdfLoading}>
+                                        {pdfLoading ? (
+                                            <Loader2 className="mr-2 size-4 animate-spin" />
+                                        ) : (
+                                            <Eye className="mr-2 size-4" />
+                                        )}
+                                        {showPdf ? t("hide-pdf") : t("show-pdf")}
+                                    </Button>
+                                    <Button variant="outline" onClick={onDownloadPdf} disabled={pdfLoading}>
+                                        <Download className="mr-2 size-4" />
+                                        {t("download-pdf")}
+                                    </Button>
+                                </>
+                            )}
+                            {isOnline && (
+                                <AddPagesDialog
+                                    note={currentNote}
+                                    onChanged={resetViewer}
+                                    trigger={
+                                        <Button variant={currentNote.pdfAvailable ? "outline" : "default"}>
+                                            <FilePlus className="mr-2 size-4" />
+                                            {t("sheetPages.add")}
+                                        </Button>
+                                    }
+                                />
+                            )}
+                            {isOnline && canOpenPdf && (
+                                <Button variant="outline" onClick={() => setArranging(true)}>
+                                    <LayoutGrid className="mr-2 size-4" />
+                                    {t("sheetPages.arrange")}
+                                </Button>
+                            )}
                         </div>
-                        {pdfError && <p className="text-sm text-destructive">{t("pdf-load-failed")}</p>}
-                        {showPdf && pdfUrl && (
-                            <iframe
-                                src={pdfUrl}
-                                title={currentNote.name}
-                                className="h-[75vh] w-full rounded-lg border"
-                            />
-                        )}
-                    </CardContent>
                     )}
-                </Card>
-            )}
+                    {arranging && <PageOrder noteId={currentNote.id} onDone={resetViewer} />}
+                    {pdfError && <p className="text-sm text-destructive">{t("pdf-load-failed")}</p>}
+                    {!arranging && showPdf && pdfUrl && <iframe src={pdfUrl} title={currentNote.name} className="h-[75vh] w-full rounded-lg border" />}
+                </CardContent>
+            </Card>
         </main>
     );
 };

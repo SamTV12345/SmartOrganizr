@@ -14,6 +14,9 @@ import (
 	"unicode"
 )
 
+// ErrAINoBudget means that the account at the AI provider has no subscription or credit.
+var ErrAINoBudget = errors.New("the AI provider account has no budget")
+
 // AIService talks to any OpenAI-compatible chat completions endpoint. Used
 // for the photo-based music identification flow. Designed to work with
 // Mistral La Plateforme (the default) but works equally with OpenAI, Groq,
@@ -358,6 +361,9 @@ func (s *AIService) postChatCompletions(payload any) ([]byte, error) {
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		log.Printf("ai POST %s -> %d: %s", url, resp.StatusCode, truncate(string(body), 500))
+		if resp.StatusCode == http.StatusPaymentRequired {
+			return nil, ErrAINoBudget
+		}
 		return nil, fmt.Errorf("AI provider returned %d", resp.StatusCode)
 	}
 	return body, nil

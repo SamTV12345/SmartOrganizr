@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"api_go/constants"
 	"api_go/service"
 	"strings"
@@ -49,6 +50,9 @@ func PostIdentifyMusic(c fiber.Ctx) error {
 
 	id, err := ai.IdentifyMusicFromImage(req.ImageBase64, req.MimeType)
 	if err != nil {
+		if errors.Is(err, service.ErrAINoBudget) {
+			return c.Status(fiber.StatusPaymentRequired).JSON(fiber.Map{"error": err.Error()})
+		}
 		return c.Status(502).JSON(fiber.Map{"error": err.Error()})
 	}
 	return c.JSON(id)

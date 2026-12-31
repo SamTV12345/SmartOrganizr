@@ -5038,6 +5038,105 @@
                 }
             }
         },
+        "/v1/elements/notes/{noteId}/pages": {
+            "put": {
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Put the pages of a piece in another order; pages left out are removed",
+                "parameters": [
+                    {
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/dto.PageOrderDto"
+                            }
+                        }
+                    },
+                    "description": "Pages, counted from 1",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.Note"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Add pages to a piece: photos and PDFs, in order",
+                "parameters": [
+                    {
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Replace the present pages",
+                        "name": "replace",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "files": {
+                                        "description": "PDF, JPEG or PNG",
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "required": [
+                                    "files"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.Note"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/elements/notes/{noteId}/score": {
             "get": {
                 "tags": [
@@ -9223,6 +9322,20 @@
                     },
                     "totalPages": {
                         "type": "integer"
+                    }
+                }
+            },
+            "dto.PageOrderDto": {
+                "type": "object",
+                "required": [
+                    "order"
+                ],
+                "properties": {
+                    "order": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
                     }
                 }
             },

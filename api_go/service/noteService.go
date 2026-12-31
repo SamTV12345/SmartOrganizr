@@ -216,10 +216,12 @@ func (n NoteService) LoadNote(noteId string, userId string) (models.Note, error)
 		return models.Note{}, err
 	}
 
-	author, err := n.AuthorService.LoadAuthorById(noteDB.Element.ComposerIDFk.String, userId)
-
-	if err != nil {
-		return models.Note{}, err
+	// Works from Wikidata do not always have a composer.
+	var author models.Author
+	if noteDB.Element.ComposerIDFk.String != "" {
+		if author, err = n.AuthorService.LoadAuthorById(noteDB.Element.ComposerIDFk.String, userId); err != nil {
+			return models.Note{}, err
+		}
 	}
 	var note = db.ConvertNoteEntityToDBVersion(noteDB.Element)
 	var folder = db.ConvertFolderEntityToDBVersion(noteDB.Element_2)
@@ -353,7 +355,7 @@ func (n NoteService) UpdateNote(userId string, note models.Note) (models.Note, e
 		NumberOfPages: db.NewSQLNullInt(note.NumberOfPages),
 		PdfContent:    pdfContent,
 		Name:          db.NewSQLNullString(note.Name),
-		ComposerIDFk:  db.NewSQLNullString(note.Author.ID),
+		ComposerIDFk:  db.NewNullableSQLString(note.Author.ID),
 		ArrangerIDFk:  arrangerIDFk,
 	})
 

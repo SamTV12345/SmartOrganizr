@@ -1467,3 +1467,6 @@ SELECT * FROM push_subscription WHERE id = ?;
 
 -- name: DeletePushSubscription :exec
 DELETE FROM push_subscription WHERE id = ? AND user_id = ?;
+
+-- name: DeleteSheetAnnotations :exec
+DELETE FROM sheet_annotation WHERE user_id = ? AND pdf_key = ?;

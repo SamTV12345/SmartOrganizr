@@ -400,14 +400,15 @@ func GetNoteasPDF(c fiber.Ctx) error {
 	var userId = GetLocal[string](c, "userId")
 	var noteId = c.Params("noteId")
 	var noteService = GetLocal[service.NoteService](c, "noteService")
-	var note, err = noteService.LoadNote(noteId, userId)
+	pdf, err := noteService.PDF(userId, noteId)
 	if err != nil {
 		log.Errorf("GetNoteasPDF failed to load note %q for user %q: %v", noteId, userId, err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": err.Error(),
 		})
 	}
-	return c.Send(note.PDFContent)
+	c.Type("pdf")
+	return c.Send(pdf)
 }
 
 // UpdatePDFOfNote godoc
