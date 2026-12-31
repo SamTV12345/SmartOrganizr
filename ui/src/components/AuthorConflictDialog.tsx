@@ -40,16 +40,13 @@ export function AuthorConflictDialog({
             <DialogContent className="max-w-lg">
                 <DialogHeader>
                     <DialogTitle>
-                        {t("authorConflict.title", "Autor bereits vorhanden?")}
+                        {t("authorConflict.title")}
                     </DialogTitle>
                 </DialogHeader>
                 {conflict && (
                     <>
                         <p className="text-sm">
-                            {t(
-                                "authorConflict.body",
-                                "Du hast bereits einen Autor mit diesem Namen. Ist das derselbe wie",
-                            )}{" "}
+                            {t("authorConflict.body")}{" "}
                             <strong>{conflict.incoming?.name}</strong>
                             {conflict.incoming?.description && (
                                 <> ({conflict.incoming.description})</>
@@ -65,7 +62,7 @@ export function AuthorConflictDialog({
                                     onClick={() => onLinkExisting(c)}
                                 >
                                     <span className="font-medium">
-                                        {t("authorConflict.link", "Mit {{name}} verknüpfen", { name: c.name })}
+                                        {t("authorConflict.link", { name: c.name })}
                                     </span>
                                     {c.birthYear && (
                                         <span className="ml-2 text-xs text-muted-foreground">
@@ -80,10 +77,10 @@ export function AuthorConflictDialog({
                                 onClick={onCreateNew}
                             >
                                 <span className="font-medium">
-                                    {t("authorConflict.createNew", "Als neuen Autor anlegen")}
+                                    {t("authorConflict.createNew")}
                                 </span>
                                 <span className="ml-2 text-xs text-muted-foreground">
-                                    {t("authorConflict.createNewHint", "Beide Autoren bleiben getrennt")}
+                                    {t("authorConflict.createNewHint")}
                                 </span>
                             </Button>
                         </div>
@@ -91,7 +88,7 @@ export function AuthorConflictDialog({
                 )}
                 <DialogFooter>
                     <Button variant="ghost" onClick={onCancel}>
-                        {t("common.cancel", "Abbrechen")}
+                        {t("common.cancel")}
                     </Button>
                 </DialogFooter>
             </DialogContent>

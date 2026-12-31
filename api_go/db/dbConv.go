@@ -25,15 +25,16 @@ func ConvertListElementEntityToDBVersion(elements []Element) []IElement {
 
 func ConvertNoteEntityToDBVersion(element Element) Note {
 	return Note{
-		UserIDFk:        element.UserIDFk,
-		Description:     element.Description,
-		Parent:          element.Parent,
-		Name:            element.Name,
-		ID:              element.ID,
-		ComposerIDFk:    element.ComposerIDFk,
-		ArrangerIDFk:    element.ArrangerIDFk,
-		NumberOfPages:   element.NumberOfPages,
-		PdfAvailable:    element.PdfContent.Valid,
+		UserIDFk:      element.UserIDFk,
+		Description:   element.Description,
+		Parent:        element.Parent,
+		Name:          element.Name,
+		ID:            element.ID,
+		ComposerIDFk:  element.ComposerIDFk,
+		ArrangerIDFk:  element.ArrangerIDFk,
+		NumberOfPages: element.NumberOfPages,
+		// Notes saved without a file carry an empty string, not NULL.
+		PdfAvailable:    element.PdfContent.Valid && element.PdfContent.String != "",
 		CreationDate:    element.CreationDate,
 		PdfContent:      sql.RawBytes(element.PdfContent.String),
 		WikidataID:      element.WikidataID,

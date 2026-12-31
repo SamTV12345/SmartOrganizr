@@ -10,7 +10,8 @@
     "gen:api": "swagger2openapi ../api_go/docs/swagger.json -o ../api_go/docs/openapi.json && openapi-typescript ../api_go/docs/openapi.json -o src/api/schema.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:full": "playwright test -c playwright.full.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

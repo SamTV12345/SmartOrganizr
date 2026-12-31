@@ -307,9 +307,9 @@ export const MyMessagesView: FC = () => {
                                             key={message.id}
                                             className={`max-w-[85%] w-fit rounded-2xl px-4 py-2 ${isOwn ? "ml-auto bg-primary text-primary-foreground" : "bg-muted"}`}
                                         >
-                                            <p className={`text-xs ${isOwn ? "text-white/80" : "text-muted-foreground"}`}>{message.sender_display_name}</p>
+                                            <p className={`text-xs ${isOwn ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{message.sender_display_name}</p>
                                             <p>{message.content}</p>
-                                            <p className={`text-[11px] ${isOwn ? "text-white/80" : "text-muted-foreground"}`}>
+                                            <p className={`text-[11px] ${isOwn ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
                                                 {formatDateTime(message.created_at)}
                                             </p>
                                         </div>

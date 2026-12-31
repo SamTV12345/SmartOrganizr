@@ -242,6 +242,12 @@ func (f *FolderService) FindNextChildren(folderId string, userId string) ([]mode
 			author = f.loadComposer(element.Element, userId)
 		}
 		var modelElement = mappers.ConvertFromEntity(convertedElement, *creator, author)
+		// The edit dialog sends back what it got here; without the arranger it
+		// would remove them on the next save.
+		if note, ok := modelElement.(models.Note); ok {
+			note.Arranger = f.NoteService.loadArrangerModel(element.Element, userId)
+			modelElement = note
+		}
 		modelElements = append(modelElements, modelElement)
 	}
 	return modelElements, nil

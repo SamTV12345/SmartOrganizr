@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react"
-import { Link } from "react-router-dom"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Link, useSearchParams } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import { BellRing, ChevronDown, Pencil, Play, Trash2, Undo2, Users } from "lucide-react"
@@ -47,9 +47,14 @@ export const ClubEventCard = ({ event, open, onToggle, showClub = false, ...deta
   const { formatDateParts } = useDateFormat()
   const date = formatDateParts(event.startDate)
   const detailsId = `event-details-${event.id}`
+  const card = useRef<HTMLElement>(null)
+  const linked = useSearchParams()[0].get("event") === event.id
+  useEffect(() => {
+    if (linked) card.current?.scrollIntoView({ block: "start" })
+  }, [linked])
 
   return (
-    <article className="bg-card overflow-hidden rounded-2xl border" data-testid="club-event">
+    <article ref={card} className="bg-card scroll-mt-4 overflow-hidden rounded-2xl border" data-testid="club-event">
       <div className="relative flex flex-wrap items-center gap-x-5 gap-y-3 p-4 pr-14 sm:p-5 sm:pr-16">
         <div
           className={cn(
@@ -60,6 +65,7 @@ export const ClubEventCard = ({ event, open, onToggle, showClub = false, ...deta
           <span className="block">{date.weekdayShort}</span>
           <span className="font-heading block text-2xl leading-none font-extrabold">{date.day}</span>
           <span className="block">{date.monthShort}</span>
+          {date.year && <span className="block text-xs">{date.year}</span>}
         </div>
         <div className="min-w-0 flex-1 basis-40">
           <h3 className={cn("text-lg leading-snug font-bold break-words", event.cancelled && "line-through")}>
@@ -95,13 +101,13 @@ export const ClubEventCard = ({ event, open, onToggle, showClub = false, ...deta
 /** Time, place and what the event belongs to, in one line. */
 const Facts = ({ event, showClub }: { event: ClubEventModel; showClub: boolean }) => {
   const { t } = useTranslation()
-  const { formatDateParts } = useDateFormat()
-  const start = formatDateParts(event.startDate).time
+  const { formatTimeRange } = useDateFormat()
   const series = event.seriesCount
     ? t("clubEvents.seriesCount", { count: event.seriesCount })
     : t("clubEvents.series")
   const facts = [
-    event.endDate ? `${start} – ${formatDateParts(event.endDate).time}` : start,
+    t(`clubEvents.type.${event.eventType}`),
+    formatTimeRange(event.startDate, event.endDate),
     event.location,
     showClub && event.clubName,
     event.sectionName,
@@ -277,7 +283,7 @@ const Program = ({ clubId, eventId }: MatrixProps) => {
         </ol>
       )}
       <div className="flex flex-wrap gap-2">
-        <Link to={`/clubs/${clubId}?section=programm`} className={cn(buttonVariants({ variant: "outline" }))}>
+        <Link to={`/clubs/${clubId}?section=programm&event=${eventId}`} className={cn(buttonVariants({ variant: "outline" }))}>
           {t("clubEvents.card.programEdit")}
         </Link>
         {entries.length > 0 && (

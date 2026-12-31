@@ -150,7 +150,9 @@ const OpenAnswer = ({ event }: { event: ClubEventModel }) => {
     return (
         <li className="flex flex-wrap items-center justify-between gap-3 py-3.5">
             <div className="min-w-0">
-                <p className="font-semibold">{event.summary}</p>
+                <Link to={`/clubs/${event.clubId}?section=termine&event=${event.id}`} className="font-semibold hover:underline">
+                    {event.summary}
+                </Link>
                 <p className="text-muted-foreground text-sm">
                     {[formatDateCompact(event.startDate), event.clubName].filter(Boolean).join(" · ")}
                 </p>
@@ -201,6 +203,7 @@ const News = () => {
 /** Only takes up space when a sweep actually left something to sort out. */
 const InventoryAttention = () => {
     const { t } = useTranslation();
+    const { formatDateOnly } = useDateFormat();
     const { data } = $api.useQuery("get", "/v1/inventory/attention");
     const missing = (data?.missing ?? []).slice(0, 5);
     const incomplete = (data?.incomplete ?? []).slice(0, 5);
@@ -211,15 +214,24 @@ const InventoryAttention = () => {
             {missing.map((entry) => (
                 <Entry
                     key={`missing-${entry.noteId}`}
-                    to="/inventory"
+                    to={`/noteManagement/notes/${entry.noteId}`}
                     title={entry.name ?? ""}
-                    detail={t("dashboard.inventoryMissing", { folder: entry.folderName ?? "" })}
+                    detail={[
+                        t("dashboard.inventoryMissing", { folder: entry.folderName ?? "" }),
+                        entry.lastSeenAt &&
+                            t("dashboard.inventoryLastSeen", {
+                                folder: entry.lastSeenFolderName ?? "",
+                                date: formatDateOnly(entry.lastSeenAt),
+                            }),
+                    ]
+                        .filter(Boolean)
+                        .join(" · ")}
                 />
             ))}
             {incomplete.map((entry) => (
                 <Entry
                     key={`incomplete-${entry.noteId}`}
-                    to="/inventory"
+                    to={`/noteManagement/notes/${entry.noteId}`}
                     title={entry.name ?? ""}
                     detail={t("dashboard.inventoryIncomplete", { folder: entry.folderName ?? "" })}
                 />

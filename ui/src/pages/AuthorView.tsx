@@ -4,7 +4,7 @@ import {useTranslation} from "react-i18next";
 import {CreateAuthorDialog} from "@/src/components/CreateAuthorDialog";
 import {InfiniteData, useQueryClient} from "@tanstack/react-query";
 import {$api} from "@/src/api/client";
-import {Loader, Loader2, Trash} from "lucide-react";
+import {Loader, Trash} from "lucide-react";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table"
 import {Input} from "@/components/ui/input";
@@ -27,7 +27,6 @@ export const AuthorView = ()=> {
     const {t} = useTranslation()
     const [selected, setSelected] = React.useState<{ [key: string]: boolean }>({})
     const queryClient = useQueryClient()
-    const allChecked = Object.keys(selected).map(key => selected[key]).every(value => value)
     const atLeastOneChecked = Object.keys(selected).map(key => selected[key]).some(value => value)
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -88,10 +87,11 @@ export const AuthorView = ()=> {
         if (data === undefined) {
             return []
         }
-        return data?.pages.reduce<Author[]>((acc, page) => {
+        return data.pages.reduce<Author[]>((acc, page) => {
             return [...acc, ...(page._embedded?.authorRepresentationModelList ?? []) as Author[]];
         }, []);
     }, [data]);
+    const allChecked = authors.length > 0 && authors.every((author) => selected[author.id])
 
 
     const lastElementRef = useCallback(
@@ -141,11 +141,11 @@ export const AuthorView = ()=> {
         <UpdateAuthorDialog/>
         <div>
             <div className="flex items-center justify-between gap-3">
-                <Input placeholder={t("authorPage.namePlaceholder")} className="max-w-sm" value={authorName?? undefined} onChange={(e)=>{
+                <Input placeholder={t("authorPage.namePlaceholder")} className="max-w-sm" value={authorName ?? ""} onChange={(e)=>{
                     setSearchParams({name: e.target.value})
                 }}/>
                 <AlertDialog>
-                    <AlertDialogTrigger disabled={!atLeastOneChecked} render={<Button disabled={!atLeastOneChecked} variant="destructive" aria-label={t("files.delete")} />}><Trash/>
+                    <AlertDialogTrigger disabled={!atLeastOneChecked} render={<Button disabled={!atLeastOneChecked} variant="destructive" aria-label={t("authorPage.deleteSelected")} />}><Trash/>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
@@ -171,40 +171,53 @@ export const AuthorView = ()=> {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead className="w-20"><Checkbox checked={allChecked} onCheckedChange={() => {
-                                const newSelected = {...selected}
-                                Object.keys(newSelected).forEach(key => {
-                                    newSelected[key] = !allChecked
-                                })
-                                setSelected(newSelected)
-                            }}/></TableHead>
-                            <TableHead className="w-36">Name</TableHead>
-                            <TableHead className="w-36">{t("extraInformation")}</TableHead>
+                            <TableHead className="w-12">
+                                <Checkbox
+                                    aria-label={t("authorPage.selectAll")}
+                                    checked={allChecked}
+                                    onCheckedChange={() => setSelected(Object.fromEntries(authors.map((author) => [author.id, !allChecked])))}
+                                />
+                            </TableHead>
+                            <TableHead>{t("name")}</TableHead>
+                            <TableHead>{t("extraInformation")}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {authors!.map((author) => <TableRow ref={lastElementRef} key={author.id} onClick={(e)=>{
-                            if ("role" in e.target) {
-                                if (e.target.role === "checkbox") {
-                                    return
-                                }
-                            }
-                                useAPIStore.setState({selectedAuthor: author})
-                        }}>
-                            <TableCell className="font-medium"><Checkbox checked={selected[author.id]}
-                                                                         onCheckedChange={(e) => {
-                                                                             setSelected((prevState) => ({
-                                                                                 ...prevState,
-                                                                                 [author.id]: !prevState[author.id],
-                                                                             }))
-                                                                         }}/></TableCell>
-                            <TableCell>{author.name}</TableCell>
-                            <TableCell>{author.extraInformation}</TableCell>
-                        </TableRow>)
-                        }
-                        {
-                            isLoading && <Loader2 className="animate-spin"/>
-                        }
+                        {authors.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={3} className="text-muted-foreground h-24 text-center">
+                                    {t(authorName ? "noResults" : "authorPage.empty")}
+                                </TableCell>
+                            </TableRow>
+                        )}
+                        {authors.map((author) => (
+                            <TableRow
+                                ref={lastElementRef}
+                                key={author.id}
+                                className="cursor-pointer"
+                                onClick={() => useAPIStore.setState({ selectedAuthor: author })}
+                            >
+                                <TableCell onClick={(event) => event.stopPropagation()}>
+                                    <Checkbox
+                                        aria-label={t("authorPage.select", { name: author.name })}
+                                        checked={selected[author.id] ?? false}
+                                        onCheckedChange={(checked) =>
+                                            setSelected((current) => ({ ...current, [author.id]: checked === true }))
+                                        }
+                                    />
+                                </TableCell>
+                                <TableCell className="font-medium">
+                                    <button
+                                        type="button"
+                                        className="cursor-pointer text-left hover:underline"
+                                        onClick={() => useAPIStore.setState({ selectedAuthor: author })}
+                                    >
+                                        {author.name}
+                                    </button>
+                                </TableCell>
+                                <TableCell>{author.extraInformation}</TableCell>
+                            </TableRow>
+                        ))}
                     </TableBody>
                 </Table>
             </div>

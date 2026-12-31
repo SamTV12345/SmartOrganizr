@@ -15,7 +15,7 @@ type NextEventProps = {
 
 export const NextEvent = ({ next, clubEvent }: NextEventProps) => {
     const { t } = useTranslation();
-    const { formatDateParts } = useDateFormat();
+    const { formatDateParts, formatTimeRange } = useDateFormat();
     const date = formatDateParts(next.startDate);
 
     return (
@@ -27,13 +27,15 @@ export const NextEvent = ({ next, clubEvent }: NextEventProps) => {
             <div className="bg-brass text-brass-foreground flex w-26 shrink-0 flex-col justify-center p-4 font-semibold sm:w-44 sm:p-7">
                 <span className="text-sm sm:text-base">{date.weekday}</span>
                 <span className="font-heading text-6xl leading-none font-extrabold tracking-tighter sm:text-8xl">{date.day}</span>
-                <span className="text-sm sm:mt-1 sm:text-base">{date.month}</span>
+                <span className="text-sm sm:mt-1 sm:text-base">
+                    {date.month} {date.year}
+                </span>
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-center p-4 sm:min-w-80 sm:justify-between sm:gap-6 sm:p-7">
                 <div>
                     <h2 className="text-2xl leading-tight font-bold break-words sm:text-3xl">{next.summary}</h2>
                     <p className="text-hero-muted mt-1.5">
-                        {[date.time, next.location, next.clubName].filter(Boolean).join(", ")}
+                        {[formatTimeRange(next.startDate, clubEvent?.endDate), next.location, next.origin === "feed" ? t("dashboard.originFeed") : next.clubName].filter(Boolean).join(", ")}
                     </p>
                 </div>
                 {clubEvent && (

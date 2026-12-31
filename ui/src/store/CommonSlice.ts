@@ -2,7 +2,6 @@ import {createSlice, PayloadAction} from '@reduxjs/toolkit'
 import {AuthorEmbeddedContainer} from "../models/AuthorEmbeddedContainer";
 import {Author} from "../models/Author";
 import {Page} from "../models/Page";
-import {TreeData} from "../components/Tree";
 import {NoteItem} from "../models/NoteItem";
 import {ElementEmbeddedContainer} from "../models/ElementEmbeddedContainer";
 
@@ -12,7 +11,6 @@ interface CommonProps {
     sideBarCollapsed: boolean,
     authorPage: Page<AuthorEmbeddedContainer<Author>> | undefined,
     authorSearchText: string
-    loadedFolders: string[],
     noteSearchText: string,
     elementsSearched: Page<ElementEmbeddedContainer<NoteItem>>| undefined
 }
@@ -23,7 +21,6 @@ const initialState: CommonProps = {
     noteSearchText:'',
     authorPage: undefined,
     authorSearchText: '',
-    loadedFolders:[],
     elementsSearched: undefined
 }
 
@@ -41,9 +38,6 @@ export const commonSlice = createSlice({
         setAuthorSearchText: (state,action )=>{
             state.authorSearchText = action.payload
         },
-        setLoadedFolders:(state, action)=>{
-            state.loadedFolders = [...state.loadedFolders,action.payload]
-        },
         setNotesSearched:(state, action)=>{
             state.elementsSearched = action.payload
         },
@@ -53,6 +47,6 @@ export const commonSlice = createSlice({
     }
 })
 
-export const {setSideBarCollapsed, setAuthorPage, setAuthorSearchText, setLoadedFolders, setNotesSearched, setNotesSearchText} = commonSlice.actions
+export const {setSideBarCollapsed, setAuthorPage, setAuthorSearchText, setNotesSearched, setNotesSearchText} = commonSlice.actions
 
     export default commonSlice.reducer

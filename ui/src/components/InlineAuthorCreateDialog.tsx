@@ -91,7 +91,7 @@ export function InlineAuthorCreateDialog({
     const handleSubmit = async () => {
         setError(null);
         if (!searchName.trim()) {
-            setError(t("fieldRequired", "Name ist Pflicht") as string);
+            setError(t("fieldRequired") as string);
             return;
         }
         setIsSaving(true);
@@ -110,7 +110,7 @@ export function InlineAuthorCreateDialog({
             // stale backend can't poison the form with undefined.
             if (!resp.data?.id) {
                 console.error("author create returned no id:", resp.data);
-                setError(t("author.createFailed", "Autor konnte nicht angelegt werden.") as string);
+                setError(t("authorCreate.failed") as string);
                 setIsSaving(false);
                 return;
             }
@@ -121,9 +121,9 @@ export function InlineAuthorCreateDialog({
             console.error(err);
             const e = err as { response?: { status: number; data: { error?: string } } };
             if (e.response?.status === 409 || e.response?.data?.error?.includes("Duplicate entry")) {
-                setError(t("author.duplicateWikidata", "Du hast diesen Autor (gleiche Wikidata-ID) schon angelegt.") as string);
+                setError(t("authorCreate.duplicateWikidata") as string);
             } else {
-                setError(t("author.createFailed", "Autor konnte nicht angelegt werden.") as string);
+                setError(t("authorCreate.failed") as string);
             }
             setIsSaving(false);
         }
@@ -140,7 +140,7 @@ export function InlineAuthorCreateDialog({
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle>
-                        {t("authorCreate.title", "Neuen Autor anlegen")}
+                        {t("authorCreate.title")}
                     </DialogTitle>
                 </DialogHeader>
 
@@ -165,7 +165,7 @@ export function InlineAuthorCreateDialog({
                         />
                         {wikidataId && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                                {t("authorCreate.wikidataLink", "Verknüpft mit Wikidata: {{id}}", { id: wikidataId })}
+                                {t("authorCreate.wikidataLink", { id: wikidataId })}
                                 {(birthYear || deathYear) && (
                                     <> · {birthYear ?? "?"}{deathYear ? `–${deathYear}` : ""}</>
                                 )}
@@ -174,11 +174,11 @@ export function InlineAuthorCreateDialog({
                     </div>
 
                     <div>
-                        <Label className="mb-1 block">{t("extraInformation", "Zusatzinformation")}</Label>
+                        <Label className="mb-1 block">{t("extraInformation")}</Label>
                         <Input
                             value={extraInformation}
                             onChange={(e) => setExtraInformation(e.target.value)}
-                            placeholder={t("authorCreate.extraPlaceholder", "z.B. der Sohn, Bandarrangeur, …") as string}
+                            placeholder={t("authorCreate.extraPlaceholder") as string}
                         />
                     </div>
 
@@ -196,11 +196,11 @@ export function InlineAuthorCreateDialog({
                         }}
                         disabled={isSaving}
                     >
-                        {t("common.cancel", "Abbrechen")}
+                        {t("common.cancel")}
                     </Button>
                     <Button onClick={handleSubmit} disabled={isSaving}>
                         {isSaving && <Loader className="mr-2 animate-spin" />}
-                        {t("save", "Speichern")}
+                        {t("save")}
                     </Button>
                 </DialogFooter>
             </DialogContent>

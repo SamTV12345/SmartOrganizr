@@ -25,8 +25,14 @@ export const KonzertMeisterRestURL = ()=>{
     const {data, isLoading} = useQuery({
         queryKey: ['konzertmeisterUrl', keycloak.subject],
         queryFn: async () => {
-            const response = await axios.get<{ url: string }>(apiURL + `/v1/users/${keycloak.subject}/konzertmeister-url`)
-            return response.data.url
+            try {
+                const response = await axios.get<{ url: string }>(apiURL + `/v1/users/${keycloak.subject}/konzertmeister-url`)
+                return response.data.url
+            } catch (error) {
+                // 404 means "not connected yet", not a failure worth retrying.
+                if ((error as { response?: { status?: number } }).response?.status === 404) return ""
+                throw error
+            }
         },
         enabled: !!keycloak.subject, // Only run if subject is available
         refetchOnWindowFocus: false,

@@ -4,16 +4,11 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { ChevronDown, ChevronUp, ListMusic, Play, Plus, ScrollText, Trash2 } from "lucide-react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { useTranslation } from "react-i18next"
+import { NotePicker, type PickedNote } from "@/src/components/NotePicker"
+import { useDateFormat } from "@/src/hooks/useDateFormat"
 import { GemaExportDialog } from "@/src/components/club/GemaExportDialog"
 import type { ClubEventModel } from "@/src/models/ClubEvent"
 
@@ -33,7 +28,10 @@ type Entry = {
 }
 
 export const ClubProgramSection = ({ clubId, canManage }: Props) => {
-  const [openId, setOpenId] = useState<string | null>(null)
+  const { t } = useTranslation()
+  const { formatDateOnly } = useDateFormat()
+  const linkedEvent = useSearchParams()[0].get("event")
+  const [openId, setOpenId] = useState<string | null>(linkedEvent)
 
   const { data } = $api.useQuery("get", "/v1/clubs/{clubId}/events", {
     params: { path: { clubId }, query: { since: "1970-01-01T00:00:00Z" } },
@@ -46,19 +44,19 @@ export const ClubProgramSection = ({ clubId, canManage }: Props) => {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <ListMusic className="size-5 text-accentDark" />
-            Programm
+            {t("program.title")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground text-sm">
-            Wähle einen Termin, um sein Programm (Setlist) zu verwalten.
+            {t("program.hint")}
           </p>
         </CardContent>
       </Card>
 
       {events.length === 0 && (
         <p className="text-muted-foreground text-sm" data-testid="program-no-events">
-          Keine Termine vorhanden.
+          {t("program.noEvents")}
         </p>
       )}
 
@@ -74,7 +72,7 @@ export const ClubProgramSection = ({ clubId, canManage }: Props) => {
               <CardTitle className="text-base">
                 {event.summary}{" "}
                 <span className="text-muted-foreground text-xs">
-                  {new Date(event.startDate).toLocaleDateString()}
+                  {formatDateOnly(event.startDate)}
                 </span>
               </CardTitle>
               {openId === event.id ? (
@@ -97,15 +95,12 @@ export const ClubProgramSection = ({ clubId, canManage }: Props) => {
 
 type EditorProps = { clubId: string; eventId: string; canManage: boolean }
 
-type NoteOption = { id: string; name: string }
-
 const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { t } = useTranslation()
   const [gemaOpen, setGemaOpen] = useState(false)
   const [entries, setEntries] = useState<Entry[]>([])
-  const [selectedNote, setSelectedNote] = useState<string>("")
   const [selectedScore, setSelectedScore] = useState<string>("")
   const { data: scores } = $api.useQuery("get", "/v1/clubs/{clubId}/scores", { params: { path: { clubId } } })
 
@@ -128,15 +123,6 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
     }
   }, [program])
 
-  // Reuse the existing per-user note list endpoint for the picker.
-  const { data: notesData } = $api.useQuery("get", "/v1/elements/notes", {})
-  const notes: NoteOption[] =
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ((notesData as any)?._embedded?.noteRepresentationModelList ?? []).map((n: any) => ({
-      id: n.id,
-      name: n.name,
-    }))
-
   const save = $api.useMutation("put", "/v1/clubs/{clubId}/events/{eventId}/program", {
     onSuccess: () =>
       queryClient.invalidateQueries({
@@ -144,12 +130,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
       }),
   })
 
-  const addNote = () => {
-    const note = notes.find((n) => n.id === selectedNote)
-    if (!note) return
-    setEntries((e) => [...e, { noteId: note.id, title: note.name }])
-    setSelectedNote("")
-  }
+  const addNote = (note: PickedNote) => setEntries((e) => [...e, { noteId: note.id, title: note.name }])
 
   const addScore = () => {
     const score = scores?.find((x) => x.id === selectedScore)
@@ -199,7 +180,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
             data-testid="program-play"
           >
             <Play className="size-4" />
-            Programm spielen
+            {t("player.playProgram")}
           </Button>
         )}
         {canManage && (
@@ -219,7 +200,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
       )}
       {entries.length === 0 && (
         <p className="text-muted-foreground text-sm" data-testid="program-empty">
-          Noch keine Stücke im Programm.
+          {t("program.empty")}
         </p>
       )}
       <ol className="space-y-2">
@@ -233,16 +214,17 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
             {entry.scoreId && (
               <span
                 className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs"
-                title="Aus dem Notenarchiv – jedes Mitglied bekommt seine Stimme"
+                title={t("program.archiveHint")}
                 data-testid="program-entry-archive"
               >
-                Archiv
+                {t("program.archive")}
               </span>
             )}
             <Input
               className="min-w-40 flex-1"
               value={entry.title}
-              placeholder="Titel"
+              placeholder={t("title")}
+              aria-label={t("title")}
               disabled={!canManage}
               onChange={(ev) => update(i, { title: ev.target.value })}
               data-testid="program-entry-title"
@@ -252,7 +234,8 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
               type="number"
               min={0}
               value={entry.durationMinutes ?? ""}
-              placeholder="min"
+              placeholder={t("program.minutes")}
+              aria-label={t("program.minutesLabel")}
               disabled={!canManage}
               onChange={(ev) =>
                 update(i, {
@@ -266,7 +249,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label="Nach oben"
+                  aria-label={t("program.up")}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                   data-testid="program-entry-up"
@@ -276,7 +259,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label="Nach unten"
+                  aria-label={t("program.down")}
                   disabled={i === entries.length - 1}
                   onClick={() => move(i, 1)}
                   data-testid="program-entry-down"
@@ -286,7 +269,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label="Entfernen"
+                  aria-label={t("program.remove")}
                   onClick={() => remove(i)}
                   data-testid="program-entry-remove"
                 >
@@ -298,6 +281,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
         ))}
       </ol>
 
+      {canManage && <NotePicker label={t("program.addNote")} onPick={addNote} />}
       {canManage && (
         <div className="flex flex-wrap items-center gap-2">
           {(scores?.length ?? 0) > 0 && (
@@ -308,7 +292,7 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
                 onChange={(e) => setSelectedScore(e.target.value)}
                 data-testid="program-score-select"
               >
-                <option value="">Werk aus Notenarchiv...</option>
+                <option value="">{t("program.pickScore")}</option>
                 {scores?.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.title}
@@ -323,32 +307,10 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
                 data-testid="program-add-score"
               >
                 <Plus className="size-4" />
-                Werk hinzufügen
+                {t("program.addScore")}
               </Button>
             </>
           )}
-          <Select value={selectedNote} items={notes.map((entry) => ({ value: entry.id, label: entry.name }))} onValueChange={(v) => setSelectedNote(v ?? "")}>
-            <SelectTrigger className="w-56" data-testid="program-note-select">
-              <SelectValue placeholder="Note aus Bibliothek..." />
-            </SelectTrigger>
-            <SelectContent>
-              {notes.map((n) => (
-                <SelectItem key={n.id} value={n.id}>
-                  {n.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!selectedNote}
-            onClick={addNote}
-            data-testid="program-add-note"
-          >
-            <Plus className="size-4" />
-            Note hinzufügen
-          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -356,11 +318,13 @@ const ProgramEditor = ({ clubId, eventId, canManage }: EditorProps) => {
             data-testid="program-add-free"
           >
             <Plus className="size-4" />
-            Freier Titel
+            {t("program.addFree")}
           </Button>
           <Button onClick={onSave} disabled={save.isPending} data-testid="program-save">
-            Speichern
+            {t("save")}
           </Button>
+          {save.isSuccess && <span role="status" className="text-ok text-sm">{t("program.saved")}</span>}
+          {save.isError && <span role="alert" className="text-destructive text-sm">{t("program.saveFailed")}</span>}
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { $api } from "@/src/api/client"
 import type { ClubSection } from "@/src/api/types"
@@ -11,13 +11,19 @@ type Props = { clubId: string; section: ClubSection; onSaved: () => void }
 export const SectionMinLineup = ({ clubId, section, onSaved }: Props) => {
   const { t } = useTranslation()
   const [value, setValue] = useState(section.minLineup ? String(section.minLineup) : "")
+  // Compared with what was saved last, not with `section`: that one lags behind until
+  // the list is reloaded, and a quick second change would look like no change.
+  const saved = useRef<number | null>(section.minLineup ?? null)
   const save = $api.useMutation("put", "/v1/clubs/{clubId}/sections/{sectionId}/min-lineup", {
-    onSuccess: onSaved,
+    onSuccess: (_, { body }) => {
+      saved.current = body.minLineup ?? null
+      onSaved()
+    },
   })
   const parsed = parseMinLineup(value)
 
   const commit = () => {
-    if (parsed === undefined || parsed === (section.minLineup ?? null)) return
+    if (parsed === undefined || parsed === saved.current) return
     save.mutate({
       params: { path: { clubId, sectionId: section.id ?? "" } },
       body: { minLineup: parsed ?? undefined },

@@ -126,7 +126,7 @@ export const NoteDetailView = () => {
             { label: t("description"), value: currentNote?.description || "-" },
             { label: t("numberOfPages"), value: String(currentNote?.numberOfPages ?? "-") },
             { label: t("superFolder"), value: currentNote?.parent?.name || "-" },
-            { label: t("noteDetail.indexInFolder"), value: String(data?.index ?? "-") },
+            { label: t("noteDetail.indexInFolder"), value: data?.index === undefined ? "-" : String(data.index + 1) },
         ],
         [currentNote, data?.index, t]
     );
@@ -165,7 +165,7 @@ export const NoteDetailView = () => {
                     <div>
                         <h1 className="text-3xl font-bold md:text-4xl">{currentNote.name}</h1>
                         <p className="text-muted-foreground mt-1">
-                            {currentNote.author?.name} · {currentNote.parent?.name}
+                            {[currentNote.author?.name, currentNote.arranger?.name && t("scores.arrangedBy", { name: currentNote.arranger.name }), currentNote.parent?.name].filter(Boolean).join(" · ")}
                         </p>
                         {lastSeen?.lastSeenAt && (
                             <p className="text-muted-foreground mt-1 text-sm">

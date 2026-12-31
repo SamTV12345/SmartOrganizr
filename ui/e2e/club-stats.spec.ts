@@ -57,14 +57,14 @@ test("renders per-section and per-member attendance rates", async ({ page, api }
     await page.goto(`/ui/clubs/${CLUB_ID}?section=statistik`);
 
     // Section aggregates.
-    await expect(page.getByText("Anwesenheit pro Register")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Attendance per section")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("Flöten").first()).toBeVisible();
-    await expect(page.getByText("Ohne Register")).toBeVisible();
+    await expect(page.getByText("No section")).toBeVisible();
     // The 90% Flöten rate is shown.
     await expect(page.getByText("90%").first()).toBeVisible();
 
     // Per-member table.
-    await expect(page.getByText("Anwesenheit pro Mitglied")).toBeVisible();
+    await expect(page.getByText("Attendance per member")).toBeVisible();
     await expect(page.getByText("Alice Anwesend")).toBeVisible();
     await expect(page.getByText("Bob Selten")).toBeVisible();
     // Bob's zero window rate renders as 0%.

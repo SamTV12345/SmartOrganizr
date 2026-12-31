@@ -69,7 +69,7 @@ test("manager sees the lineup warning and opens the details", async ({ page, api
     await page.goto(`/ui/clubs/${CLUB_ID}?section=termine`);
 
     const check = page.getByTestId("lineup-check");
-    await expect(check).toContainText(/Tuba (fehlt|missing), Horn (unsicher|unsure)/, { timeout: 15_000 });
+    await expect(check).toContainText(/Tuba: (fehlt|missing), Horn: (unsicher|unsure)/, { timeout: 15_000 });
     await expect(page.getByTestId("lineup-section")).toHaveCount(0);
 
     await check.getByRole("button", { name: /Besetzung anzeigen|Show lineup/ }).click();
@@ -89,7 +89,7 @@ test("plain member gets no lineup check and never requests it", async ({ page, a
     await page.goto(`/ui/clubs/${CLUB_ID}?section=termine`);
     await expect(page.getByText("Frühjahrskonzert")).toBeVisible({ timeout: 15_000 });
     // The badge comes from a later request than the event, so the page has settled.
-    await expect(page.getByText(/(?:erwartet|expected):\s*5\/6/)).toBeVisible();
+    await expect(page.getByText(/(?:erwartet|expected):\s*5\/6/i)).toBeVisible();
     await expect(page.getByTestId("lineup-check")).toHaveCount(0);
     expect(requests).toEqual([]);
 });

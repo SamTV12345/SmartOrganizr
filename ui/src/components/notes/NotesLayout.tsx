@@ -17,6 +17,8 @@ const TABS = [
 export const NotesLayout = () => {
     const { t } = useTranslation();
     const { pathname } = useLocation();
+    // Older links use /search for the same page.
+    const current = pathname.replace("/noteManagement/search", "/noteManagement/notes");
     return (
         <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-9">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -28,7 +30,7 @@ export const NotesLayout = () => {
             <TabLinks
                 label={t("sheets.sections")}
                 className="border-b"
-                tabs={TABS.map((tab) => ({ to: tab.to, label: t(tab.labelKey), active: pathname.startsWith(tab.to) }))}
+                tabs={TABS.map((tab) => ({ to: tab.to, label: t(tab.labelKey), active: current.startsWith(tab.to) }))}
             />
             <Outlet />
         </div>

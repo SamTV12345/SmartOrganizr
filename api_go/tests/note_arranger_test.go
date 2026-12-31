@@ -176,3 +176,55 @@ func TestNoteCreateAndUpdateWithArranger(t *testing.T) {
 		t.Fatalf("expected 400 for unknown arranger, got %d", badRes.StatusCode)
 	}
 }
+
+// The folder tree is where pieces get edited. If it lacked the arranger, saving
+// any other field there would remove them.
+func TestFolderChildrenCarryArrangerAndPdfState(t *testing.T) {
+	app := SetupTest(t)
+	folderId := createFolderForNoteTest(t, app)
+	composer := createAuthorForTest(t, app)
+	arranger := createAuthorForTest(t, app)
+	body, _ := json.Marshal(dto.NotePostDto{
+		AuthorId: composer.ID, ArrangerId: arranger.ID, Description: "desc", NumberOfPages: 1,
+		ParentId: folderId, Name: "Arranged Piece",
+	})
+	req, _ := http.NewRequest("POST", "http://localhost/api/v1/elements/notes", bytes.NewBuffer(body))
+	req.Header.Set("Content-Type", "application/json")
+	res, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("create note failed: %v", err)
+	}
+	var created dto.Note
+	raw, _ := io.ReadAll(res.Body)
+	if err := json.Unmarshal(raw, &created); err != nil {
+		t.Fatalf("decode created note: %v", err)
+	}
+	if created.Type != "note" || created.PdfAvailable {
+		t.Fatalf("expected a note without PDF, got type %q, pdfAvailable %v", created.Type, created.PdfAvailable)
+	}
+
+	res, err = app.Test(mustRequest("GET", "http://localhost/api/v1/elements/"+folderId+"/children", ""))
+	if err != nil {
+		t.Fatalf("children request failed: %v", err)
+	}
+	var children []dto.Note
+	raw, _ = io.ReadAll(res.Body)
+	if err := json.Unmarshal(raw, &children); err != nil {
+		t.Fatalf("decode children: %v", err)
+	}
+	if len(children) != 1 || children[0].Author.ID != composer.ID || children[0].Arranger == nil ||
+		children[0].Arranger.ID != arranger.ID {
+		t.Fatalf("expected composer and arranger on the child, got %+v", children)
+	}
+	if children[0].PdfAvailable {
+		t.Fatal("a note saved without a file must not claim to have a PDF")
+	}
+}
+
+func mustRequest(method, url, body string) *http.Request {
+	req, err := http.NewRequest(method, url, bytes.NewBufferString(body))
+	if err != nil {
+		panic(err)
+	}
+	return req
+}

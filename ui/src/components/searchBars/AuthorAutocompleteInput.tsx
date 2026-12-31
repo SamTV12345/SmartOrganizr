@@ -49,13 +49,13 @@ export function AuthorAutocompleteInput({
                 <div className="absolute z-50 mt-1 max-h-80 w-full overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
                     {loading && (
                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                            {t("workAutocomplete.searching", "Suche…")}
+                            {t("workAutocomplete.searching")}
                         </div>
                     )}
                     {data && data.local.length > 0 && (
                         <>
                             <div className="bg-muted px-3 py-1 text-xs uppercase tracking-wide text-muted-foreground">
-                                {t("authorAutocomplete.local", "Meine Autoren")}
+                                {t("authorAutocomplete.local")}
                             </div>
                             {data.local.map(a => (
                                 <button
@@ -80,7 +80,7 @@ export function AuthorAutocompleteInput({
                     {data && data.external.length > 0 && (
                         <>
                             <div className="bg-muted px-3 py-1 text-xs uppercase tracking-wide text-muted-foreground">
-                                {t("authorAutocomplete.external", "Aus Wikidata")}
+                                {t("authorAutocomplete.external")}
                             </div>
                             {data.external.map(a => (
                                 <button

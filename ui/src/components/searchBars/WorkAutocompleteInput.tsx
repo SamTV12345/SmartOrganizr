@@ -6,6 +6,10 @@ import { fetchWorksAutocomplete } from "@/src/api/autocomplete";
 import type { AutocompleteWork } from "@/src/api/types";
 
 interface Props {
+    /** Handed over by FormControl: ties the label and the error to the input. */
+    id?: string;
+    "aria-describedby"?: string;
+    "aria-invalid"?: boolean;
     value: string;
     onChange: (v: string) => void;
     onPickLocal: (w: AutocompleteWork) => void;
@@ -25,6 +29,9 @@ export function WorkAutocompleteInput({
     onPickExternal,
     placeholder,
     autoFocus,
+    id,
+    "aria-describedby": describedBy,
+    "aria-invalid": invalid,
 }: Props) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
@@ -39,6 +46,9 @@ export function WorkAutocompleteInput({
     return (
         <div className="relative">
             <Input
+                id={id}
+                aria-describedby={describedBy}
+                aria-invalid={invalid}
                 type="text"
                 value={value}
                 onChange={e => {
@@ -50,20 +60,20 @@ export function WorkAutocompleteInput({
                     // Defer close so onMouseDown on a button can fire first.
                     setTimeout(() => setOpen(false), 150);
                 }}
-                placeholder={placeholder ?? t("workAutocomplete.placeholder", "Titel suchen…")}
+                placeholder={placeholder ?? t("workAutocomplete.placeholder")}
                 autoFocus={autoFocus}
             />
             {open && (loading || hasResults) && (
                 <div className="absolute z-50 mt-1 max-h-80 w-full overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
                     {loading && (
                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                            {t("workAutocomplete.searching", "Suche…")}
+                            {t("workAutocomplete.searching")}
                         </div>
                     )}
                     {data && data.local.length > 0 && (
                         <>
                             <div className="bg-muted px-3 py-1 text-xs uppercase tracking-wide text-muted-foreground">
-                                {t("workAutocomplete.local", "Aus meiner Sammlung")}
+                                {t("workAutocomplete.local")}
                             </div>
                             {data.local.map(w => (
                                 <button
@@ -83,7 +93,7 @@ export function WorkAutocompleteInput({
                     {data && data.external.length > 0 && (
                         <>
                             <div className="bg-muted px-3 py-1 text-xs uppercase tracking-wide text-muted-foreground">
-                                {t("workAutocomplete.external", "Aus Wikidata")}
+                                {t("workAutocomplete.external")}
                             </div>
                             {data.external.map(w => (
                                 <button

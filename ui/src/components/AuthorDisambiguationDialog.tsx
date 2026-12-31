@@ -36,14 +36,11 @@ export function AuthorDisambiguationDialog({
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle>
-                        {t("authorDisambig.title", "Welcher {{name}}?", { name: name ?? "" })}
+                        {t("authorDisambig.title", { name: name ?? "" })}
                     </DialogTitle>
                 </DialogHeader>
                 <p className="text-sm">
-                    {t(
-                        "authorDisambig.body",
-                        "In deiner Sammlung gibt es mehrere Autoren mit diesem Namen. Welcher ist gemeint?",
-                    )}
+                    {t("authorDisambig.body")}
                 </p>
                 <div className="space-y-2">
                     {candidates.map((c) => {
@@ -82,13 +79,13 @@ export function AuthorDisambiguationDialog({
                         onClick={onCreateNew}
                     >
                         <span className="font-medium">
-                            + {t("authorDisambig.createNew", "Als neuen Autor anlegen")}
+                            + {t("authorDisambig.createNew")}
                         </span>
                     </Button>
                 </div>
                 <DialogFooter>
                     <Button variant="ghost" onClick={onCancel}>
-                        {t("common.cancel", "Abbrechen")}
+                        {t("common.cancel")}
                     </Button>
                 </DialogFooter>
             </DialogContent>

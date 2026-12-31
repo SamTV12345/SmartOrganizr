@@ -173,3 +173,16 @@ func TestAbsenceOverviewManagerOnly(t *testing.T) {
 		t.Fatalf("expected 200 own list as MITGLIED, got %d", res.StatusCode)
 	}
 }
+
+// The day of the event alone must be enough: absences are whole days, whatever
+// time the event starts.
+func TestAvailabilityCountsOneDayAbsence(t *testing.T) {
+	app := SetupTest(t)
+	clubID := createClubForTest(t, app)
+	eventID := createEvent(t, app, clubID, "Probe") // starts +48h
+	day := time.Now().UTC().Add(48 * time.Hour).Format("2006-01-02")
+	createAbsence(t, app, clubID, day, day, "Arzt")
+	if av := getAvailability(t, app, clubID, eventID); av.ExpectedCount != 0 {
+		t.Fatalf("expected the one-day absence to count, got %+v", av)
+	}
+}

@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button"
 import {
     Dialog, DialogClose,
     DialogContent,
-    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -34,30 +33,9 @@ export function UpdateAuthorDialog() {
         mutationFn: async (author: Author) => {
             return axios.patch(apiURL + `/v1/authors/${author.id}`, {name: author.name, extraInformation: author.extraInformation} as AuthorPatchDto)
         },
-        onSuccess: async (data, variables) => {
-            queryClient.setQueryData(['authors'], (oldData: InfiniteData<Page<AuthorEmbeddedContainer<Author>>, unknown>) => {
-                return {
-                    ...oldData,
-                    pages: oldData.pages.map((page) => {
-                        return {
-                            ...page,
-                            _embedded: {
-                                ...page._embedded,
-                                authorRepresentationModelList: page._embedded.authorRepresentationModelList.map((author)=>{
-                                    if (author.id === variables.id) {
-                                        return {
-                                            ...author,
-                                            name: data.data.name,
-                                            extraInformation: data.data.extraInformation
-                                        }
-                                    }
-                                    return author
-                                })
-                            }
-                        }
-                    })
-                }
-            })
+        onSuccess: async () => {
+            useAPIStore.setState({selectedAuthor: undefined})
+            await queryClient.invalidateQueries({queryKey: ["get", "/v1/authors"]})
         }
     })
 
@@ -99,10 +77,7 @@ export function UpdateAuthorDialog() {
                 <FormProvider {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                         <DialogHeader>
-                            <DialogTitle>{t('add-authors')}</DialogTitle>
-                            <DialogDescription>
-                                {t('add-authors-description')}
-                            </DialogDescription>
+                            <DialogTitle>{t('editAuthor')}</DialogTitle>
                         </DialogHeader>
                         <FormField
                             control={form.control}
@@ -111,7 +86,7 @@ export function UpdateAuthorDialog() {
                                 <FormItem>
                                     <FormLabel>{t('name')}</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Amadeus" {...field} />
+                                        <Input placeholder={t("authorPage.nameExample")} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -124,16 +99,15 @@ export function UpdateAuthorDialog() {
                                 <FormItem>
                                     <FormLabel>{t('extraInformation')}</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Mozart" {...field} />
+                                        <Input placeholder={t("authorPage.extraExample")} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
-                        <DialogFooter>
-                            <DialogClose>
-                                <Button type="button" variant="secondary" >{t('cancel')}</Button>
-                            </DialogClose>
+                        {updateAuthorQuery.isError && <p role="alert" className="text-destructive text-sm">{t("authorPage.saveFailed")}</p>}
+                <DialogFooter>
+                            <DialogClose render={<Button type="button" variant="secondary" />}>{t('cancel')}</DialogClose>
                             <Button type="submit" >{
                                 updateAuthorQuery.isPending? <Loader className="animate-spin"/>:
                                     t('save')

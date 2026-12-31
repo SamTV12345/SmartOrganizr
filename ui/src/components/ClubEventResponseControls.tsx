@@ -31,13 +31,18 @@ export const ClubEventResponseControls = ({ event, tone = "default" }: Props) =>
       queryClient.invalidateQueries({ queryKey: ["get", "/v1/club-events"] })
       queryClient.invalidateQueries({ queryKey: ["get", "/v1/clubs/{clubId}/events"] })
       queryClient.invalidateQueries({ queryKey: ["get", "/v1/clubs/{clubId}/lineup"] })
+      queryClient.invalidateQueries({ queryKey: ["get", "/v1/clubs/{clubId}/events/{eventId}/attendance"] })
+      queryClient.invalidateQueries({ queryKey: ["club-availability", event.clubId] })
     },
   })
 
   const submit = (status: Answer) => {
+    // The reason belongs to a "no" or "maybe"; its field is hidden after a "yes".
+    const given = status === "YES" ? "" : reason.trim()
+    if (status === "YES") setReason("")
     mutation.mutate({
       params: { path: { clubId: event.clubId, eventId: event.id } },
-      body: { status, reason: reason.trim() === "" ? undefined : reason },
+      body: { status, reason: given || undefined },
     })
   }
 

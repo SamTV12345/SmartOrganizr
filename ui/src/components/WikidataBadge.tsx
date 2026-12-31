@@ -8,7 +8,7 @@ export function WikidataBadge({ id }: { id?: string | null }) {
     if (!id) return null;
     return (
         <span
-            title={t("wikidata.badgeTitle", "Aus Wikidata angereichert ({{id}})", { id })}
+            title={t("wikidata.badgeTitle", { id })}
             className="ml-2 inline-flex items-center rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accentDark "
         >
             W

@@ -169,8 +169,10 @@ func (s *ClubAbsenceService) Availability(clubID, userID, eventID string) (dto.E
 	for _, r := range responses {
 		status[r.UserID] = r.Status
 	}
+	// Absences are whole days. Compared with the time of the event, the last day of
+	// an absence (and thus every one-day absence) would not count.
 	absentUsers, err := s.queries.ListClubAbsencesCoveringDate(s.ctx, db.ListClubAbsencesCoveringDateParams{
-		ClubID: clubID, OnDate: ev.StartDate,
+		ClubID: clubID, OnDate: ev.StartDate.Truncate(24 * time.Hour),
 	})
 	if err != nil {
 		return dto.EventAvailabilityDto{}, err

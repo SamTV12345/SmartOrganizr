@@ -1,6 +1,7 @@
 import { FC, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useDateFormat } from "@/src/hooks/useDateFormat";
 import { http as axios } from "@/src/api/client";
 import { apiURL } from "@/src/Keycloak";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,7 @@ type Props = {
 
 export const ClubAbsenceSection: FC<Props> = ({ clubId, canManage }) => {
     const { t } = useTranslation();
+    const { formatDateOnly } = useDateFormat();
     const queryClient = useQueryClient();
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
@@ -59,6 +61,7 @@ export const ClubAbsenceSection: FC<Props> = ({ clubId, canManage }) => {
     const invalidate = async () => {
         await queryClient.invalidateQueries({ queryKey: ["club-absences", clubId] });
         await queryClient.invalidateQueries({ queryKey: ["club-absences-overview", clubId] });
+        await queryClient.invalidateQueries({ queryKey: ["club-availability", clubId] });
     };
 
     const createMutation = useMutation({
@@ -148,7 +151,7 @@ export const ClubAbsenceSection: FC<Props> = ({ clubId, canManage }) => {
                             >
                                 <div>
                                     <p className="font-medium">
-                                        {absence.startDate} – {absence.endDate}
+                                        {formatDateOnly(absence.startDate)} – {formatDateOnly(absence.endDate)}
                                     </p>
                                     {absence.reason && (
                                         <p className="text-xs text-muted-foreground">{absence.reason}</p>
@@ -197,7 +200,7 @@ export const ClubAbsenceSection: FC<Props> = ({ clubId, canManage }) => {
                                     <div>
                                         <p className="font-medium">{absence.displayName || absence.userId}</p>
                                         <p className="text-xs text-muted-foreground">
-                                            {absence.startDate} – {absence.endDate}
+                                            {formatDateOnly(absence.startDate)} – {formatDateOnly(absence.endDate)}
                                             {absence.reason ? ` · ${absence.reason}` : ""}
                                         </p>
                                     </div>

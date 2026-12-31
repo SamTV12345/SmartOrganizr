@@ -182,6 +182,7 @@ func (a *AuthorService) FindAllNotesByAuthor(userId string, authorId string) (*[
 	for _, note := range notes {
 		var convertedNote = db.ConvertNoteEntityToDBVersion(note)
 		var noteModel = mappers.ConvertNoteFromEntity(convertedNote, *user, author, nil)
+		noteModel.Arranger = a.NoteService.loadArrangerModel(note, userId)
 		modelAuthors = append(modelAuthors, noteModel)
 	}
 	return &modelAuthors, nil

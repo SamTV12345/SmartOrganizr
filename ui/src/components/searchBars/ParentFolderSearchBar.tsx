@@ -8,7 +8,7 @@ import {apiURL} from "../../Keycloak";
 import {useAppDispatch, useAppSelector} from "../../store/hooks";
 import {useTranslation} from "react-i18next";
 import {FolderItem} from "@/src/models/Folder";
-import {FormField, FormLabel} from "@/components/ui/form";
+import {FormControl, FormField, FormItem, FormLabel, FormMessage} from "@/components/ui/form";
 import {
     Combobox,
     ComboboxCollection,
@@ -33,7 +33,7 @@ export const ParentFolderSearchBar = ()=>{
     const {t} = useTranslation()
     useDebounce(()=>{
         if(elementParentName) {
-            loadSearchedFolder(apiURL + `/v1/elements/folders?page=0&folderName=${elementParentName}`);
+            loadSearchedFolder(apiURL + `/v1/elements/folders?page=0&folderName=${encodeURIComponent(elementParentName)}`);
         }
     },1000,[elementParentName])
 
@@ -75,26 +75,29 @@ export const ParentFolderSearchBar = ()=>{
             dispatch(setElementParentName(name));
         };
 
-        return <div className="space-y-2">
+        return <FormItem>
             <FormLabel>{t("superFolder")}</FormLabel>
             <Combobox
                 items={folderOptions}
                 itemToStringLabel={(item: FolderOption) => item.label}
                 itemToStringValue={(item: FolderOption) => item.value}
                 onValueChange={(option) => {
-                    console.log(option)
                     handleFolderSelect(option);
                 }}
                 onInputValueChange={(value) => {
                     dispatch(setElementParentName(value));
+                    // Text that is only typed is no choice yet; picking an entry sets the id right after.
+                    setValue("parentId", "", { shouldDirty: true });
                 }}
             >
-                <ComboboxInput
-                    className="w-full"
-                    showTrigger
-                    showClear
-                    placeholder={String(t("superFolder"))}
-                />
+                <FormControl>
+                    <ComboboxInput
+                        className="w-full"
+                        showTrigger
+                        showClear
+                        placeholder={String(t("superFolder"))}
+                    />
+                </FormControl>
                 <ComboboxContent>
                     <ComboboxList>
                         <ComboboxCollection>
@@ -108,6 +111,7 @@ export const ParentFolderSearchBar = ()=>{
                     </ComboboxList>
                 </ComboboxContent>
             </Combobox>
-        </div>;
+            <FormMessage />
+        </FormItem>;
     }}/>
 }

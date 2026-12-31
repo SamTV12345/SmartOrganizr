@@ -26,12 +26,16 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
           cache-dependency-path: ./ui/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install
+        working-directory: ./ui
+
+      - name: Unit tests
+        run: pnpm test
         working-directory: ./ui
 
       - name: Build
@@ -49,12 +53,77 @@ jobs:
         uses: docker/setup-docker-action@v4
 
       - name: Test
-        run: go test ./tests/
+        run: go test ./...
         working-directory: ./api_go
+
+  # The UI in a real browser: once with a mocked API (details), once against the
+  # real backend and database (do UI and API fit together?).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:lts
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: test
+          MYSQL_USER: test
+          MYSQL_PASSWORD: test
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -utest -ptest"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: 1.25
+          cache-dependency-path: ./api_go/go.sum
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: ./ui/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install
+        working-directory: ./ui
+
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps chromium
+        working-directory: ./ui
+
+      - name: UI tests with a mocked API
+        run: pnpm e2e
+        working-directory: ./ui
+
+      - name: UI tests against the real backend
+        run: pnpm e2e:full
+        working-directory: ./ui
+
+      - name: Keep traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: ui/test-results
+          retention-days: 7
 
   build:
     if: github.ref == 'refs/heads/master'
-    needs: test
+    needs: [test, e2e]
     strategy:
       fail-fast: false
       matrix:

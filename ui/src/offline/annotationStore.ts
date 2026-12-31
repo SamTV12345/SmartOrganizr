@@ -55,9 +55,21 @@ export async function loadAnnotations(key: string, fetchRemote: FetchRemote): Pr
   }
 }
 
+let lastTimestamp = 0;
+/** Strictly increasing, so two edits within a millisecond stay distinguishable. */
+const nextTimestamp = () => (lastTimestamp = Math.max(Date.now(), lastTimestamp + 1));
+
+/** Takes a sent edit out of the queue, unless a newer one has replaced it meanwhile. */
+async function confirm(sent: PendingRecord): Promise<void> {
+  const db = await getOfflineDb();
+  const current = (await db.get(PENDING, sent.id)) as PendingRecord | undefined;
+  if (current?.at === sent.at) await db.delete(PENDING, sent.id);
+}
+
 /**
- * Saves one page: cache immediately, then the server. If the server is not
- * reachable the edit is queued and sent later by flushPendingAnnotations.
+ * Saves one page: cache and queue first, then the server. The edit leaves the queue
+ * once the server has confirmed it, so closing the page during a slow or hanging
+ * request loses nothing; flushPendingAnnotations sends what is left.
  * Resolves to true when the server confirmed it.
  */
 export async function saveAnnotationPage(key: string, page: number, data: string, putRemote: PutRemote): Promise<boolean> {
@@ -65,14 +77,15 @@ export async function saveAnnotationPage(key: string, page: number, data: string
   const pages = await readCache(key);
   pages[page] = data;
   await writeCache(key, pages);
+  const edit: PendingRecord = { id: pendingId(key, page), key, page, data, at: nextTimestamp() };
+  await db.put(PENDING, edit);
   try {
     await putRemote(key, page, data);
-    await db.delete(PENDING, pendingId(key, page));
-    return true;
   } catch {
-    await db.put(PENDING, { id: pendingId(key, page), key, page, data, at: Date.now() } satisfies PendingRecord);
     return false;
   }
+  await confirm(edit);
+  return true;
 }
 
 /** Sends queued offline edits, oldest first; stops at the first failure. Returns how many were sent. */
@@ -86,9 +99,7 @@ export async function flushPendingAnnotations(putRemote: PutRemote): Promise<num
     } catch {
       break;
     }
-    // Only drop it if no newer edit replaced it meanwhile.
-    const current = (await db.get(PENDING, p.id)) as PendingRecord | undefined;
-    if (current && current.at === p.at) await db.delete(PENDING, p.id);
+    await confirm(p);
     sent++;
   }
   return sent;

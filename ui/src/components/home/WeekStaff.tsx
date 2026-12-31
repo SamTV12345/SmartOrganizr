@@ -68,7 +68,7 @@ export const WeekStaff = ({ events }: { events: UpcomingItem[] }) => {
                                 {week.events.map((event) => (
                                     <li key={`${event.origin}-${event.id}`}>
                                         <Link
-                                            to={event.clubId ? `/clubs/${event.clubId}?section=termine` : "/myDates"}
+                                            to={event.clubId ? `/clubs/${event.clubId}?section=termine&event=${event.id}` : "/myDates"}
                                             className="block hover:underline"
                                         >
                                             <span className="block font-semibold break-words">{event.summary}</span>

@@ -177,6 +177,9 @@ func SetupTest(t *testing.T) *fiber.App {
 			rawDB.Exec("DELETE FROM " + table)
 		}
 		rawDB.Exec("SET FOREIGN_KEY_CHECKS = 1;")
+		// Every test opens its own pool; left open, they add up to more than
+		// MySQL's connection limit.
+		rawDB.Close()
 	})
 
 	return app

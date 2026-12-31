@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { clearOfflineData } from "./offlineDb";
 import { countPendingAnnotations, flushPendingAnnotations, loadAnnotations, saveAnnotationPage } from "./annotationStore";
 
@@ -41,5 +41,22 @@ describe("annotationStore", () => {
     expect(await saveAnnotationPage("n1", 1, "online edit", async () => undefined)).toBe(true);
     expect(await countPendingAnnotations()).toBe(0);
     expect(await loadAnnotations("n1", offline)).toEqual({ 1: "online edit" });
+  });
+
+  it("keeps an edit when the page is closed while it is still being sent", async () => {
+    void saveAnnotationPage("n1", 1, "A", () => new Promise(() => undefined));
+    await vi.waitFor(async () => expect(await countPendingAnnotations()).toBe(1));
+    expect(await loadAnnotations("n1", async () => [])).toEqual({ 1: "A" });
+  });
+
+  it("a slow confirmation does not drop a newer edit of the same page", async () => {
+    let confirmFirst = () => {};
+    const first = saveAnnotationPage("n1", 1, "old", () => new Promise((resolve) => { confirmFirst = resolve; }));
+    await vi.waitFor(async () => expect(await countPendingAnnotations()).toBe(1));
+    await saveAnnotationPage("n1", 1, "new", offline);
+    confirmFirst();
+    await first;
+    expect(await countPendingAnnotations()).toBe(1);
+    expect(await loadAnnotations("n1", async () => [{ page: 1, data: "old" }])).toEqual({ 1: "new" });
   });
 });

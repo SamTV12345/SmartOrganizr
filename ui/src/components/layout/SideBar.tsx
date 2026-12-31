@@ -1,5 +1,5 @@
 import { FC, ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -234,6 +234,7 @@ export const BottomNav = () => {
     const dispatch = useAppDispatch();
     const clubs = useClubs();
     const unread = useUnreadTotal();
+    const inClub = useLocation().pathname.startsWith("/clubs/");
 
     return (
         <nav
@@ -241,7 +242,19 @@ export const BottomNav = () => {
             className="bg-sidebar text-sidebar-foreground grid shrink-0 grid-cols-5 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
         >
             <Tab to="/dashboard" label={t("nav.start")} icon={House} />
-            <Tab to={clubs.length > 0 ? `/clubs/${clubs[0].id}` : "/createClub"} label={t("nav.club")} icon={Users} />
+            {clubs.length > 1 ? (
+                // Several clubs: the sheet lists them, guessing one would be wrong half the time.
+                <button
+                    type="button"
+                    className={cn(TAB, "cursor-pointer", inClub && "text-brass-soft font-bold")}
+                    onClick={() => dispatch(setSideBarCollapsed(true))}
+                >
+                    <Users className="size-6" strokeWidth={1.8} />
+                    {t("nav.clubs")}
+                </button>
+            ) : (
+                <Tab to={clubs[0] ? `/clubs/${clubs[0].id}` : "/createClub"} label={t("nav.club")} icon={Users} />
+            )}
             <Tab to="/noteManagement" label={t("nav.sheets")} icon={FileMusic} />
             <Tab to="/myMessages" label={t("nav.chat")} icon={MessageSquare} badge={unread} />
             <button type="button" className={cn(TAB, "cursor-pointer")} onClick={() => dispatch(setSideBarCollapsed(true))}>

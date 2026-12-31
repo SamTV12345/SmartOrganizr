@@ -111,44 +111,48 @@ async function installApiMock(page: Page): Promise<ApiMock> {
     };
 }
 
+/** Signs the SPA in without a real Keycloak; `sub` is the user id the backend sees. */
+export async function mockLogin(page: Page, sub = E2E_USER.sub) {
+    // Keycloak discovery config the SPA fetches from GET /public.
+    await page.route(
+        (u) => u.pathname === "/public",
+        (route) => route.fulfill({ json: { clientId: CLIENT, realm: REALM, url: KC_URL, aiEnabled: false } }),
+    );
+
+    // OAuth authorization endpoint: bounce straight back to the app with a
+    // code, echoing the state and capturing the nonce for the id_token.
+    let nonce = "";
+    await page.route("**/protocol/openid-connect/auth*", (route) => {
+        const u = new URL(route.request().url());
+        nonce = u.searchParams.get("nonce") ?? "";
+        const state = u.searchParams.get("state") ?? "";
+        const redirectUri = u.searchParams.get("redirect_uri") ?? "";
+        const location = `${redirectUri}#state=${encodeURIComponent(state)}&session_state=e2e-session&code=e2e-code`;
+        route.fulfill({ status: 302, headers: { location } });
+    });
+
+    // Token endpoint: mint tokens (id_token carries the captured nonce so
+    // keycloak-js's nonce check passes). Also serves refresh grants.
+    await page.route("**/protocol/openid-connect/token", (route) =>
+        route.fulfill({
+            json: {
+                access_token: jwt({ sub, session_state: "e2e-session" }),
+                id_token: jwt({ sub, session_state: "e2e-session", nonce }),
+                refresh_token: jwt({ typ: "Refresh" }),
+                token_type: "Bearer",
+                expires_in: 3600,
+                refresh_expires_in: 7200,
+                session_state: "e2e-session",
+                scope: "openid profile email",
+                "not-before-policy": 0,
+            },
+        }),
+    );
+}
+
 export const test = base.extend<{ api: ApiMock }>({
     api: async ({ page }, use) => {
-        // Keycloak discovery config the SPA fetches from GET /public.
-        await page.route(
-            (u) => u.pathname === "/public",
-            (route) => route.fulfill({ json: { clientId: CLIENT, realm: REALM, url: KC_URL, aiEnabled: false } }),
-        );
-
-        // OAuth authorization endpoint: bounce straight back to the app with a
-        // code, echoing the state and capturing the nonce for the id_token.
-        let nonce = "";
-        await page.route("**/protocol/openid-connect/auth*", (route) => {
-            const u = new URL(route.request().url());
-            nonce = u.searchParams.get("nonce") ?? "";
-            const state = u.searchParams.get("state") ?? "";
-            const redirectUri = u.searchParams.get("redirect_uri") ?? "";
-            const location = `${redirectUri}#state=${encodeURIComponent(state)}&session_state=e2e-session&code=e2e-code`;
-            route.fulfill({ status: 302, headers: { location } });
-        });
-
-        // Token endpoint: mint tokens (id_token carries the captured nonce so
-        // keycloak-js's nonce check passes). Also serves refresh grants.
-        await page.route("**/protocol/openid-connect/token", (route) =>
-            route.fulfill({
-                json: {
-                    access_token: jwt({ session_state: "e2e-session" }),
-                    id_token: jwt({ session_state: "e2e-session", nonce }),
-                    refresh_token: jwt({ typ: "Refresh" }),
-                    token_type: "Bearer",
-                    expires_in: 3600,
-                    refresh_expires_in: 7200,
-                    session_state: "e2e-session",
-                    scope: "openid profile email",
-                    "not-before-policy": 0,
-                },
-            }),
-        );
-
+        await mockLogin(page);
         const api = await installApiMock(page);
         await use(api);
     },

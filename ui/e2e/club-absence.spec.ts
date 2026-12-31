@@ -45,7 +45,7 @@ test("member creates and deletes an absence", async ({ page, api }) => {
 
     const row = page.getByTestId("absence-row");
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText("2026-08-01");
+    await expect(row).toContainText("08/01/2026 – 08/07/2026");
 
     // Delete: after the mutation the list goes back to empty.
     api.json(`/v1/clubs/${CLUB_ID}/absences`, [], { method: "GET" });
@@ -92,5 +92,5 @@ test("event shows expected attendance badge", async ({ page, api }) => {
 
     await page.goto(`/ui/clubs/${CLUB_ID}?section=termine`);
 
-    await expect(page.getByText(/(?:erwartet|expected):\s*18\/25/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/(?:erwartet|expected):\s*18\/25/i)).toBeVisible({ timeout: 15_000 });
 });
