@@ -63,6 +63,7 @@
     "@playwright/test": "^1.66.1",
     "@rsbuild/plugin-type-check": "^2.0.0",
     "@tailwindcss/postcss": "^4.3.5",
+    "@tesseract.js-data/deu": "1.0.0",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
@@ -74,6 +75,7 @@
     "sharp": "^0.35.6",
     "swagger2openapi": "^7.0.8",
     "tailwindcss": "^4.3.5",
+    "tesseract.js-core": "7.0.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

@@ -1,3 +1,4 @@
+import { collection } from "../e2e/collectionPdf";
 import { test, expect } from "./fixtures";
 
 test.describe("Noten", () => {
@@ -288,4 +289,31 @@ test("special characters in names stay readable", async ({ page, data, request }
     const row = page.locator("div.rounded-lg").filter({ hasText: name }).last();
     await row.getByRole("button", { name: "Inventur starten" }).click();
     await expect(page.getByText(`Inventur: ${name}`)).toBeVisible();
+});
+
+test.describe("Notenarchiv", () => {
+    test("a scan with all parts becomes one PDF per part", async ({ page, data, browser }) => {
+        test.setTimeout(120_000);
+        await page.goto(`/ui/clubs/${data.club.id}?section=notenarchiv`);
+        await page.getByPlaceholder("Titel des Werks").fill(`Trumpet Voluntary ${data.run}`);
+        await page.getByRole("button", { name: "Werk anlegen" }).click();
+        await page.getByLabel("Sammel-PDF aufteilen").setInputFiles({ name: "Satz.pdf", mimeType: "application/pdf", buffer: await collection(browser, true) });
+        await page.getByRole("button", { name: "4 Stimmen hochladen" }).click({ timeout: 90_000 });
+        const parts = page.getByTestId("score-part");
+        await expect(parts).toHaveCount(4);
+        const names = () => parts.getByRole("textbox").evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+        expect(await names()).toEqual(["Flute", "1st Clarinet in Bb", "2. Klarinette in B", "Horn in F"]);
+
+        // Each part holds its own pages and nothing else.
+        const base = `/api/v1/clubs/${data.club.id}/scores`;
+        const { id } = (await (await page.request.get(base)).json()).find((score: { title: string }) => score.title === `Trumpet Voluntary ${data.run}`);
+        const { parts: stored } = await (await page.request.get(`${base}/${id}`)).json();
+        const pictures: number[] = [];
+        for (const part of stored) {
+            const pdf = (await (await page.request.get(`${base}/${id}/parts/${part.id}/pdf`)).body()).toString("latin1");
+            expect(pdf.startsWith("%PDF-")).toBe(true);
+            pictures.push(pdf.match(/\/Subtype\s*\/Image/g)?.length ?? 0);
+        }
+        expect(pictures.map((count) => count / pictures[0])).toEqual([1, 2, 2, 1]);
+    });
 });
