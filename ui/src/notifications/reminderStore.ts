@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from "react";
 
-// In-app reminder ("please answer event X") pushed over the notification stream.
-// Kept outside React so the SSE handler can raise it and the toast can render it.
+// In-app notes about an event ("please answer", "somebody conducts") pushed over the
+// notification stream. Kept outside React so the SSE handler can raise them and the toast
+// can render them.
 
-export type EventReminder = { clubId: string; eventId: string; summary: string };
+type EventNote = { clubId: string; eventId: string; summary: string };
+export type EventReminder = EventNote & { kind: "answer" | "conducting" };
 
 let current: EventReminder | null = null;
 const listeners = new Set<() => void>();
@@ -17,10 +19,13 @@ function subscribe(callback: () => void): () => void {
 
 const emit = () => listeners.forEach((listener) => listener());
 
-export function showEventReminder(reminder: EventReminder): void {
+const show = (reminder: EventReminder) => {
   current = reminder;
   emit();
-}
+};
+
+export const showEventReminder = (note: EventNote): void => show({ ...note, kind: "answer" });
+export const showConducting = (note: EventNote): void => show({ ...note, kind: "conducting" });
 
 export function dismissEventReminder(): void {
   current = null;

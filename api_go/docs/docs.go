@@ -1421,6 +1421,107 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/clubs/{clubId}/events/{eventId}/conduct": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Who leads through the program of an event, and which piece is open",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ConductDto"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Open a piece of the program for everybody (whoever may manage the event)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The piece",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ConductLeadDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "club-event-program"
+                ],
+                "summary": "Stop leading through the program",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/events/{eventId}/lineup": {
             "get": {
                 "produces": [
@@ -4431,6 +4532,116 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/elements/notes/{noteId}/score": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Recognized notes of a piece as MusicXML, with the status of the recognition",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.NoteScoreDto"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Replace the recognized notes of a piece with a corrected version",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Corrected MusicXML",
+                        "name": "score",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.NoteScorePutDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Start reading the notes from photos",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Pages in order (JPEG or PNG)",
+                        "name": "files",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Remove the recognized notes of a piece",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/elements/parentDecks": {
             "get": {
                 "produces": [
@@ -5233,6 +5444,111 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/dto.UnreadSummaryDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/push/key": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "push"
+                ],
+                "summary": "Public key for subscribing to push notifications",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.PushKeyDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/push/subscriptions": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "push"
+                ],
+                "summary": "Store this device for push notifications or change its choices",
+                "parameters": [
+                    {
+                        "description": "Subscription",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.PushSubscriptionPutDto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.PushSubscriptionDto"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/push/subscriptions/{id}": {
+            "delete": {
+                "tags": [
+                    "push"
+                ],
+                "summary": "Stop push notifications on a device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID from storing the device",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/text": {
+            "post": {
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "text"
+                ],
+                "summary": "Read the printed text on a photo",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Photo (JPEG or PNG)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.TextDto"
                         }
                     }
                 }
@@ -7299,6 +7615,44 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ConductDto": {
+            "type": "object",
+            "required": [
+                "active",
+                "mayConduct",
+                "mine"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "entryId": {
+                    "type": "string"
+                },
+                "mayConduct": {
+                    "description": "MayConduct: the caller may start conducting.",
+                    "type": "boolean"
+                },
+                "mine": {
+                    "description": "Mine: the caller conducts, on this device or another one.",
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ConductLeadDto": {
+            "type": "object",
+            "required": [
+                "entryId"
+            ],
+            "properties": {
+                "entryId": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.Error": {
             "type": "object",
             "properties": {
@@ -7975,6 +8329,38 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.NoteScoreDto": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "description": "Available tells whether this server can recognize sheet music at all.",
+                    "type": "boolean"
+                },
+                "error": {
+                    "description": "Error is NO_STAVES, TIMEOUT or FAILED when Status is FAILED.",
+                    "type": "string"
+                },
+                "musicXml": {
+                    "description": "MusicXML is the last good result, also while Status is RUNNING or FAILED.",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status is empty (never tried), RUNNING, DONE or FAILED.",
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.NoteScorePutDto": {
+            "type": "object",
+            "properties": {
+                "musicXml": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.NoteTempoDto": {
             "type": "object",
             "required": [
@@ -8177,6 +8563,46 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PushKeyDto": {
+            "type": "object",
+            "properties": {
+                "publicKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PushSubscriptionDto": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PushSubscriptionPutDto": {
+            "type": "object",
+            "properties": {
+                "auth": {
+                    "type": "string"
+                },
+                "endpoint": {
+                    "type": "string"
+                },
+                "events": {
+                    "type": "boolean"
+                },
+                "language": {
+                    "description": "Language of the texts, \"de\" or \"en\".",
+                    "type": "string"
+                },
+                "messages": {
+                    "type": "boolean"
+                },
+                "p256dh": {
                     "type": "string"
                 }
             }
@@ -8595,6 +9021,40 @@ const docTemplate = `{
                 },
                 "bpm": {
                     "type": "integer"
+                }
+            }
+        },
+        "dto.TextDto": {
+            "type": "object",
+            "properties": {
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TextLineDto"
+                    }
+                }
+            }
+        },
+        "dto.TextLineDto": {
+            "type": "object",
+            "properties": {
+                "confidence": {
+                    "type": "number"
+                },
+                "height": {
+                    "type": "number"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "width": {
+                    "type": "number"
+                },
+                "x": {
+                    "type": "number"
+                },
+                "y": {
+                    "type": "number"
                 }
             }
         },

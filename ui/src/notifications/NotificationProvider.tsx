@@ -5,9 +5,18 @@ import { apiURL } from "@/src/Keycloak";
 import { useKeycloak } from "@/src/Keycloak/useKeycloak";
 import { useTranslation } from "react-i18next";
 import { restorePush } from "./push";
-import { showEventReminder } from "./reminderStore";
+import { showConducting, showEventReminder } from "./reminderStore";
+import { CONDUCT_KEY } from "@/src/player/useConduct";
 
 const RECONNECT_DELAY_MS = 5000;
+
+type StreamEvent = { type?: string; clubId?: string; eventId?: string; preview?: string };
+
+/** Only the start of conducting has a name; whoever plays already does not need to be told. */
+const inviteToPlay = ({ clubId, eventId, preview }: StreamEvent) => {
+    if (!clubId || !eventId || !preview || window.location.pathname.includes("/play/")) return;
+    showConducting({ clubId, eventId, summary: preview });
+};
 
 // NotificationProvider opens an authenticated Server-Sent Events stream and refreshes
 // the relevant React Query caches whenever a notification arrives, so badges and chats
@@ -46,6 +55,7 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) 
                 queryKey: clubId ? ["club-files", clubId] : ["club-files"],
             });
         };
+        const refreshConduct = () => queryClient.invalidateQueries({ queryKey: CONDUCT_KEY });
         const refreshPinboard = (clubId?: string) => {
             queryClient.invalidateQueries({
                 queryKey: clubId ? ["club-pinboard", clubId] : ["club-pinboard"],
@@ -55,7 +65,7 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) 
 
         const refresh = (payload: string) => {
             queryClient.invalidateQueries({ queryKey: ["unread-summary"] });
-            let event: { type?: string; clubId?: string; eventId?: string; preview?: string } = {};
+            let event: StreamEvent = {};
             try {
                 event = JSON.parse(payload);
             } catch {
@@ -74,6 +84,10 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) 
                 case "club_event_reminder":
                     refreshClubEvents();
                     showEventReminder({ clubId: event.clubId ?? "", eventId: event.eventId ?? "", summary: event.preview ?? "" });
+                    break;
+                case "club_event_conducted":
+                    refreshConduct();
+                    inviteToPlay(event);
                     break;
                 case "pinboard_post":
                     refreshPinboard(event.clubId);
@@ -103,6 +117,8 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) 
                     scheduleReconnect();
                     return;
                 }
+                // Something may have happened while there was no connection.
+                void refreshConduct();
                 reader = response.body.getReader();
                 const decoder = new TextDecoder();
                 let buffer = "";

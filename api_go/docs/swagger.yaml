@@ -1074,6 +1074,32 @@ definitions:
     - location
     - title
     type: object
+  dto.ConductDto:
+    properties:
+      active:
+        type: boolean
+      entryId:
+        type: string
+      mayConduct:
+        description: 'MayConduct: the caller may start conducting.'
+        type: boolean
+      mine:
+        description: 'Mine: the caller conducts, on this device or another one.'
+        type: boolean
+      name:
+        type: string
+    required:
+    - active
+    - mayConduct
+    - mine
+    type: object
+  dto.ConductLeadDto:
+    properties:
+      entryId:
+        type: string
+    required:
+    - entryId
+    type: object
   dto.Error:
     properties:
       code:
@@ -1545,6 +1571,30 @@ definitions:
     - numberOfPages
     - parentId
     type: object
+  dto.NoteScoreDto:
+    properties:
+      available:
+        description: Available tells whether this server can recognize sheet music
+          at all.
+        type: boolean
+      error:
+        description: Error is NO_STAVES, TIMEOUT or FAILED when Status is FAILED.
+        type: string
+      musicXml:
+        description: MusicXML is the last good result, also while Status is RUNNING
+          or FAILED.
+        type: string
+      status:
+        description: Status is empty (never tried), RUNNING, DONE or FAILED.
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  dto.NoteScorePutDto:
+    properties:
+      musicXml:
+        type: string
+    type: object
   dto.NoteTempoDto:
     properties:
       key:
@@ -1679,6 +1729,32 @@ definitions:
       pinned:
         type: boolean
       title:
+        type: string
+    type: object
+  dto.PushKeyDto:
+    properties:
+      publicKey:
+        type: string
+    type: object
+  dto.PushSubscriptionDto:
+    properties:
+      id:
+        type: string
+    type: object
+  dto.PushSubscriptionPutDto:
+    properties:
+      auth:
+        type: string
+      endpoint:
+        type: string
+      events:
+        type: boolean
+      language:
+        description: Language of the texts, "de" or "en".
+        type: string
+      messages:
+        type: boolean
+      p256dh:
         type: string
     type: object
   dto.RehearsalHintDto:
@@ -1971,6 +2047,28 @@ definitions:
     required:
     - beatsPerBar
     - bpm
+    type: object
+  dto.TextDto:
+    properties:
+      lines:
+        items:
+          $ref: '#/definitions/dto.TextLineDto'
+        type: array
+    type: object
+  dto.TextLineDto:
+    properties:
+      confidence:
+        type: number
+      height:
+        type: number
+      text:
+        type: string
+      width:
+        type: number
+      x:
+        type: number
+      "y":
+        type: number
     type: object
   dto.UnreadByClubDto:
     properties:
@@ -3242,6 +3340,73 @@ paths:
       summary: Soft-cancel a native club event
       tags:
       - club-events
+  /v1/clubs/{clubId}/events/{eventId}/conduct:
+    delete:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Stop leading through the program
+      tags:
+      - club-event-program
+    get:
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ConductDto'
+      summary: Who leads through the program of an event, and which piece is open
+      tags:
+      - club-event-program
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Club ID
+        in: path
+        name: clubId
+        required: true
+        type: string
+      - description: Event ID
+        in: path
+        name: eventId
+        required: true
+        type: string
+      - description: The piece
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ConductLeadDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Open a piece of the program for everybody (whoever may manage the event)
+      tags:
+      - club-event-program
   /v1/clubs/{clubId}/events/{eventId}/lineup:
     get:
       parameters:
@@ -5348,6 +5513,78 @@ paths:
       summary: Update a note
       tags:
       - elements
+  /v1/elements/notes/{noteId}/score:
+    delete:
+      parameters:
+      - description: Note ID
+        in: path
+        name: noteId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Remove the recognized notes of a piece
+      tags:
+      - elements
+    get:
+      parameters:
+      - description: Note ID
+        in: path
+        name: noteId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.NoteScoreDto'
+      summary: Recognized notes of a piece as MusicXML, with the status of the recognition
+      tags:
+      - elements
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Note ID
+        in: path
+        name: noteId
+        required: true
+        type: string
+      - description: Pages in order (JPEG or PNG)
+        in: formData
+        name: files
+        required: true
+        type: file
+      responses:
+        "202":
+          description: Accepted
+      summary: Start reading the notes from photos
+      tags:
+      - elements
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Note ID
+        in: path
+        name: noteId
+        required: true
+        type: string
+      - description: Corrected MusicXML
+        in: body
+        name: score
+        required: true
+        schema:
+          $ref: '#/definitions/dto.NoteScorePutDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Replace the recognized notes of a piece with a corrected version
+      tags:
+      - elements
   /v1/elements/parentDecks:
     get:
       produces:
@@ -5745,6 +5982,73 @@ paths:
       summary: Total and per-club unread message counts for the current user
       tags:
       - notifications
+  /v1/push/key:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PushKeyDto'
+      summary: Public key for subscribing to push notifications
+      tags:
+      - push
+  /v1/push/subscriptions:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Subscription
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.PushSubscriptionPutDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PushSubscriptionDto'
+      summary: Store this device for push notifications or change its choices
+      tags:
+      - push
+  /v1/push/subscriptions/{id}:
+    delete:
+      parameters:
+      - description: ID from storing the device
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Stop push notifications on a device
+      tags:
+      - push
+  /v1/text:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Photo (JPEG or PNG)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.TextDto'
+      summary: Read the printed text on a photo
+      tags:
+      - text
   /v1/users:
     put:
       responses:
