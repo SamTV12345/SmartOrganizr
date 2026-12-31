@@ -14,3 +14,8 @@ type NoteScoreDto struct {
 	MusicXML  string     `json:"musicXml,omitempty"`
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 }
+
+// NoteScorePutDto carries notes that were corrected by hand.
+type NoteScorePutDto struct {
+	MusicXML string `json:"musicXml"`
+}

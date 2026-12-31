@@ -175,3 +175,18 @@
 .avatar-hover:hover i {
   @apply text-foreground;
 }
+
+/* Notes read from photos: the one being corrected and the ones sounding right now. */
+.score-selected,
+.score-selected path,
+.score-playing,
+.score-playing path {
+  fill: var(--score-mark) !important;
+  stroke: var(--score-mark) !important;
+}
+.score-selected {
+  --score-mark: #c2410c;
+}
+.score-playing {
+  --score-mark: #0369a1;
+}

@@ -26,6 +26,16 @@ test.describe("Noten lesen", () => {
         await page.setViewportSize({ width: 390, height: 800 });
         await expect.poll(() => scoreCard(page).evaluate((card) => card.querySelector("svg")!.getBoundingClientRect().width <= card.clientWidth + 1)).toBe(true);
 
+        // A correction is still there after loading the page again.
+        await page.setViewportSize({ width: 1280, height: 900 });
+        const count = await notes.count();
+        await page.getByRole("button", { name: "Korrigieren" }).click();
+        await page.keyboard.press("ArrowRight");
+        await page.getByRole("button", { name: "Note einfügen" }).click();
+        await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
+        await page.reload();
+        await expect(notes).toHaveCount(count + 1);
+
         await page.getByRole("button", { name: "Noten entfernen" }).click();
         await page.getByRole("alertdialog").getByRole("button", { name: "Noten entfernen" }).click();
         await expect(scoreCard(page)).toHaveCount(0);

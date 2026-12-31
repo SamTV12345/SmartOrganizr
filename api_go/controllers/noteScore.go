@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"api_go/constants"
+	"api_go/controllers/dto"
 	"api_go/service"
 	"errors"
 	"io"
@@ -23,7 +24,7 @@ func mapNoteScoreError(err error) error {
 		return fiber.NewError(fiber.StatusConflict, err.Error())
 	case errors.Is(err, service.ErrScoreUnavailable):
 		return fiber.NewError(fiber.StatusServiceUnavailable, err.Error())
-	case errors.Is(err, service.ErrScoreNoInput), errors.Is(err, service.ErrScoreTooMany), errors.Is(err, service.ErrScoreFileType):
+	case errors.Is(err, service.ErrScoreNoInput), errors.Is(err, service.ErrScoreTooMany), errors.Is(err, service.ErrScoreFileType), errors.Is(err, service.ErrScoreInvalid):
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 	return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -89,6 +90,25 @@ func readUpload(header *multipart.FileHeader) ([]byte, error) {
 	}
 	defer file.Close()
 	return io.ReadAll(file)
+}
+
+// PutNoteScore godoc
+// @Summary  Replace the recognized notes of a piece with a corrected version
+// @Tags     elements
+// @Accept   json
+// @Param    noteId  path  string                 true  "Note ID"
+// @Param    score   body  dto.NoteScorePutDto    true  "Corrected MusicXML"
+// @Success  204
+// @Router   /v1/elements/notes/{noteId}/score [put]
+func PutNoteScore(c fiber.Ctx) error {
+	var body dto.NoteScorePutDto
+	if err := c.Bind().Body(&body); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+	if err := noteScoreService(c).Correct(GetLocal[string](c, "userId"), c.Params("noteId"), body.MusicXML); err != nil {
+		return mapNoteScoreError(err)
+	}
+	return c.SendStatus(fiber.StatusNoContent)
 }
 
 // DeleteNoteScore godoc

@@ -18,6 +18,7 @@ schattige Fotos sind kein Problem. Alles läuft im eigenen Backend, es wird nich
 |---|---|
 | `GET /v1/elements/notes/{id}/score` | `{ available, status, error?, musicXml? }`, Status leer, `RUNNING`, `DONE`, `FAILED` |
 | `POST …/score` | Formular mit `files` (JPEG/PNG, in Reihenfolge) → 202 |
+| `PUT …/score` | `{ musicXml }`: von Hand korrigierte Fassung → 204; 409, solange gelesen wird |
 | `DELETE …/score` | entfernt die gelesenen Noten |
 
 ## Spielen und Transponieren
@@ -31,6 +32,36 @@ schattige Fotos sind kein Problem. Alles läuft im eigenen Backend, es wird nich
   damit aus Fis nicht Ges wird; Tonarten mit mehr als sechs Vorzeichen werden umgedeutet. Die
   Auswahl gilt je Stück und bleibt im Browser. Die gespeicherten Noten ändern sich nicht.
 - **Offline** (`ui/src/offline/scoreStore.ts`): „Für offline speichern“ nimmt die gelesenen Noten mit.
+
+## Korrigieren
+
+Auf der Seite des Stücks „Korrigieren“ wählen und eine Note antippen (`ui/src/score/ScoreEditor.tsx`).
+Pfeiltasten wählen und verschieben, Entf löscht, Strg+Z macht rückgängig.
+
+- `ui/src/score/edit.ts` ändert das MusicXML so, wie es gedruckt ist: Ein Vorzeichen gilt bis zum Ende
+  des Takts und über einen Haltebogen hinweg, eine Tonart bis zur nächsten. Der Klang (`<alter>`)
+  wird daraus neu berechnet.
+- Passt nach einer neuen Länge der Takt nicht, steht dort „1/8 zu kurz“ oder „zu lang“.
+- Beim Korrigieren sind die Noten immer untransponiert, damit man sie mit dem Blatt vergleichen kann.
+- Gespeichert wird 0,6 Sekunden nach der letzten Änderung und beim Verlassen der Seite
+  (`useScoreDraft.ts`). Korrigierte Noten tragen das Feld `corrected` im MusicXML; vor einem neuen
+  Lesen fragt die Seite dann nach.
+- `drawnNotes.ts` ordnet jeder Note im MusicXML ihre Zeichnung zu, über Takt, Stimme, Zeitpunkt und
+  Tonhöhe. Pausen über mehrere Takte lassen sich nicht einzeln wählen, ebenso wenig Taktart,
+  Schlüssel, Wiederholungen und Lautstärken.
+
+## Anhören
+
+„Anhören“ gibt es auf der Seite des Stücks und im Spielmodus, wo die Seiten mitblättern.
+
+- `playback.ts` macht aus dem MusicXML eine Liste von Klängen: Wiederholungen mit Klammern 1 und 2,
+  Haltebögen, Vorschläge, Staccato, Akzente und Lautstärken. Ein gewählter Abschnitt läuft ohne
+  Wiederholungen durch.
+- `scorePlayer.ts` spielt sie mit Web Audio, ohne Klangdateien und damit auch offline.
+- Es klingt so, wie es auf dem Instrument klingt, für das die Noten geschrieben sind (B −2, Es −9,
+  F −7 Halbtöne), egal wohin transponiert wird.
+- Das Tempo ist das gespeicherte Tempo des Stücks und gilt auch fürs Metronom. Gezählt wird in
+  Vierteln, bei 2/2 in Halben, bei 6/8 in punktierten Vierteln.
 
 Tabelle `note_score`, verschwindet mit dem Stück. Schlägt ein neuer Versuch fehl, bleibt das letzte
 gute Ergebnis stehen. Nach einem Neustart gelten laufende Aufträge als fehlgeschlagen.
@@ -80,5 +111,5 @@ werden.
 `go test ./omr/...` prüft Rechenkern, Zeilensuche und Notensatz; mit gesetztem
 `SMARTORGANIZR_OMR_MODELS` auch ein ganzes Foto (`testdata/trumpet.jpg`), bei dem jede Note stimmen
 muss. `ui/e2e-full/score.spec.ts` geht den ganzen Weg im Browser. `ui/e2e/read-notes.spec.ts` prüft
-Spielmodus, Transponieren und Offline. Alles läuft in der CI, der
+Spielmodus, Transponieren und Offline, `ui/e2e/correct-notes.spec.ts` Korrigieren und Anhören. Alles läuft in der CI, der
 Rechenkern zusätzlich auf ARM.

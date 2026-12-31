@@ -1,6 +1,7 @@
-import { Minus, Plus, X } from "lucide-react"
+import { Minus, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
+import { PlayerPanel } from "./PlayerPanel"
 import type { ScoreTransposition } from "./transpose"
 import { TranspositionControls } from "./TranspositionControls"
 
@@ -22,19 +23,7 @@ export const ScorePanel = ({ transposition, zoom, onTranspositionChange, onZoomC
     const { t } = useTranslation()
     const changeZoom = (step: number) => onZoomChange(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round((zoom + step) * 10) / 10)))
     return (
-        <div
-            role="dialog"
-            aria-label={t("scoreView.settings")}
-            className="absolute right-3 top-14 max-h-[calc(100%-4rem)] w-80 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto rounded-lg border bg-background p-4 text-sm text-foreground shadow-xl"
-            onPointerDown={(e) => e.stopPropagation()}
-            onPointerUp={(e) => e.stopPropagation()}
-        >
-            <div className="flex items-center justify-between">
-                <h2 className="font-semibold">{t("scoreView.settings")}</h2>
-                <Button variant="ghost" size="icon-lg" aria-label={t("player.close")} onClick={onClose}>
-                    <X />
-                </Button>
-            </div>
+        <PlayerPanel title={t("scoreView.settings")} onClose={onClose}>
             <TranspositionControls value={transposition} onChange={onTranspositionChange} />
             <div className="flex items-center justify-between gap-2">
                 <span>{t("scoreView.size")}</span>
@@ -49,6 +38,6 @@ export const ScorePanel = ({ transposition, zoom, onTranspositionChange, onZoomC
                 </span>
             </div>
             <p className="text-xs text-muted-foreground">{t("noteScore.check")}</p>
-        </div>
+        </PlayerPanel>
     )
 }

@@ -1427,6 +1427,9 @@ UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE note_id = ? AND 
 -- name: FinishNoteScore :exec
 UPDATE note_score SET status = 'DONE', music_xml = ? WHERE note_id = ?;
 
+-- name: CorrectNoteScore :exec
+UPDATE note_score SET music_xml = ? WHERE note_id = ? AND status <> 'RUNNING' AND music_xml IS NOT NULL;
+
 -- name: FailNoteScore :exec
 UPDATE note_score SET status = 'FAILED', error_code = ? WHERE note_id = ?;
 

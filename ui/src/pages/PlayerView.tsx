@@ -13,6 +13,7 @@ import {
     FileMusic,
     FileQuestion,
     FileText,
+    Headphones,
     ListMusic,
     Loader2,
     Maximize,
@@ -42,8 +43,10 @@ import { PracticePanel, type PracticePrefs } from "@/src/player/practice/Practic
 import { DEFAULT_A4 } from "@/src/player/practice/tuning"
 import { useScores, scoreNoteId } from "@/src/player/useScores"
 import { DEFAULT_SCORE_ZOOM, ScorePanel } from "@/src/score/ScorePanel"
+import { ListenPanel } from "@/src/score/ListenPanel"
 import { ScorePages } from "@/src/score/ScorePages"
 import { transposeMusicXml } from "@/src/score/transpose"
+import { useScorePlayback } from "@/src/score/useScorePlayback"
 import { useScoreTransposition } from "@/src/score/useScoreTransposition"
 import { useMetronome } from "@/src/player/practice/useMetronome"
 import { formatBytes } from "@/src/utils/formatBytes"
@@ -287,6 +290,10 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     const metronome = useMetronome(current?.pdfKey, prefs.muted)
     const [practiceOpen, setPracticeOpen] = useState(false)
 
+    // The read notes can also be heard; the pages turn along.
+    const playback = useScorePlayback(currentNoteId, scoreShown && currentScore ? currentScore : undefined, transposition, metronome.tempo.bpm)
+    const [listenOpen, setListenOpen] = useState(false)
+
     // Load the current piece and prefetch the next one so the turn into it is instant.
     useEffect(() => {
         const cur = items[position.piece]
@@ -446,6 +453,10 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                         height={stage.height}
                         zoom={prefs.scoreZoom}
                         onPageCount={(count) => setScorePageCounts((counts) => ({ ...counts, [current.key]: count }))}
+                        playing={playback.notes}
+                        onPlayingPage={(page) => {
+                            if (!pagesNow.includes(page)) setRawPosition({ piece: position.piece, page })
+                        }}
                     />
                 </div>
             )
@@ -654,6 +665,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                                 setPartsPanelOpen(false)
                                 setOfflinePanelOpen(false)
                                 setScorePanelOpen(false)
+                                setListenOpen(false)
                             }}
                         >
                             <Metronome className={`h-5 w-5 ${metronome.running ? "text-primary" : ""}`} />
@@ -676,12 +688,27 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                             label={t("scoreView.settings")}
                             onClick={() => {
                                 setScorePanelOpen((o) => !o)
+                                setListenOpen(false)
                                 setPracticeOpen(false)
                                 setPartsPanelOpen(false)
                                 setOfflinePanelOpen(false)
                             }}
                         >
                             <SlidersHorizontal className="h-5 w-5" />
+                        </ToolbarButton>
+                    )}
+                    {scoreShown && (
+                        <ToolbarButton
+                            label={t("scorePlay.playback")}
+                            onClick={() => {
+                                setListenOpen((o) => !o)
+                                setScorePanelOpen(false)
+                                setPracticeOpen(false)
+                                setPartsPanelOpen(false)
+                                setOfflinePanelOpen(false)
+                            }}
+                        >
+                            <Headphones className={`h-5 w-5 ${playback.running ? "text-primary" : ""}`} />
                         </ToolbarButton>
                     )}
                     {/* Drawings belong to a place on the PDF; the read notes flow differently on every screen. */}
@@ -722,6 +749,15 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                     prefs={prefs}
                     onPrefsChange={(change) => setPrefs((p) => ({ ...p, ...change }))}
                     onClose={() => setPracticeOpen(false)}
+                />
+            )}
+
+            {listenOpen && scoreShown && (
+                <ListenPanel
+                    playback={playback}
+                    bpm={metronome.tempo.bpm}
+                    onBpmChange={(bpm) => metronome.changeTempo({ ...metronome.tempo, bpm })}
+                    onClose={() => setListenOpen(false)}
                 />
             )}
 
