@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay"
+import { type DrawnNote, findDrawnNotes, markNotes } from "./drawnNotes"
 import { prepareScore } from "./drawScore"
 
 type Props = {
@@ -12,17 +13,21 @@ type Props = {
     height: number
     zoom: number
     onPageCount: (count: number) => void
+    /** Notes that sound right now, by their position in the MusicXML. */
+    playing: number[]
+    /** Says on which page the music has arrived. */
+    onPlayingPage: (page: number) => void
 }
 
 const GAP = 8
 
 /** Read notes, laid out page by page for the screen. */
-export const ScorePages = ({ musicXml, pages, width, height, zoom, onPageCount }: Props) => {
+export const ScorePages = ({ musicXml, pages, width, height, zoom, onPageCount, playing, onPlayingPage }: Props) => {
     const { t } = useTranslation()
     const container = useRef<HTMLDivElement>(null)
     const [display, setDisplay] = useState<OpenSheetMusicDisplay>()
     const [failed, setFailed] = useState(false)
-    const [drawn, setDrawn] = useState(0)
+    const [notes, setNotes] = useState<(DrawnNote | undefined)[]>([])
 
     useEffect(() => {
         const element = container.current
@@ -49,13 +54,13 @@ export const ScorePages = ({ musicXml, pages, width, height, zoom, onPageCount }
             display.setCustomPageFormat(width, height)
             display.render()
             const count = display.GraphicSheet.MusicPages.length
-            setDrawn((n) => n + 1)
+            setNotes(findDrawnNotes(display, musicXml))
             reportPageCount.current(Math.max(count, 1))
         } catch (error) {
             console.error(error)
             setFailed(true)
         }
-    }, [display, width, height, zoom])
+    }, [display, musicXml, width, height, zoom])
 
     // All pages are drawn at once; turning a page only shows another one.
     const shown = pages.join()
@@ -73,7 +78,15 @@ export const ScorePages = ({ musicXml, pages, width, height, zoom, onPageCount }
                 background: "white",
             })
         })
-    }, [shown, drawn, width, height])
+    }, [shown, notes, width, height])
+
+    useEffect(() => markNotes(notes, playing, "score-playing"), [notes, playing])
+    const playingPage = playing.length > 0 ? notes[playing[0]]?.page : undefined
+    const turnTo = useRef(onPlayingPage)
+    turnTo.current = onPlayingPage
+    useEffect(() => {
+        if (playingPage) turnTo.current(playingPage)
+    }, [playingPage])
 
     if (failed) return <p role="alert" className="text-lg">{t("noteScore.drawFailed")}</p>
     return (

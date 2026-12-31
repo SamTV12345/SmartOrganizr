@@ -214,3 +214,60 @@ func TestNoteScoreInterruptedByRestart(t *testing.T) {
 		t.Error("score still there")
 	}
 }
+
+func putScore(t *testing.T, app *fiber.App, noteID, musicXML string) int {
+	t.Helper()
+	body, _ := json.Marshal(dto.NoteScorePutDto{MusicXML: musicXML})
+	req, _ := http.NewRequest("PUT", scoreURL(noteID), bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	res, err := app.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.StatusCode
+}
+
+func TestNoteScoreCorrection(t *testing.T) {
+	const corrected = `<?xml version="1.0"?><score-partwise version="4.0"><part id="P1"/></score-partwise>`
+	release := make(chan struct{}, 1)
+	useReader(t, func([][]byte) (string, error) { <-release; return xmlScore, nil })
+	app := SetupTest(t)
+	note := createPiece(t, app)
+
+	if status := putScore(t, app, note, corrected); status != http.StatusNotFound {
+		t.Errorf("nothing read yet: %d", status)
+	}
+	release <- struct{}{}
+	postScore(t, app, note, jpegPage)
+	waitForScore(t, app, note)
+	for range 2 { // the same content again is fine as well
+		if status := putScore(t, app, note, corrected); status != http.StatusNoContent {
+			t.Fatalf("correct: %d", status)
+		}
+	}
+	for _, invalid := range []string{"", "no xml", "<html></html>", "<score-partwise>"} {
+		if status := putScore(t, app, note, invalid); status != http.StatusBadRequest {
+			t.Errorf("%q: %d", invalid, status)
+		}
+	}
+	if score := getScore(t, app, note); score.MusicXML != corrected || score.Status != "DONE" {
+		t.Errorf("after: %+v", score)
+	}
+
+	postScore(t, app, note, jpegPage)
+	if status := putScore(t, app, note, corrected); status != http.StatusConflict {
+		t.Errorf("while reading: %d", status)
+	}
+	release <- struct{}{}
+	waitForScore(t, app, note)
+
+	if _, err := testDB.Exec("INSERT INTO user (id, side_bar_collapsed) VALUES ('someone-else', false)"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := testDB.Exec("UPDATE elements SET user_id_fk = 'someone-else' WHERE id = ?", note); err != nil {
+		t.Fatal(err)
+	}
+	if status := putScore(t, app, note, corrected); status != http.StatusNotFound {
+		t.Errorf("someone else's piece: %d", status)
+	}
+}

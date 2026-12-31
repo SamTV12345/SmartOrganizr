@@ -6,9 +6,12 @@ import (
 	"api_go/omr"
 	"context"
 	"database/sql"
+	"encoding/xml"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3/log"
@@ -16,6 +19,7 @@ import (
 
 const (
 	maxScorePages      = 20
+	maxScoreBytes      = 10 << 20
 	recognitionTimeout = 20 * time.Minute
 
 	scoreErrNoStaves = "NO_STAVES"
@@ -30,6 +34,7 @@ var (
 	ErrScoreNoInput     = errors.New("no photo given")
 	ErrScoreTooMany     = fmt.Errorf("at most %d files", maxScorePages)
 	ErrScoreFileType    = errors.New("only JPEG and PNG files can be read")
+	ErrScoreInvalid     = errors.New("not a MusicXML score")
 )
 
 // SheetReader turns photos of sheet music into MusicXML.
@@ -168,6 +173,45 @@ func (s *NoteScoreService) recognize(pages [][]byte) (musicXML, errorCode string
 	}
 	log.Errorf("sheet music recognition: %v", err)
 	return "", scoreErrFailed
+}
+
+// Correct replaces the recognized notes with a version the user corrected.
+func (s *NoteScoreService) Correct(userID, noteID, musicXML string) error {
+	if err := s.checkOwner(userID, noteID); err != nil {
+		return err
+	}
+	if !isScore(musicXML) {
+		return ErrScoreInvalid
+	}
+	ctx := context.Background()
+	row, err := s.queries.GetNoteScore(ctx, noteID)
+	switch {
+	case errors.Is(err, sql.ErrNoRows), err == nil && !row.MusicXml.Valid:
+		return ErrScoreNotFound
+	case err != nil:
+		return err
+	case row.Status == "RUNNING":
+		return ErrScoreBusy
+	}
+	return s.queries.CorrectNoteScore(ctx, db.CorrectNoteScoreParams{MusicXml: db.NewSQLNullString(musicXML), NoteID: noteID})
+}
+
+// isScore tells whether a text is complete XML with a score in it.
+func isScore(musicXML string) bool {
+	if len(musicXML) > maxScoreBytes {
+		return false
+	}
+	decoder := xml.NewDecoder(strings.NewReader(musicXML))
+	root := ""
+	for {
+		token, err := decoder.Token()
+		if err != nil {
+			return errors.Is(err, io.EOF) && root == "score-partwise"
+		}
+		if start, ok := token.(xml.StartElement); ok && root == "" {
+			root = start.Name.Local
+		}
+	}
 }
 
 func (s *NoteScoreService) Delete(userID, noteID string) error {

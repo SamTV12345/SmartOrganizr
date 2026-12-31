@@ -1,7 +1,6 @@
-import { ChangeEvent, useMemo, useRef, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { ChangeEvent, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { FileText, ArrowDownUp, ImageUp, Loader2, Music, Play, Trash2 } from "lucide-react"
+import { FileText, ImageUp, Loader2, Music, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import {
   AlertDialog,
@@ -18,10 +17,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { http as axios } from "@/src/api/client"
 import { apiURL } from "@/src/Keycloak"
-import { TranspositionControls } from "@/src/score/TranspositionControls"
-import { NO_TRANSPOSITION, transposeMusicXml } from "@/src/score/transpose"
-import { useScoreTransposition } from "@/src/score/useScoreTransposition"
-import { MusicXmlView } from "@/src/components/notes/MusicXmlView"
+import { ReadNotes } from "@/src/components/notes/ReadNotes"
+import { isCorrected } from "@/src/score/edit"
 import { fetchNotePdfBlob } from "@/src/player/notePdf"
 import { TooManyPagesError, toPages } from "@/src/utils/sheetPages"
 
@@ -87,12 +84,13 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
         {!score.musicXml && <CardDescription>{t("noteScore.hint")}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-4">
-        {score.musicXml && <Notes noteId={noteId} musicXml={score.musicXml} />}
+        {score.musicXml && <ReadNotes noteId={noteId} musicXml={score.musicXml} locked={running} />}
         {running ? <Progress uploading={start.isPending} /> : <Problem text={problemOf(score, start.error)} />}
         {score.available && (
           <Actions
             hasPdf={hasPdf}
             hasNotes={!!score.musicXml}
+            corrected={!!score.musicXml && isCorrected(score.musicXml)}
             disabled={running}
             onRead={start.mutate}
             onRemove={() => remove.mutate()}
@@ -100,37 +98,6 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
         )}
       </CardContent>
     </Card>
-  )
-}
-
-/** The notes themselves, transposed if wanted. */
-const Notes = ({ noteId, musicXml }: { noteId: string; musicXml: string }) => {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const [transposition, setTransposition] = useScoreTransposition(noteId)
-  const isTransposed = transposition.from !== transposition.to || transposition.octave !== NO_TRANSPOSITION.octave
-  const [open, setOpen] = useState(isTransposed)
-  const shown = useMemo(() => transposeMusicXml(musicXml, transposition), [musicXml, transposition])
-  return (
-    <>
-      <p className="text-muted-foreground text-sm">{t(isTransposed ? "scoreView.transposed" : "noteScore.check")}</p>
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={() => navigate(`/play/note/${noteId}`)}>
-          <Play className="mr-2 size-4" />
-          {t("player.play")}
-        </Button>
-        <Button variant="outline" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <ArrowDownUp className="mr-2 size-4" />
-          {t("scoreView.transpose")}
-        </Button>
-      </div>
-      {open && (
-        <div className="max-w-sm rounded-lg border p-4">
-          <TranspositionControls value={transposition} onChange={setTransposition} />
-        </div>
-      )}
-      <MusicXmlView musicXml={shown} label={t("noteScore.title")} />
-    </>
   )
 }
 
@@ -153,19 +120,23 @@ const Problem = ({ text }: { text?: string }) => {
 type ActionsProps = {
   hasPdf: boolean
   hasNotes: boolean
+  corrected: boolean
   disabled: boolean
   onRead: (files: Blob[]) => void
   onRemove: () => void
 }
 
-const Actions = ({ hasPdf, hasNotes, disabled, onRead, onRemove }: ActionsProps) => {
+const Actions = ({ hasPdf, hasNotes, corrected, disabled, onRead, onRemove }: ActionsProps) => {
   const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
+  /** Files to read once the user agrees to lose the corrections. */
+  const [waiting, setWaiting] = useState<Blob[]>()
+  const read = (files: Blob[]) => (corrected ? setWaiting(files) : onRead(files))
 
   const onPhotos = (e: ChangeEvent<HTMLInputElement>) => {
     const photos = Array.from(e.target.files ?? []).sort(byName)
     e.target.value = "" // so the same photo can be chosen again
-    if (photos.length > 0) onRead(photos)
+    if (photos.length > 0) read(photos)
   }
 
   return (
@@ -176,7 +147,7 @@ const Actions = ({ hasPdf, hasNotes, disabled, onRead, onRemove }: ActionsProps)
           {t("noteScore.fromPhotos")}
         </Button>
         {hasPdf && (
-          <Button variant="outline" disabled={disabled} onClick={() => onRead([])}>
+          <Button variant="outline" disabled={disabled} onClick={() => read([])}>
             <FileText className="mr-2 size-4" />
             {t("noteScore.fromPdf")}
           </Button>
@@ -200,6 +171,25 @@ const Actions = ({ hasPdf, hasNotes, disabled, onRead, onRemove }: ActionsProps)
           </AlertDialog>
         )}
       </div>
+      <AlertDialog open={waiting !== undefined} onOpenChange={(open) => !open && setWaiting(undefined)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("scoreEdit.overwrite")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("scoreEdit.overwriteHint")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (waiting) onRead(waiting)
+                setWaiting(undefined)
+              }}
+            >
+              {t("scoreEdit.overwriteConfirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <p className="text-muted-foreground text-xs">{t("noteScore.photosHint")}</p>
       {/* No image/*: with explicit types iPhones convert their HEIC photos to JPEG. */}
       <input

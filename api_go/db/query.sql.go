@@ -76,6 +76,20 @@ func (q *Queries) CompleteInventorySweep(ctx context.Context, id string) error {
 	return err
 }
 
+const correctNoteScore = `-- name: CorrectNoteScore :exec
+UPDATE note_score SET music_xml = ? WHERE note_id = ? AND status <> 'RUNNING' AND music_xml IS NOT NULL
+`
+
+type CorrectNoteScoreParams struct {
+	MusicXml sql.NullString
+	NoteID   string
+}
+
+func (q *Queries) CorrectNoteScore(ctx context.Context, arg CorrectNoteScoreParams) error {
+	_, err := q.db.ExecContext(ctx, correctNoteScore, arg.MusicXml, arg.NoteID)
+	return err
+}
+
 const countClubEventsPerSeries = `-- name: CountClubEventsPerSeries :many
 SELECT series_id, COUNT(*) AS occurrences
 FROM club_events
