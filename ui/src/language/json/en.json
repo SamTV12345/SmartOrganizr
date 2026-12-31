@@ -1275,6 +1275,19 @@
     "deleteScore": "Delete piece",
     "deleteConfirm": "Delete the piece with all its parts?"
   },
+  "partNotes": {
+    "show": "Notes",
+    "read": "Read the notes",
+    "reading": "Being read",
+    "readAll": "Read all parts",
+    "readAllHint": "Once read, every member can transpose the notes for their instrument, listen to them and play them. Takes about half a minute per page.",
+    "sending": "Sending part {{current}} of {{total}}. Please stay here until it is done.",
+    "sendFailed": "Not sent: {{names}}",
+    "none": "This part has not been read yet. The club's leaders can do that in the sheet music archive.",
+    "notFound": "Part not found",
+    "back": "To the sheet music archive",
+    "original": "Open in play mode"
+  },
   "scoreSplit": {
     "start": "Split a combined PDF",
     "hint": "All parts in one PDF? The app reads the headings and suggests which pages belong to which part.",

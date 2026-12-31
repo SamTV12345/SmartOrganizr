@@ -4081,6 +4081,181 @@
                 }
             }
         },
+        "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/notes": {
+            "get": {
+                "tags": [
+                    "club-scores"
+                ],
+                "summary": "Recognized notes of a club part (any member)",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Score ID",
+                        "name": "scoreId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.NoteScoreDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "club-scores"
+                ],
+                "summary": "Replace the recognized notes of a club part with a corrected version (managers)",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Score ID",
+                        "name": "scoreId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/dto.NoteScorePutDto"
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "club-scores"
+                ],
+                "summary": "Start reading the notes of a club part (managers)",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Score ID",
+                        "name": "scoreId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/postV1Clubs_clubid_scores_scoreid_parts_partid_notes"
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "club-scores"
+                ],
+                "summary": "Remove the recognized notes of a club part (managers)",
+                "parameters": [
+                    {
+                        "description": "Club ID",
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Score ID",
+                        "name": "scoreId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Part ID",
+                        "name": "partId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/pdf": {
             "get": {
                 "tags": [
@@ -4746,6 +4921,109 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/v1/elements/notes/{noteId}/score": {
+            "get": {
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Recognized notes of a piece as MusicXML, with the status of the recognition",
+                "parameters": [
+                    {
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.NoteScoreDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Replace the recognized notes of a piece with a corrected version",
+                "parameters": [
+                    {
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/dto.NoteScorePutDto"
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Start reading the notes from photos",
+                "parameters": [
+                    {
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/postV1Clubs_clubid_scores_scoreid_parts_partid_notes"
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "elements"
+                ],
+                "summary": "Remove the recognized notes of a piece",
+                "parameters": [
+                    {
+                        "description": "Note ID",
+                        "name": "noteId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
                     }
                 }
             }
@@ -5629,6 +5907,121 @@
                 }
             }
         },
+        "/v1/push/key": {
+            "get": {
+                "tags": [
+                    "push"
+                ],
+                "summary": "Public key for subscribing to push notifications",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.PushKeyDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/push/subscriptions": {
+            "put": {
+                "tags": [
+                    "push"
+                ],
+                "summary": "Store this device for push notifications or change its choices",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/dto.PushSubscriptionPutDto"
+                            }
+                        }
+                    },
+                    "description": "Subscription",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.PushSubscriptionDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/push/subscriptions/{id}": {
+            "delete": {
+                "tags": [
+                    "push"
+                ],
+                "summary": "Stop push notifications on a device",
+                "parameters": [
+                    {
+                        "description": "ID from storing the device",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/text": {
+            "post": {
+                "tags": [
+                    "text"
+                ],
+                "summary": "Read the printed text on a photo",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "description": "Photo (JPEG or PNG)",
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.TextDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/users": {
             "put": {
                 "tags": [
@@ -6218,6 +6611,26 @@
                 "description": "Score",
                 "required": true
             },
+            "postV1Clubs_clubid_scores_scoreid_parts_partid_notes": {
+                "content": {
+                    "multipart/form-data": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "files": {
+                                    "description": "Pages in order (JPEG or PNG)",
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "required": [
+                                "files"
+                            ]
+                        }
+                    }
+                },
+                "required": true
+            },
             "dto.ClubEquipmentUpsertDto": {
                 "content": {
                     "application/json": {
@@ -6260,6 +6673,17 @@
                     }
                 },
                 "description": "Post payload",
+                "required": true
+            },
+            "dto.NoteScorePutDto": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/dto.NoteScorePutDto"
+                        }
+                    }
+                },
+                "description": "Corrected MusicXML",
                 "required": true
             },
             "dto.ClubSectionUpsertDto": {
@@ -7644,6 +8068,10 @@
                     "arranger": {
                         "type": "string"
                     },
+                    "canReadNotes": {
+                        "description": "CanReadNotes tells whether this server can read notes from the PDFs.",
+                        "type": "boolean"
+                    },
                     "composer": {
                         "type": "string"
                     },
@@ -7688,10 +8116,18 @@
                     "sizeBytes"
                 ],
                 "properties": {
+                    "hasNotes": {
+                        "description": "HasNotes: the notes were read from the PDF and can be transposed and played.",
+                        "type": "boolean"
+                    },
                     "id": {
                         "type": "string"
                     },
                     "name": {
+                        "type": "string"
+                    },
+                    "notesStatus": {
+                        "description": "NotesStatus is empty (never read), RUNNING, DONE or FAILED.",
                         "type": "string"
                     },
                     "position": {
@@ -8528,6 +8964,38 @@
                     }
                 }
             },
+            "dto.NoteScoreDto": {
+                "type": "object",
+                "properties": {
+                    "available": {
+                        "description": "Available tells whether this server can recognize sheet music at all.",
+                        "type": "boolean"
+                    },
+                    "error": {
+                        "description": "Error is NO_STAVES, TIMEOUT or FAILED when Status is FAILED.",
+                        "type": "string"
+                    },
+                    "musicXml": {
+                        "description": "MusicXML is the last good result, also while Status is RUNNING or FAILED.",
+                        "type": "string"
+                    },
+                    "status": {
+                        "description": "Status is empty (never tried), RUNNING, DONE or FAILED.",
+                        "type": "string"
+                    },
+                    "updatedAt": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.NoteScorePutDto": {
+                "type": "object",
+                "properties": {
+                    "musicXml": {
+                        "type": "string"
+                    }
+                }
+            },
             "dto.NoteTempoDto": {
                 "type": "object",
                 "required": [
@@ -8730,6 +9198,46 @@
                         "type": "boolean"
                     },
                     "title": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.PushKeyDto": {
+                "type": "object",
+                "properties": {
+                    "publicKey": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.PushSubscriptionDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    }
+                }
+            },
+            "dto.PushSubscriptionPutDto": {
+                "type": "object",
+                "properties": {
+                    "auth": {
+                        "type": "string"
+                    },
+                    "endpoint": {
+                        "type": "string"
+                    },
+                    "events": {
+                        "type": "boolean"
+                    },
+                    "language": {
+                        "description": "Language of the texts, \"de\" or \"en\".",
+                        "type": "string"
+                    },
+                    "messages": {
+                        "type": "boolean"
+                    },
+                    "p256dh": {
                         "type": "string"
                     }
                 }
@@ -9148,6 +9656,40 @@
                     },
                     "bpm": {
                         "type": "integer"
+                    }
+                }
+            },
+            "dto.TextDto": {
+                "type": "object",
+                "properties": {
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/dto.TextLineDto"
+                        }
+                    }
+                }
+            },
+            "dto.TextLineDto": {
+                "type": "object",
+                "properties": {
+                    "confidence": {
+                        "type": "number"
+                    },
+                    "height": {
+                        "type": "number"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "width": {
+                        "type": "number"
+                    },
+                    "x": {
+                        "type": "number"
+                    },
+                    "y": {
+                        "type": "number"
                     }
                 }
             },

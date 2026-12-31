@@ -72,4 +72,29 @@ test.describe("Noten lesen", () => {
         });
         await expect(page.getByRole("alert")).toContainText("keine Notenzeilen gefunden", { timeout: 55_000 });
     });
+
+    test("a part of the club is read once and transposed", async ({ page, data, request }) => {
+        test.setTimeout(300_000);
+        await page.setContent(`<img style="width:100%" src="data:image/jpeg;base64,${readFileSync(photo).toString("base64")}">`);
+        const pdf = await page.pdf({ format: "A4" });
+        const scores = `http://localhost:8080/api/v1/clubs/${data.club.id}/scores`;
+        const piece = await (await request.post(scores, { data: { title: "Trompetenstück" } })).json();
+        await request.post(`${scores}/${piece.id}/parts`, {
+            multipart: { name: "1. Trompete in B", file: { name: "trompete.pdf", mimeType: "application/pdf", buffer: pdf } },
+        });
+
+        await page.goto(`/ui/clubs/${data.club.id}?section=notenarchiv`);
+        await page.getByRole("button", { name: /Trompetenstück/ }).click();
+        await page.getByRole("button", { name: "Alle Stimmen lesen" }).click();
+        await page.getByRole("link", { name: "Noten: 1. Trompete in B" }).click({ timeout: 240_000 });
+        const notes = scoreCard(page).locator(".vf-stavenote");
+        await expect(notes.nth(70)).toBeVisible();
+
+        await page.getByRole("button", { name: "Transponieren" }).click();
+        await page.getByRole("group", { name: "Du spielst" }).getByRole("button", { name: "Es" }).click();
+        await expect(page.getByText(/Transponiert für dein Instrument/)).toBeVisible();
+        await expect(notes.nth(70)).toBeVisible();
+        await page.getByRole("button", { name: "Spielen", exact: true }).click();
+        await expect(page.locator("canvas")).toHaveCount(1);
+    });
 });

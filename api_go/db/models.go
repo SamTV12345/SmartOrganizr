@@ -473,11 +473,13 @@ type NoteInConcert struct {
 }
 
 type NoteScore struct {
-	NoteID    string
 	Status    string
 	ErrorCode string
 	MusicXml  sql.NullString
 	UpdatedAt time.Time
+	ID        string
+	NoteID    sql.NullString
+	PartID    sql.NullString
 }
 
 type NoteTempo struct {
