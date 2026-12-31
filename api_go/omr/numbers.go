@@ -115,6 +115,9 @@ func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
 			continue
 		}
 		symbols[rest].rhythm = fmt.Sprintf("rest_%dm", max(count, 1))
+		for _, i := range measure { // the number of a long rest can look like "8va"
+			drop[i] = strings.HasPrefix(symbols[i].rhythm, "octaveShift_")
+		}
 		dropRests(drop, symbols, measure, rest) // its bar is sometimes read as several rests
 	}
 	var result []symbol
@@ -128,7 +131,7 @@ func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
 
 func dropRests(drop map[int]bool, symbols []symbol, measure []int, except int) {
 	for _, i := range measure {
-		drop[i] = i != except && (strings.HasPrefix(symbols[i].rhythm, "rest") || symbols[i].rhythm == "chord")
+		drop[i] = drop[i] || i != except && (strings.HasPrefix(symbols[i].rhythm, "rest") || symbols[i].rhythm == "chord")
 	}
 }
 
@@ -187,7 +190,8 @@ func (s *stripe) behindSigns(symbols []symbol, measure []int, place [2]float64) 
 	from, to := place[0], place[1]
 	for _, i := range measure {
 		sign := symbols[i]
-		if !sign.isTimed() && !strings.HasPrefix(sign.rhythm, "dynamic") && sign.x > from && sign.x < to {
+		isSign := strings.HasPrefix(sign.rhythm, "clef") || strings.HasPrefix(sign.rhythm, "keySignature") || strings.HasPrefix(sign.rhythm, "timeSignature")
+		if isSign && sign.x > from && sign.x < to {
 			from = max(from, sign.x+1.5*s.unit)
 		}
 	}

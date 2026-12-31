@@ -2008,6 +2008,44 @@ definitions:
     - key
     - pages
     type: object
+  dto.SheetViewDto:
+    properties:
+      key:
+        type: string
+      view:
+        $ref: '#/definitions/dto.ViewDto'
+    required:
+    - key
+    type: object
+  dto.SheetViewPutDto:
+    properties:
+      from:
+        enum:
+        - concert
+        - bb
+        - eb
+        - f
+        type: string
+      key:
+        type: string
+      octave:
+        type: integer
+      readNotes:
+        type: boolean
+      to:
+        enum:
+        - concert
+        - bb
+        - eb
+        - f
+        type: string
+    required:
+    - from
+    - key
+    - octave
+    - readNotes
+    - to
+    type: object
   dto.SightingResult:
     properties:
       alreadySighted:
@@ -2322,6 +2360,35 @@ definitions:
     - sideBarCollapsed
     - telephoneNumber
     - username
+    type: object
+  dto.ViewDto:
+    properties:
+      from:
+        description: the notes are written for
+        enum:
+        - concert
+        - bb
+        - eb
+        - f
+        type: string
+      octave:
+        type: integer
+      readNotes:
+        description: instead of the PDF
+        type: boolean
+      to:
+        description: the player's instrument
+        enum:
+        - concert
+        - bb
+        - eb
+        - f
+        type: string
+    required:
+    - from
+    - octave
+    - readNotes
+    - to
     type: object
   dto.WorkFromWikidataConflictResponse:
     properties:
@@ -5657,7 +5724,8 @@ paths:
       responses:
         "202":
           description: Accepted
-      summary: Start reading the notes from photos
+      summary: Start reading the notes from photos; a piece without pages keeps them
+        as its pages
       tags:
       - elements
     put:
@@ -6125,6 +6193,41 @@ paths:
       summary: Stop push notifications on a device
       tags:
       - push
+  /v1/sheet-view:
+    get:
+      parameters:
+      - description: 'PDF key: note id or part:<club>:<score>:<part>'
+        in: query
+        name: key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SheetViewDto'
+      summary: How the caller wants to see the read notes of a sheet (view is missing
+        when nothing is saved)
+      tags:
+      - sheetView
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: View
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SheetViewPutDto'
+      responses:
+        "204":
+          description: No Content
+      summary: Save how the caller wants to see the read notes of a sheet
+      tags:
+      - sheetView
   /v1/text:
     post:
       consumes:

@@ -45,12 +45,14 @@ import { ConductButton, ConductStatus } from "@/src/player/ConductStatus"
 import { ToolbarButton } from "@/src/player/ToolbarButton"
 import { useConduct } from "@/src/player/useConduct"
 import { useScores, itemSheetKey } from "@/src/player/useScores"
-import { DEFAULT_SCORE_ZOOM, ScorePanel } from "@/src/score/ScorePanel"
+import { DEFAULT_SCORE_SCALE, ScorePanel } from "@/src/score/ScorePanel"
 import { ListenPanel } from "@/src/score/ListenPanel"
+import { printedBpm } from "@/src/score/playback"
 import { ScorePages } from "@/src/score/ScorePages"
 import { transposeMusicXml } from "@/src/score/transpose"
 import { useScorePlayback } from "@/src/score/useScorePlayback"
 import { useScoreTransposition, writtenFor } from "@/src/score/useScoreTransposition"
+import { useSheetViews } from "@/src/score/useSheetViews"
 import { useMetronome } from "@/src/player/practice/useMetronome"
 import { formatBytes } from "@/src/utils/formatBytes"
 import { $api } from "@/src/api/client"
@@ -76,9 +78,10 @@ type SpreadMode = "auto" | Spread
 interface PlayerPrefs extends PracticePrefs {
     spreadMode: SpreadMode
     night: boolean
-    /** Show read notes instead of the PDF where there are both. */
+    /** Show read notes instead of the PDF where there are both, unless something else was chosen for the piece. */
     readNotes: boolean
-    scoreZoom: number
+    /** Size of the read notes on this device; 1 looks like a printed sheet. */
+    scoreScale: number
 }
 
 // localStorage can be unavailable (private mode, embedded webviews): every
@@ -195,7 +198,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     useWakeLock()
 
     const [prefs, setPrefs] = useState<PlayerPrefs>(() =>
-        readStorage<PlayerPrefs>(PREFS_KEY, { spreadMode: "auto", night: false, readNotes: false, scoreZoom: DEFAULT_SCORE_ZOOM, muted: false, a4: DEFAULT_A4, transposition: "concert" }),
+        readStorage<PlayerPrefs>(PREFS_KEY, { spreadMode: "auto", night: false, readNotes: false, scoreScale: DEFAULT_SCORE_SCALE, muted: false, a4: DEFAULT_A4, transposition: "concert" }),
     )
     useEffect(() => writeStorage(PREFS_KEY, prefs), [prefs])
 
@@ -235,12 +238,13 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     // Notes read from photos: used when there is no PDF, or when the player prefers them.
     const scores = useScores([items[rawPosition.piece], items[rawPosition.piece + 1]])
     const [scorePageCounts, setScorePageCounts] = useState<Record<string, number>>({})
+    const { views, change: changeView } = useSheetViews([itemSheetKey(items[rawPosition.piece]), itemSheetKey(items[rawPosition.piece + 1])])
     const showsScore = useCallback(
         (item: PlayItem | undefined) => {
             const key = itemSheetKey(item)
-            return !!key && !!scores[key] && (prefs.readNotes || !item?.pdfAvailable)
+            return !!key && !!scores[key] && ((views[key]?.readNotes ?? prefs.readNotes) || !item?.pdfAvailable)
         },
-        [scores, prefs.readNotes],
+        [scores, views, prefs.readNotes],
     )
 
     const pageCounts = useMemo(
@@ -291,7 +295,8 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     useEffect(() => setUndoStack([]), [current?.pdfKey])
 
     // Keeps ticking across page turns; stops when the player closes.
-    const metronome = useMetronome(current?.pdfKey, prefs.muted)
+    const printed = useMemo(() => (currentScore ? printedBpm(currentScore) : undefined), [currentScore])
+    const metronome = useMetronome(current?.pdfKey, prefs.muted, printed)
     const [practiceOpen, setPracticeOpen] = useState(false)
 
     // The read notes can also be heard; the pages turn along.
@@ -467,7 +472,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                         pages={pagesNow}
                         width={Math.floor(boxWidth)}
                         height={stage.height}
-                        zoom={prefs.scoreZoom}
+                        scale={prefs.scoreScale}
                         onPageCount={(count) => setScorePageCounts((counts) => ({ ...counts, [current.key]: count }))}
                         playing={playback.notes}
                         onPlayingPage={(page) => {
@@ -696,7 +701,8 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                             onClick={() => {
                                 setAnnotating(false)
                                 setScorePanelOpen(false)
-                                setPrefs((p) => ({ ...p, readNotes: !p.readNotes }))
+                                setPrefs((p) => ({ ...p, readNotes: !scoreShown }))
+                                if (currentSheet) changeView(currentSheet, { ...transposition, readNotes: !scoreShown })
                             }}
                         >
                             {scoreShown ? <FileText className="h-5 w-5" /> : <FileMusic className="h-5 w-5" />}
@@ -783,9 +789,9 @@ const Player = ({ source }: { source: PlaylistSource }) => {
             {scorePanelOpen && scoreShown && (
                 <ScorePanel
                     transposition={transposition}
-                    zoom={prefs.scoreZoom}
+                    scale={prefs.scoreScale}
                     onTranspositionChange={setTransposition}
-                    onZoomChange={(scoreZoom) => setPrefs((p) => ({ ...p, scoreZoom }))}
+                    onScaleChange={(scoreScale) => setPrefs((p) => ({ ...p, scoreScale }))}
                     onClose={() => setScorePanelOpen(false)}
                 />
             )}

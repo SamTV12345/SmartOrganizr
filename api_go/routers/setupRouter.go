@@ -260,6 +260,11 @@ func SetupRouter(a wiring.App, config config.AppConfig, logger *zap.SugaredLogge
 		r.Get("/", a.Sheets.GetNoteTempo)
 		r.Put("/", a.Sheets.PutNoteTempo)
 	})
+
+	api.Route("v1/sheet-view", func(r fiber.Router) {
+		r.Get("/", a.Sheets.GetSheetView)
+		r.Put("/", a.Sheets.PutSheetView)
+	})
 	api.Route("v1/inventory", func(r fiber.Router) {
 		r.Post("/identify", a.Library.PostInventoryIdentify)
 		r.Post("/sweeps", a.Library.PostInventorySweep)

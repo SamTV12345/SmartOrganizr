@@ -4995,7 +4995,7 @@ export interface paths {
                 };
             };
         };
-        /** Start reading the notes from photos */
+        /** Start reading the notes from photos; a piece without pages keeps them as its pages */
         post: {
             parameters: {
                 query?: never;
@@ -6227,6 +6227,68 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sheet-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the caller wants to see the read notes of a sheet (view is missing when nothing is saved) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description PDF key: note id or part:<club>:<score>:<part> */
+                    key: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.SheetViewDto"];
+                    };
+                };
+            };
+        };
+        /** Save how the caller wants to see the read notes of a sheet */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description View */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.SheetViewPutDto"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7821,6 +7883,19 @@ export interface components {
             key: string;
             pages: components["schemas"]["dto.SheetAnnotationPageDto"][];
         };
+        "dto.SheetViewDto": {
+            key: string;
+            view?: components["schemas"]["dto.ViewDto"];
+        };
+        "dto.SheetViewPutDto": {
+            /** @enum {string} */
+            from: "concert" | "bb" | "eb" | "f";
+            key: string;
+            octave: number;
+            readNotes: boolean;
+            /** @enum {string} */
+            to: "concert" | "bb" | "eb" | "f";
+        };
         "dto.SightingResult": {
             alreadySighted?: boolean;
             inventoryNo?: number;
@@ -7949,6 +8024,21 @@ export interface components {
             sideBarCollapsed: boolean;
             telephoneNumber: string;
             username: string;
+        };
+        "dto.ViewDto": {
+            /**
+             * @description the notes are written for
+             * @enum {string}
+             */
+            from: "concert" | "bb" | "eb" | "f";
+            octave: number;
+            /** @description instead of the PDF */
+            readNotes: boolean;
+            /**
+             * @description the player's instrument
+             * @enum {string}
+             */
+            to: "concert" | "bb" | "eb" | "f";
         };
         "dto.WorkFromWikidataConflictResponse": {
             candidates?: components["schemas"]["dto.AutocompleteAuthor"][];

@@ -79,9 +79,17 @@ export const playOrder = (measures: ScoreMeasure[]): number[] => {
     return order
 }
 
-const beatOf = ({ beats, beatType }: ScoreMeasure) => {
+const beatOf = ({ beats, beatType }: Pick<ScoreMeasure, "beats" | "beatType">) => {
     if (beatType === 8 && beats % 3 === 0) return { beat: 3 / 8, count: beats / 3 }
     return { beat: 1 / beatType, count: beats }
+}
+
+/** The first tempo printed in the notes, in the beats that are counted; undefined if there is none. */
+export const printedBpm = (musicXml: string): number | undefined => {
+    const quarters = Number(/<sound [^>]*tempo="([\d.]+)"/.exec(musicXml)?.[1])
+    if (!quarters) return undefined
+    const [, beats, beatType] = /<beats>(\d+)<\/beats>\s*<beat-type>(\d+)</.exec(musicXml) ?? ["", "4", "4"]
+    return quarters / 4 / beatOf({ beats: Number(beats), beatType: Number(beatType) }).beat
 }
 
 /** Loudness marks of a part: the one before a note counts. */

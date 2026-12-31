@@ -26,7 +26,10 @@ var ErrNoStaves = errors.New("no staves found")
 const pageWidth = 1920 // the segmentation network expects pages of about this width
 
 // Recognizer reads sheet music with the networks in a directory.
-type Recognizer struct{ dir string }
+type Recognizer struct {
+	dir  string
+	text *TextReader // nil if its networks are not there; then only notes are read
+}
 
 // New returns nil if the networks are not there.
 func New(dir string) *Recognizer {
@@ -38,18 +41,28 @@ func New(dir string) *Recognizer {
 			return nil
 		}
 	}
-	return &Recognizer{dir: dir}
+	return &Recognizer{dir: dir, text: NewTextReader(dir)}
 }
 
 // networks are loaded for each run and freed afterwards: they take a few hundred
 // megabytes, but are needed rarely.
-type networks struct{ segment, encoder, decoder, numbers *nn.Model }
+type networks struct {
+	segment, encoder, decoder, numbers *nn.Model
+	text                               *textNetworks
+}
 
 func (r *Recognizer) load() (n networks, err error) {
 	for name, target := range map[string]**nn.Model{"segment": &n.segment, "encoder": &n.encoder, "decoder": &n.decoder, "numbers": &n.numbers} {
 		if *target, err = nn.Load(filepath.Join(r.dir, name+".onnx")); err != nil {
 			return n, err
 		}
+	}
+	if r.text != nil {
+		text, err := r.text.load()
+		if err != nil {
+			return n, err
+		}
+		n.text = &text
 	}
 	return n, nil
 }
@@ -119,7 +132,13 @@ func (n networks) readPage(ctx context.Context, original *gray) ([][][]symbol, e
 	for i, s := range found {
 		inPage[i] = s.scaled(scale, 0, 0)
 	}
-	read, err := n.readStaves(ctx, page, inPage)
+	marks := make([][]mark, len(inPage))
+	if n.text != nil {
+		if marks, page, err = n.text.readMarks(ctx, page, inPage); err != nil {
+			return nil, err
+		}
+	}
+	read, err := n.readStaves(ctx, page, inPage, marks)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +152,7 @@ func (n networks) readPage(ctx context.Context, original *gray) ([][][]symbol, e
 
 // readStaves reads several staves at once: reading goes note by note, so a single
 // staff cannot make use of all CPUs.
-func (n networks) readStaves(ctx context.Context, page *gray, staves []*staff) ([][]symbol, error) {
+func (n networks) readStaves(ctx context.Context, page *gray, staves []*staff, marks [][]mark) ([][]symbol, error) {
 	result, problems := make([][]symbol, len(staves)), make([]error, len(staves))
 	places := make(chan struct{}, min(runtime.GOMAXPROCS(0), 4))
 	var wg sync.WaitGroup
@@ -149,6 +168,7 @@ func (n networks) readStaves(ctx context.Context, page *gray, staves []*staff) (
 			stripe := straighten(page, staves, i)
 			if result[i], problems[i] = n.read(ctx, stripe); problems[i] == nil {
 				result[i], problems[i] = n.readNumbers(stripe, result[i])
+				result[i] = stripe.withMarks(result[i], marks[i])
 			}
 		})
 	}

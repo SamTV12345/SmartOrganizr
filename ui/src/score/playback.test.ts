@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { performanceOf, playOrder } from "./playback"
+import { performanceOf, playOrder, printedBpm } from "./playback"
 import { markAt, PlayClock } from "./scorePlayer"
 import { parseMusicXml, readScore } from "./scoreNotes"
 import { NO_TRANSPOSITION } from "./transpose"
@@ -67,5 +67,16 @@ describe("playing read notes", () => {
     it("finds the notes for a moment", () => {
         const performance = performanceOf(read([n("C", 1) + n("D", 1) + n("E", 2)]), NO_TRANSPOSITION)
         expect([0, 0.1, 0.25, 0.4, 0.5, 0.99].map((p) => markAt(performance, p))).toEqual([0, 0, 1, 1, 2, 2])
+    })
+})
+
+describe("printed tempo", () => {
+    const score = (beats: number, beatType: number, tempo: string) =>
+        `<time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time><direction><sound tempo="${tempo}"/></direction><sound tempo="200"/>`
+    it("is counted in the beats of the time signature", () => {
+        expect(printedBpm(score(4, 4, "68"))).toBe(68)
+        expect(printedBpm(score(2, 2, "192"))).toBe(96)
+        expect(printedBpm(score(6, 8, "87"))).toBe(58)
+        expect(printedBpm("<score/>")).toBeUndefined()
     })
 })

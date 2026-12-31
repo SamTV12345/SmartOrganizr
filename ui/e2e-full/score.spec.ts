@@ -95,6 +95,6 @@ test.describe("Noten lesen", () => {
         await expect(page.getByText(/Transponiert für dein Instrument/)).toBeVisible();
         await expect(notes.nth(70)).toBeVisible();
         await page.getByRole("button", { name: "Spielen", exact: true }).click();
-        await expect(page.locator("canvas")).toHaveCount(1);
+        await expect(page.getByRole("img", { name: "Noten" }).locator("svg:visible")).not.toHaveCount(0);
     });
 });

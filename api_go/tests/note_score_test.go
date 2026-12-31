@@ -7,6 +7,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -98,11 +101,20 @@ func waitForScore(t *testing.T, app *fiber.App, noteID string) dto.NoteScoreDto 
 	return dto.NoteScoreDto{}
 }
 
-const (
-	jpegPage = "\xff\xd8\xff\xe0 photo"
-	pngPage  = "\x89PNG\x0d\x0a\x1a\x0a photo"
-	xmlScore = `<?xml version="1.0"?><score-partwise version="4.0"/>`
+const xmlScore = `<?xml version="1.0"?><score-partwise version="4.0"/>`
+
+var (
+	jpegPage = drawn(func(w io.Writer, picture image.Image) error { return jpeg.Encode(w, picture, nil) })
+	pngPage  = drawn(png.Encode)
 )
+
+func drawn(encode func(io.Writer, image.Image) error) string {
+	var out bytes.Buffer
+	if err := encode(&out, image.NewGray(image.Rect(0, 0, 60, 80))); err != nil {
+		panic(err)
+	}
+	return out.String()
+}
 
 func TestNoteScoreFromPhotos(t *testing.T) {
 	received := make(chan [][]byte, 1)
@@ -127,6 +139,27 @@ func TestNoteScoreFromPhotos(t *testing.T) {
 	}
 	if score := getScore(t, app, note); score.Status != "" || score.MusicXML != "" {
 		t.Fatalf("deleted: %+v", score)
+	}
+}
+
+func TestPhotosOfPieceAreKept(t *testing.T) {
+	useReader(t, func([][]byte) (string, error) { return xmlScore, nil })
+	app := SetupTest(t)
+	id := createPiece(t, app)
+	pages := func() pagesNote {
+		return decodeJSON[struct{ CurrentNote pagesNote }](t, doRequest(t, app, "GET", v1+"elements/notes/"+id), http.StatusOK).CurrentNote
+	}
+	// Every device sees the photos themselves, not only what was read in them.
+	postScore(t, app, id, jpegPage, pngPage)
+	waitForScore(t, app, id)
+	if got := pages(); !got.PdfAvailable || got.NumberOfPages != 2 {
+		t.Errorf("first photos: %+v", got)
+	}
+	// Photos of a piece with pages are only read, e.g. its own PDF drawn by the browser.
+	postScore(t, app, id, jpegPage)
+	waitForScore(t, app, id)
+	if got := pages(); got.NumberOfPages != 2 {
+		t.Errorf("read again: %+v", got)
 	}
 }
 

@@ -8,7 +8,7 @@
 
 import type { components } from "./schema";
 
-type Schemas = components["schemas"];
+export type Schemas = components["schemas"];
 
 export type Folder = Schemas["dto.Folder"];
 export type Author = Schemas["dto.Author"];

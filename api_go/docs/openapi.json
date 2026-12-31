@@ -5196,7 +5196,7 @@
                 "tags": [
                     "elements"
                 ],
-                "summary": "Start reading the notes from photos",
+                "summary": "Start reading the notes from photos; a piece without pages keeps them as its pages",
                 "parameters": [
                     {
                         "description": "Note ID",
@@ -6189,6 +6189,59 @@
                         }
                     }
                 ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/sheet-view": {
+            "get": {
+                "tags": [
+                    "sheetView"
+                ],
+                "summary": "How the caller wants to see the read notes of a sheet (view is missing when nothing is saved)",
+                "parameters": [
+                    {
+                        "description": "PDF key: note id or part:<club>:<score>:<part>",
+                        "name": "key",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/dto.SheetViewDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "sheetView"
+                ],
+                "summary": "Save how the caller wants to see the read notes of a sheet",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/dto.SheetViewPutDto"
+                            }
+                        }
+                    },
+                    "description": "View",
+                    "required": true
+                },
                 "responses": {
                     "204": {
                         "description": "No Content"
@@ -9852,6 +9905,59 @@
                     }
                 }
             },
+            "dto.SheetViewDto": {
+                "type": "object",
+                "required": [
+                    "key"
+                ],
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "view": {
+                        "$ref": "#/components/schemas/dto.ViewDto"
+                    }
+                }
+            },
+            "dto.SheetViewPutDto": {
+                "type": "object",
+                "required": [
+                    "from",
+                    "key",
+                    "octave",
+                    "readNotes",
+                    "to"
+                ],
+                "properties": {
+                    "from": {
+                        "type": "string",
+                        "enum": [
+                            "concert",
+                            "bb",
+                            "eb",
+                            "f"
+                        ]
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "octave": {
+                        "type": "integer"
+                    },
+                    "readNotes": {
+                        "type": "boolean"
+                    },
+                    "to": {
+                        "type": "string",
+                        "enum": [
+                            "concert",
+                            "bb",
+                            "eb",
+                            "f"
+                        ]
+                    }
+                }
+            },
             "dto.SightingResult": {
                 "type": "object",
                 "properties": {
@@ -10311,6 +10417,44 @@
                     },
                     "username": {
                         "type": "string"
+                    }
+                }
+            },
+            "dto.ViewDto": {
+                "type": "object",
+                "required": [
+                    "from",
+                    "octave",
+                    "readNotes",
+                    "to"
+                ],
+                "properties": {
+                    "from": {
+                        "description": "the notes are written for",
+                        "type": "string",
+                        "enum": [
+                            "concert",
+                            "bb",
+                            "eb",
+                            "f"
+                        ]
+                    },
+                    "octave": {
+                        "type": "integer"
+                    },
+                    "readNotes": {
+                        "description": "instead of the PDF",
+                        "type": "boolean"
+                    },
+                    "to": {
+                        "description": "the player's instrument",
+                        "type": "string",
+                        "enum": [
+                            "concert",
+                            "bb",
+                            "eb",
+                            "f"
+                        ]
                     }
                 }
             },

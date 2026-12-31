@@ -4846,7 +4846,7 @@ const docTemplate = `{
                 "tags": [
                     "elements"
                 ],
-                "summary": "Start reading the notes from photos",
+                "summary": "Start reading the notes from photos; a piece without pages keeps them as its pages",
                 "parameters": [
                     {
                         "type": "string",
@@ -5764,6 +5764,59 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/sheet-view": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "sheetView"
+                ],
+                "summary": "How the caller wants to see the read notes of a sheet (view is missing when nothing is saved)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "PDF key: note id or part:\u003cclub\u003e:\u003cscore\u003e:\u003cpart\u003e",
+                        "name": "key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SheetViewDto"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "sheetView"
+                ],
+                "summary": "Save how the caller wants to see the read notes of a sheet",
+                "parameters": [
+                    {
+                        "description": "View",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SheetViewPutDto"
+                        }
                     }
                 ],
                 "responses": {
@@ -9227,6 +9280,59 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.SheetViewDto": {
+            "type": "object",
+            "required": [
+                "key"
+            ],
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "view": {
+                    "$ref": "#/definitions/dto.ViewDto"
+                }
+            }
+        },
+        "dto.SheetViewPutDto": {
+            "type": "object",
+            "required": [
+                "from",
+                "key",
+                "octave",
+                "readNotes",
+                "to"
+            ],
+            "properties": {
+                "from": {
+                    "type": "string",
+                    "enum": [
+                        "concert",
+                        "bb",
+                        "eb",
+                        "f"
+                    ]
+                },
+                "key": {
+                    "type": "string"
+                },
+                "octave": {
+                    "type": "integer"
+                },
+                "readNotes": {
+                    "type": "boolean"
+                },
+                "to": {
+                    "type": "string",
+                    "enum": [
+                        "concert",
+                        "bb",
+                        "eb",
+                        "f"
+                    ]
+                }
+            }
+        },
         "dto.SightingResult": {
             "type": "object",
             "properties": {
@@ -9686,6 +9792,44 @@ const docTemplate = `{
                 },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.ViewDto": {
+            "type": "object",
+            "required": [
+                "from",
+                "octave",
+                "readNotes",
+                "to"
+            ],
+            "properties": {
+                "from": {
+                    "description": "the notes are written for",
+                    "type": "string",
+                    "enum": [
+                        "concert",
+                        "bb",
+                        "eb",
+                        "f"
+                    ]
+                },
+                "octave": {
+                    "type": "integer"
+                },
+                "readNotes": {
+                    "description": "instead of the PDF",
+                    "type": "boolean"
+                },
+                "to": {
+                    "description": "the player's instrument",
+                    "type": "string",
+                    "enum": [
+                        "concert",
+                        "bb",
+                        "eb",
+                        "f"
+                    ]
                 }
             }
         },

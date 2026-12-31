@@ -10,7 +10,8 @@ import (
 	"api_go/platform/fault"
 )
 
-// What players keep about a PDF: their drawings and their tempo.
+// What players keep about a PDF: their drawings, their tempo and how
+// they want to see it.
 
 const (
 	maxDrawingBytes = 512 * 1024
@@ -21,6 +22,8 @@ const (
 	minBpm         = 30
 	maxBpm         = 250
 	maxBeatsPerBar = 12
+
+	maxOctaves = 2
 )
 
 var (
@@ -30,6 +33,8 @@ var (
 	ErrDrawingQuota    = fault.New(fault.Conflict, "too many annotated pages")
 	ErrTempo           = fault.New(fault.Invalid, "bpm must be 30-250 and beatsPerBar 1-12")
 	ErrTempoQuota      = fault.New(fault.Conflict, "too many saved tempos")
+	ErrView            = fault.New(fault.Invalid, "from and to must be concert, bb, eb or f and octave between -2 and 2")
+	ErrViewQuota       = fault.New(fault.Conflict, "too many saved views")
 )
 
 // Drawing is what a player drew and wrote on one page. The app decides what is in Data.
@@ -78,6 +83,35 @@ func NewTempo(bpm, beatsPerBar int) (Tempo, error) {
 	return Tempo{Bpm: bpm, BeatsPerBar: beatsPerBar}, nil
 }
 
+// Instrument is what notes are written for.
+type Instrument string
+
+const (
+	Concert Instrument = "concert" // sounds as written
+	InBFlat Instrument = "bb"
+	InEFlat Instrument = "eb"
+	InF     Instrument = "f"
+)
+
+func (i Instrument) isKnown() bool {
+	return i == Concert || i == InBFlat || i == InEFlat || i == InF
+}
+
+// View is how a player wants to see the notes read from a sheet.
+type View struct {
+	WrittenFor Instrument
+	PlayedOn   Instrument
+	Octaves    int
+	ReadNotes  bool // rather than the PDF, where there are both
+}
+
+func NewView(view View) (View, error) {
+	if !view.WrittenFor.isKnown() || !view.PlayedOn.isKnown() || view.Octaves < -maxOctaves || view.Octaves > maxOctaves {
+		return View{}, ErrView
+	}
+	return view, nil
+}
+
 // HasRoom tells whether a player may keep one more thing. Changing one is always possible.
 func HasRoom(kept int, exists bool) bool { return exists || kept < maxKept }
 
@@ -93,4 +127,11 @@ type TempoRepository interface {
 	Get(ctx context.Context, player kernel.UserID, key Key) (Tempo, bool, error)
 	Count(ctx context.Context, player kernel.UserID) (int, error)
 	Save(ctx context.Context, player kernel.UserID, key Key, tempo Tempo) error
+}
+
+type ViewRepository interface {
+	// Get is false if the player has chosen nothing for this sheet.
+	Get(ctx context.Context, player kernel.UserID, key Key) (View, bool, error)
+	Count(ctx context.Context, player kernel.UserID) (int, error)
+	Save(ctx context.Context, player kernel.UserID, key Key, view View) error
 }

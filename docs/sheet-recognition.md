@@ -17,7 +17,7 @@ schattige Fotos sind kein Problem. Alles läuft im eigenen Backend, es wird nich
 | Endpunkt | |
 |---|---|
 | `GET /v1/elements/notes/{id}/score` | `{ available, status, error?, musicXml? }`, Status leer, `RUNNING`, `DONE`, `FAILED` |
-| `POST …/score` | Formular mit `files` (JPEG/PNG, in Reihenfolge) → 202 |
+| `POST …/score` | Formular mit `files` (JPEG/PNG, in Reihenfolge) → 202. Hat das Stück noch keine Seiten, werden die Fotos zu seinen Seiten |
 | `PUT …/score` | `{ musicXml }`: von Hand korrigierte Fassung → 204; 409, solange gelesen wird |
 | `DELETE …/score` | entfernt die gelesenen Noten |
 
@@ -39,13 +39,18 @@ Leitung und Co-Leitung, ansehen, transponieren, anhören und spielen jedes Mitgl
 ## Spielen und Transponieren
 
 - **Spielmodus** (`ui/src/pages/PlayerView.tsx`, `ui/src/score/ScorePages.tsx`): Stücke ohne PDF
-  zeigen gleich die gelesenen Noten, bei Stücken mit PDF schaltet ein Knopf um. Die Noten werden auf
-  die Bildschirmgröße umbrochen, die Notengröße ist einstellbar. Anmerkungen gibt es nur auf dem
+  zeigen gleich die gelesenen Noten, bei Stücken mit PDF schaltet ein Knopf um. Eine Seite sieht aus wie
+  ein A4-Blatt (`ui/src/score/pageLayout.ts`): Ein Tablet zeigt hochkant ein ganzes Blatt, quer zwei
+  nebeneinander, ein Handy so viele Zeilen, wie lesbar hineinpassen. Die Zeilen verteilen sich über die
+  ganze Höhe. Die Notengröße ist einstellbar, 100 % entspricht dem gedruckten Blatt. Anmerkungen gibt es nur auf dem
   PDF, weil sie an einer festen Stelle der Seite hängen.
 - **Transponieren** (`ui/src/score/transpose.ts`): „Noten geschrieben für“ und „Du spielst“
   (klingend, B, Es, F) ergeben das Intervall, dazu ganze Oktaven. Gerechnet wird im Quintenzirkel,
   damit aus Fis nicht Ges wird; Tonarten mit mehr als sechs Vorzeichen werden umgedeutet. Die
-  Auswahl gilt je Stück und bleibt im Browser. Die gespeicherten Noten ändern sich nicht.
+  gespeicherten Noten ändern sich nicht.
+- **Auf allen Geräten gleich**: Transponierung und ob PDF oder gelesene Noten erscheinen, merkt sich der
+  Server je Nutzer und Stück (`/v1/sheet-view`, Tabelle `sheet_view`). Offline Geändertes wird später
+  gesendet (`ui/src/score/sheetViews.ts`). Größe der Noten und ein oder zwei Seiten gelten je Gerät.
 - **Offline** (`ui/src/offline/scoreStore.ts`): „Für offline speichern“ nimmt die gelesenen Noten mit.
 
 ## Exportieren
@@ -82,7 +87,8 @@ Pfeiltasten wählen und verschieben, Entf löscht, Strg+Z macht rückgängig.
 - `scorePlayer.ts` spielt sie mit Web Audio, ohne Klangdateien und damit auch offline.
 - Es klingt so, wie es auf dem Instrument klingt, für das die Noten geschrieben sind (B −2, Es −9,
   F −7 Halbtöne), egal wohin transponiert wird.
-- Das Tempo ist das gespeicherte Tempo des Stücks und gilt auch fürs Metronom. Gezählt wird in
+- Das Tempo ist das gespeicherte Tempo des Stücks und gilt auch fürs Metronom. Solange keins gespeichert
+  ist, zählt die erste gedruckte Tempoangabe. Gezählt wird in
   Vierteln, bei 2/2 in Halben, bei 6/8 in punktierten Vierteln.
 
 Tabelle `note_score` mit der ID des Stücks oder der Stimme, verschwindet mit ihnen. Schlägt ein neuer Versuch fehl, bleibt das letzte
@@ -100,6 +106,7 @@ Gewichte CC BY-SA 4.0):
 | Seite ansehen | `recognizer.go` | Netz `segment` ordnet jeden Bildpunkt ein: Notenlinie, Notenkopf, … Füllt das Blatt nur einen Teil des Fotos, wird näher herangegangen |
 | Notenzeilen verfolgen | `staves.go` | sucht in 8 px breiten Streifen fünf Linien im gleichen Abstand und verbindet sie; folgt so jeder Drehung und Wölbung |
 | Geradeziehen | `page.go` | jede Zeile wird zu einem Bild von 1280 × 256 px, Taktstriche senkrecht |
+| Texte lesen | `marks.go` | die Netze für Text (siehe `text-recognition.md`) lesen Tempoangaben, Wörter wie „Grandioso“ und eingerahmte Buchstaben; danach werden sie aus dem Bild entfernt, damit die nächsten Netze sie nicht für Noten halten |
 | Lesen | `read.go` | Netze `encoder` und `decoder` nennen Zeichen für Zeichen: Note, Tonhöhe, Vorzeichen, Bogen, Balken |
 | Zahlen | `numbers.go` | Netz `numbers` liest Taktart und Mehrtaktpausen |
 | Notenblatt | `score.go`, `musicxml.go` | Takte, Stimmen, Haltebögen, Triolen, Wiederholungen → MusicXML |
@@ -115,7 +122,7 @@ der Bildnetze höchstens um 0,0002 ab, der Decoder nennt dieselben Zeichen.
 - `SMARTORGANIZR_OMR_MODELS` (`omr.models`) nennt den Ordner. Fehlt er, ist die Karte ausgeblendet.
 - Speicher: während des Lesens bis etwa 900 MB, danach wird er freigegeben. Ein Limit am Pod muss
   das zulassen, sonst beendet Kubernetes das Backend.
-- Dauer auf 2 Kernen: 25 s für eine halbvolle, 40 s für eine sehr volle Seite.
+- Dauer auf 2 Kernen: 30 s für eine halbvolle, 45 s für eine sehr volle Seite.
 - **Die CPU braucht AVX2 und FMA**, sonst dauert alles rund zehnmal so lang (gemessen: 252 statt 25 s für
   dasselbe Foto). Proxmox reicht sie mit dem voreingestellten CPU-Typ `x86-64-v2-AES` nicht an die VM
   weiter, mit `host` schon. Danach die VM ganz aus- und wieder einschalten. Fehlen die Befehle, steht
@@ -128,14 +135,28 @@ bis 15° gedreht, gewölbt, dunkel, unscharf, klein im Bild oder mit wenig Aufl�
 richtig. Beim einzigen echten Foto (Klavier) stimmten 55 von 56 Takten mit homr überein; im
 anderen hatte homr sich verlesen. Mit echten Marschnoten ist noch nicht gemessen.
 
-Nicht erkannt werden Handschrift, Texte (Tempo, Übungsbuchstaben), Crescendo-Gabeln,
-Coda/Segno und Schlagzeugnoten. Fotos, die um 90° gedreht gespeichert sind, müssen vorher gedreht
+Nicht erkannt werden Handschrift, Crescendo-Gabeln, Coda/Segno und Schlagzeugnoten. Fotos, die um 90° gedreht gespeichert sind, müssen vorher gedreht
 werden.
+
+### Texte um die Noten
+
+`marks.go` ordnet jeden Text der nächsten Zeile und dort der Note zu, an der er beginnt:
+
+- **Tempo**: „♩ = 68“ in Halben, Vierteln oder Achteln, auch punktiert. Die Note vor dem „=“ kennt das
+  Textnetz nicht, sie wird an Kopf, Hals, Fähnchen und Punkt erkannt.
+- **Übungszeichen**: Rahmen über der Zeile mit Buchstaben, Zahlen oder „Trio“.
+- **Triller**: meldet das Lesenetz selbst; steht ein „tr“ im Text und fehlt der Triller, wird er ergänzt.
+- **Wörter**: alles ab drei Buchstaben, dazu „a 2“, „D.C.“. Über der ersten Zeile eines Blatts zählen Titel
+  und Namen nicht dazu.
+
+Gemessen an zwei selbst gesetzten Blättern (31 Texte, 6 Übungszeichen, 23 Triller und andere Verzierungen),
+je drei „Fotos“ in zwei Notenschriften: alle Tempoangaben und Wörter richtig. Einmal wurde eine Fermate zum
+Triller, ein eingerahmtes „Trio“ stand auf Fotos ohne Rahmen da.
 
 ## Tests
 
 `go test ./omr/...` prüft Rechenkern, Zeilensuche und Notensatz; mit gesetztem
 `SMARTORGANIZR_OMR_MODELS` auch ein ganzes Foto (`testdata/trumpet.jpg`), bei dem jede Note stimmen
-muss. `ui/e2e-full/score.spec.ts` geht den ganzen Weg im Browser. `ui/e2e/read-notes.spec.ts` prüft
+muss, und eins mit Texten, Trillern und Übungszeichen (`testdata/marks.jpg`). `ui/e2e-full/score.spec.ts` geht den ganzen Weg im Browser. `ui/e2e/read-notes.spec.ts` prüft
 Spielmodus, Transponieren und Offline, `ui/e2e/correct-notes.spec.ts` Korrigieren und Anhören. Alles läuft in der CI, der
 Rechenkern zusätzlich auf ARM.

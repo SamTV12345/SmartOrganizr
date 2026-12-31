@@ -1,4 +1,4 @@
-import { test, expect, baseClub, CLUB_ID, E2E_USER, type ApiMock } from "./fixtures";
+import { test, expect, baseClub, CLUB_ID, E2E_USER, mockSheetViews, type ApiMock } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 // Notes of the club's parts: a manager has them read once, every member transposes them.
@@ -75,6 +75,7 @@ test("a manager has all parts read at once", async ({ page, api }) => {
 
 test("a member transposes a part and plays it, but does not change it", async ({ page, api }) => {
     await mockArchive(page, api, "MITGLIED", [{ id: "kl2", name: "2. Klarinette in B", hasNotes: true, notesStatus: "DONE" }]);
+    await mockSheetViews(page);
     await page.goto(PAGE);
     await expect(notes(page)).toBeVisible();
     await expect(page.getByText("Abel Tasman · Kees Vlak")).toBeVisible();
@@ -91,11 +92,7 @@ test("a member transposes a part and plays it, but does not change it", async ({
 
     await page.getByRole("button", { name: "Spielen", exact: true }).click();
     await expect(page.getByTestId("player-status")).toHaveText("Abel Tasman – Seite 1/1");
-    await expect(page.locator("canvas")).toHaveCount(1);
-    // The toolbar hides by itself after a moment; Escape brings it back.
-    await expect(page.getByRole("button", { name: "Gelesene Noten zeigen" })).toBeHidden();
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Gelesene Noten zeigen" }).click();
+    // The PDF cannot be transposed, so the read notes are shown.
     await expect(notes(page).locator("svg:visible")).toHaveCount(1);
     expect(await flats(page).catch(() => 0)).toBe(0);
 });

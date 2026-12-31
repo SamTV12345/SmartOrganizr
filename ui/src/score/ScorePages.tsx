@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay"
 import { type DrawnNote, findDrawnNotes, markNotes } from "./drawnNotes"
 import { prepareScore } from "./drawScore"
+import { fillPages, zoomFor } from "./pageLayout"
 
 type Props = {
     musicXml: string
@@ -11,7 +12,8 @@ type Props = {
     /** Size of one page. The music is laid out for it, so nothing has to be scaled down. */
     width: number
     height: number
-    zoom: number
+    /** Of the notes, compared to what suits the size of the page. */
+    scale: number
     onPageCount: (count: number) => void
     /** Notes that sound right now, by their position in the MusicXML. */
     playing: number[]
@@ -22,7 +24,7 @@ type Props = {
 const GAP = 8
 
 /** Read notes, laid out page by page for the screen. */
-export const ScorePages = ({ musicXml, pages, width, height, zoom, onPageCount, playing, onPlayingPage }: Props) => {
+export const ScorePages = ({ musicXml, pages, width, height, scale, onPageCount, playing, onPlayingPage }: Props) => {
     const { t } = useTranslation()
     const container = useRef<HTMLDivElement>(null)
     const [display, setDisplay] = useState<OpenSheetMusicDisplay>()
@@ -35,7 +37,11 @@ export const ScorePages = ({ musicXml, pages, width, height, zoom, onPageCount, 
         let cancelled = false
         setFailed(false)
         prepareScore(element, musicXml, 3).then(
-            (prepared) => !cancelled && setDisplay(prepared),
+            (prepared) => {
+                if (cancelled) return
+                fillPages(prepared)
+                setDisplay(prepared)
+            },
             () => !cancelled && setFailed(true),
         )
         return () => {
@@ -50,7 +56,7 @@ export const ScorePages = ({ musicXml, pages, width, height, zoom, onPageCount, 
     useEffect(() => {
         if (!display || width <= 0 || height <= 0) return
         try {
-            display.Zoom = zoom
+            display.Zoom = zoomFor(width, height) * scale
             display.setCustomPageFormat(width, height)
             display.render()
             const count = display.GraphicSheet.MusicPages.length
@@ -60,7 +66,7 @@ export const ScorePages = ({ musicXml, pages, width, height, zoom, onPageCount, 
             console.error(error)
             setFailed(true)
         }
-    }, [display, musicXml, width, height, zoom])
+    }, [display, musicXml, width, height, scale])
 
     // All pages are drawn at once; turning a page only shows another one.
     const shown = pages.join()

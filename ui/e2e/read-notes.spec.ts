@@ -1,4 +1,4 @@
-import { test, expect, type ApiMock } from "./fixtures";
+import { test, expect, mockSheetViews, type ApiMock } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 // Notes read from photos: on the page of the piece, in the play mode, transposed and offline.
@@ -21,12 +21,19 @@ const mockPiece = async (page: Page, api: ApiMock, pdfAvailable: boolean) => {
     const currentNote = { id: NOTE_ID, name: "Alte Kameraden", type: "note", numberOfPages: 1, pdfAvailable, author: { id: "a", name: "Carl Teike" } };
     api.json(`/v1/elements/notes/${NOTE_ID}`, { currentNote, index: 0 });
     api.json(`/v1/elements/notes/${NOTE_ID}/score`, { available: true, status: "DONE", musicXml });
+    await mockSheetViews(page);
     await page.route(`**/api/v1/elements/${NOTE_ID}/pdf`, (route) => route.fulfill({ contentType: "application/pdf", body: PDF }));
 };
 
 const status = (page: Page) => page.getByTestId("player-status");
 const notes = (page: Page) => page.getByRole("img", { name: "Noten" });
 const flats = (page: Page) => notes(page).locator(".vf-keysignature:visible").first().locator("path").count();
+/** Forgets everything the browser knows, as if the player used another device. */
+const changeDevice = (page: Page) =>
+    page.evaluate(async () => {
+        localStorage.clear();
+        for (const { name } of await indexedDB.databases()) indexedDB.deleteDatabase(name!);
+    });
 /** The toolbar shows briefly at the start and hides by itself; after that Escape brings it back. */
 const openMenu = async (page: Page) => {
     const close = page.getByRole("button", { name: "Schließen" }).first();
@@ -85,8 +92,28 @@ test("an E flat player gets the B flat part transposed and keeps the choice", as
 
     await page.goto(`/ui/noteManagement/notes/${NOTE_ID}`);
     await expect(page.getByText(/Transponiert für dein Instrument/)).toBeVisible();
-    await expect(page.getByRole("group", { name: "Du spielst" }).getByRole("button", { name: "Es" })).toHaveAttribute("aria-pressed", "true");
+    const eFlat = page.getByRole("group", { name: "Du spielst" }).getByRole("button", { name: "Es" });
+    await expect(eFlat).toHaveAttribute("aria-pressed", "true");
+
+    await changeDevice(page);
+    await page.goto(`/ui/noteManagement/notes/${NOTE_ID}`);
+    await expect(eFlat).toHaveAttribute("aria-pressed", "true");
 });
+
+for (const [name, width, height, pages] of [["upright", 1024, 1366, 1], ["sideways", 1366, 1024, 2]] as const) {
+    test(`a tablet held ${name} is filled with ${pages === 1 ? "a whole sheet" : "two sheets"}`, async ({ page, api }) => {
+        await page.setViewportSize({ width, height });
+        await mockPiece(page, api, false);
+        await page.goto(`/ui/play/note/${NOTE_ID}`);
+        const shown = notes(page).locator("svg:visible");
+        await expect(shown).toHaveCount(pages);
+        const staves = shown.first().locator(".vf-clef");
+        expect(await staves.count()).toBeGreaterThanOrEqual(8);
+        const last = (await staves.last().boundingBox())!;
+        expect(last.y + last.height).toBeGreaterThan(0.93 * height);
+        expect(last.y + last.height).toBeLessThanOrEqual(height);
+    });
+}
 
 test("with a PDF the original comes first and the read notes are one tap away", async ({ page, api }) => {
     await mockPiece(page, api, true);
@@ -101,6 +128,7 @@ test("with a PDF the original comes first and the read notes are one tap away", 
     // Drawings would not fit notes that flow differently on every screen.
     await expect(page.getByRole("button", { name: "Anmerkungen" })).toHaveCount(0);
 
+    await changeDevice(page);
     await page.reload();
     await expect(notes(page).locator("svg:visible")).toHaveCount(1);
     await openMenu(page);

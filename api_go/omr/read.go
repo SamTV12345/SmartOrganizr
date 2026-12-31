@@ -18,6 +18,7 @@ type symbol struct {
 	slur         string // slurs and beams
 	position     string // voice: upper, upper2
 	x            float64
+	direction    string // MusicXML of a mark, see marks.go
 }
 
 const (

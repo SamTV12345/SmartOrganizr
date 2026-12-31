@@ -25,6 +25,7 @@ func newSheets(db *sql.DB, outside Outside, owner *sheetLibrary, scores *archive
 		Pages:    services.NewPages(persistence.NewPages(db), pdf.Tool{}),
 		Drawings: services.NewDrawings(persistence.NewDrawings(db)),
 		Tempos:   services.NewTempos(persistence.NewTempos(db)),
+		Views:    services.NewViews(persistence.NewViews(db)),
 		Text:     services.NewText(outside.Text, log),
 	}
 }

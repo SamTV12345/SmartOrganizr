@@ -40,6 +40,15 @@ func (s *Pages) Replace(ctx context.Context, user kernel.UserID, note kernel.Not
 	return s.join(ctx, user, note, files, false)
 }
 
+// AddFirst puts photos into a piece that has no pages yet and leaves any other alone.
+func (s *Pages) AddFirst(ctx context.Context, user kernel.UserID, note kernel.NoteID, files [][]byte) error {
+	stored, err := s.store.Load(ctx, user, note)
+	if err != nil || len(stored) > 0 {
+		return err
+	}
+	return s.Add(ctx, user, note, files)
+}
+
 func (s *Pages) join(ctx context.Context, user kernel.UserID, note kernel.NoteID, files [][]byte, keep bool) error {
 	if len(files) == 0 {
 		return domain.ErrNoFiles
