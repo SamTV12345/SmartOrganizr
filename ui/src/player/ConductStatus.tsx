@@ -1,8 +1,10 @@
 import { Radio } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { ToolbarButton } from "./ToolbarButton"
 import type { useConduct } from "./useConduct"
 
-type Props = { conduct: ReturnType<typeof useConduct>; /** While drawing it must not catch the pen. */ passive: boolean }
+type Conduct = ReturnType<typeof useConduct>
+type Props = { conduct: Conduct; /** While drawing it must not catch the pen. */ passive: boolean }
 
 /** Who turns the pages: always visible, because pieces open by themselves. */
 export const ConductStatus = ({ conduct, passive }: Props) => {
@@ -24,5 +26,18 @@ export const ConductStatus = ({ conduct, passive }: Props) => {
             {icon}
             <span className="truncate">{t(following ? "conduct.following" : "conduct.follow", { name: conductor || t("conduct.somebody") })}</span>
         </button>
+    )
+}
+
+/** Starts and ends conducting, for those who may. */
+export const ConductButton = ({ conduct }: { conduct: Conduct }) => {
+    const { t } = useTranslation()
+    const { mayConduct, conducting, conductor } = conduct
+    if (!mayConduct) return null
+    const start = conductor ? "conduct.takeOver" : "conduct.start"
+    return (
+        <ToolbarButton label={t(conducting ? "conduct.stop" : start, { name: conductor })} onClick={conduct.toggleConducting}>
+            <Radio className={`h-5 w-5 ${conducting ? "text-primary" : ""}`} />
+        </ToolbarButton>
     )
 }

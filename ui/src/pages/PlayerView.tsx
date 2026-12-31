@@ -24,7 +24,6 @@ import {
     Eraser,
     Highlighter,
     PenLine,
-    Radio,
     Type,
     Undo2,
     SlidersHorizontal,
@@ -42,7 +41,8 @@ import { emptyPage, PEN_COLORS, type PageAnnotations, type Tool } from "@/src/pl
 import { BeatIndicator } from "@/src/player/practice/BeatIndicator"
 import { PracticePanel, type PracticePrefs } from "@/src/player/practice/PracticePanel"
 import { DEFAULT_A4 } from "@/src/player/practice/tuning"
-import { ConductStatus } from "@/src/player/ConductStatus"
+import { ConductButton, ConductStatus } from "@/src/player/ConductStatus"
+import { ToolbarButton } from "@/src/player/ToolbarButton"
 import { useConduct } from "@/src/player/useConduct"
 import { useScores, scoreNoteId } from "@/src/player/useScores"
 import { DEFAULT_SCORE_ZOOM, ScorePanel } from "@/src/score/ScorePanel"
@@ -343,7 +343,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         },
         [items, position.piece],
     )
-    const conduct = useConduct(source, current?.key, openEntry)
+    const conduct = useConduct(source, current, openEntry)
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -674,14 +674,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                             <span className="truncate">{current.partName}</span>
                         </button>
                     )}
-                    {conduct.mayConduct && (
-                        <ToolbarButton
-                            label={t(conduct.conducting ? "conduct.stop" : conduct.conductor ? "conduct.takeOver" : "conduct.start", { name: conduct.conductor })}
-                            onClick={conduct.toggleConducting}
-                        >
-                            <Radio className={`h-5 w-5 ${conduct.conducting ? "text-primary" : ""}`} />
-                        </ToolbarButton>
-                    )}
+                    <ConductButton conduct={conduct} />
                     {current && (
                         <ToolbarButton
                             label={t("practiceTools.title")}
@@ -893,18 +886,6 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         </div>
     )
 }
-
-const ToolbarButton = ({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) => (
-    <button
-        type="button"
-        title={label}
-        aria-label={label}
-        onClick={onClick}
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-        {children}
-    </button>
-)
 
 const OfflineButton = ({
     state,

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { $api, authFetch, http as axios } from "@/src/api/client"
 import { apiURL } from "@/src/Keycloak"
-import type { PlaylistSource } from "./usePlaylist"
+import type { PlayItem, PlaylistSource } from "./usePlaylist"
 
 export const CONDUCT_KEY = ["get", "/v1/clubs/{clubId}/events/{eventId}/conduct"]
 /** The server forgets a conductor after 15 minutes without a sign of life. */
@@ -36,11 +36,11 @@ const isRefused = (error: unknown) => {
  * Leading through the program of an event: whatever piece the conductor opens, the others
  * open as well. `openEntry` answers false while it does not know the piece yet.
  */
-export const useConduct = (source: PlaylistSource, entryId: string | undefined, openEntry: (entryId: string) => boolean) => {
+export const useConduct = (source: PlaylistSource, piece: PlayItem | undefined, openEntry: (entryId: string) => boolean) => {
     const queryClient = useQueryClient()
+    const entryId = piece?.key
     const isEvent = source.kind === "event"
-    const clubId = isEvent ? source.clubId : ""
-    const eventId = isEvent ? source.eventId : ""
+    const { clubId, eventId } = isEvent ? source : { clubId: "", eventId: "" }
     const url = `${apiURL}/v1/clubs/${clubId}/events/${eventId}/conduct`
     const storageKey = `smartorganizr.conduct.${eventId}`
 

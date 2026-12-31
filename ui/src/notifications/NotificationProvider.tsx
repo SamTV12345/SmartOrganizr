@@ -63,6 +63,30 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) 
             queryClient.invalidateQueries({ queryKey: ["pinboard-recent"] });
         };
 
+        const refreshAll = ({ clubId }: StreamEvent) => {
+            refreshChats();
+            refreshClubEvents();
+            refreshPinboard(clubId);
+            refreshFiles(clubId);
+        };
+        const handlers: Record<string, ((event: StreamEvent) => void) | undefined> = {
+            message: refreshChats,
+            club_event_created: refreshClubEvents,
+            club_event_updated: refreshClubEvents,
+            club_event_cancelled: refreshClubEvents,
+            club_event_response: refreshClubEvents,
+            club_event_reminder: ({ clubId = "", eventId = "", preview = "" }) => {
+                refreshClubEvents();
+                showEventReminder({ clubId, eventId, summary: preview });
+            },
+            club_event_conducted: (event) => {
+                void refreshConduct();
+                inviteToPlay(event);
+            },
+            pinboard_post: ({ clubId }) => refreshPinboard(clubId),
+            club_file: ({ clubId }) => refreshFiles(clubId),
+        };
+
         const refresh = (payload: string) => {
             queryClient.invalidateQueries({ queryKey: ["unread-summary"] });
             let event: StreamEvent = {};
@@ -71,36 +95,9 @@ export const NotificationProvider: FC<{ children: ReactNode }> = ({ children }) 
             } catch {
                 // not JSON (e.g. keepalive) — refresh everything below
             }
-            switch (event.type) {
-                case "message":
-                    refreshChats();
-                    break;
-                case "club_event_created":
-                case "club_event_updated":
-                case "club_event_cancelled":
-                case "club_event_response":
-                    refreshClubEvents();
-                    break;
-                case "club_event_reminder":
-                    refreshClubEvents();
-                    showEventReminder({ clubId: event.clubId ?? "", eventId: event.eventId ?? "", summary: event.preview ?? "" });
-                    break;
-                case "club_event_conducted":
-                    refreshConduct();
-                    inviteToPlay(event);
-                    break;
-                case "pinboard_post":
-                    refreshPinboard(event.clubId);
-                    break;
-                case "club_file":
-                    refreshFiles(event.clubId);
-                    break;
-                default:
-                    refreshChats();
-                    refreshClubEvents();
-                    refreshPinboard(event.clubId);
-                    refreshFiles(event.clubId);
-            }
+            const { type = "" } = event;
+            const refreshChanged = handlers[type] ?? refreshAll;
+            refreshChanged(event);
         };
 
         const scheduleReconnect = () => {

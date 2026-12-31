@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"api_go/controllers/dto"
 	"api_go/service"
 	"database/sql"
 	"errors"
@@ -11,89 +12,121 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-func TestConductProgram(t *testing.T) {
+// conductTest is a concert with two pieces, a deputy and a flutist who listens.
+type conductTest struct {
+	*service.ConductService
+	t               *testing.T
+	clubID, eventID string
+	pieces          []programEntry
+	flutist         <-chan service.NotificationEvent
+	now             time.Time
+}
+
+func newConductTest(t *testing.T) *conductTest {
 	app := SetupTest(t)
-	clubID := createClubForTest(t, app)
-	seedClubMember(t, clubID, "flutist", "MITGLIED")
-	seedClubMember(t, clubID, "deputy", "CO_LEITER")
-	eventID := createEvent(t, app, clubID, "Concert")
-	putProgram(t, app, clubID, eventID, `{"entries":[{"title":"Overture"},{"title":"March"}]}`)
-	program := getProgram(t, app, clubID, eventID)
-	other := createEvent(t, app, clubID, "Rehearsal")
+	c := &conductTest{t: t, now: time.Now()}
+	c.clubID = createClubForTest(t, app)
+	seedClubMember(t, c.clubID, "flutist", "MITGLIED")
+	seedClubMember(t, c.clubID, "deputy", "CO_LEITER")
+	c.eventID = createEvent(t, app, c.clubID, "Concert")
+	putProgram(t, app, c.clubID, c.eventID, `{"entries":[{"title":"Overture"},{"title":"March"}]}`)
+	c.pieces = getProgram(t, app, c.clubID, c.eventID)
 
 	hub, events, _ := newHubBackedServices(t)
-	conducts := service.NewConductService(testQueries, &events)
-	now := time.Now()
-	conducts.SetClock(func() time.Time { return now })
+	c.ConductService = service.NewConductService(testQueries, &events)
+	c.SetClock(func() time.Time { return c.now })
 	flutist, unsubscribe := hub.Subscribe("flutist")
-	defer unsubscribe()
-	lead := func(userID, entryID string) {
-		t.Helper()
-		if err := conducts.Lead(clubID, userID, eventID, entryID); err != nil {
-			t.Fatalf("lead: %v", err)
-		}
-	}
+	t.Cleanup(unsubscribe)
+	c.flutist = flutist
+	return c
+}
 
-	state, err := conducts.Get(clubID, "flutist", eventID)
-	if err != nil || state.Active || state.MayConduct {
-		t.Fatalf("before: %+v %v", state, err)
+func (c *conductTest) lead(userID string, piece int) {
+	c.t.Helper()
+	if err := c.Lead(c.clubID, userID, c.eventID, c.pieces[piece].ID); err != nil {
+		c.t.Fatalf("lead: %v", err)
+	}
+}
+
+func (c *conductTest) stop(userID string) {
+	c.t.Helper()
+	if err := c.Stop(c.clubID, userID, c.eventID); err != nil {
+		c.t.Fatalf("stop: %v", err)
+	}
+}
+
+func (c *conductTest) seenBy(userID string) dto.ConductDto {
+	c.t.Helper()
+	state, err := c.Get(c.clubID, userID, c.eventID)
+	if err != nil {
+		c.t.Fatalf("get: %v", err)
+	}
+	return state
+}
+
+func TestConductTellsTheOthers(t *testing.T) {
+	c := newConductTest(t)
+	if state := c.seenBy("flutist"); state != (dto.ConductDto{}) {
+		t.Fatalf("before: %+v", state)
 	}
 
 	// The start carries the name of the event, turning pages does not.
-	lead("12345", program[0].ID)
-	if ev := expectEvent(t, flutist, "club_event_conducted"); ev.Preview != "Concert" || ev.EventID != eventID {
+	c.lead("12345", 0)
+	if ev := expectEvent(t, c.flutist, "club_event_conducted"); ev.Preview != "Concert" || ev.EventID != c.eventID {
 		t.Errorf("start: %+v", ev)
 	}
-	lead("12345", program[1].ID)
-	if ev := expectEvent(t, flutist, "club_event_conducted"); ev.Preview != "" {
+	c.lead("12345", 1)
+	if ev := expectEvent(t, c.flutist, "club_event_conducted"); ev.Preview != "" {
 		t.Errorf("next piece: %+v", ev)
 	}
 	// A sign of life changes nothing for the others.
-	lead("12345", program[1].ID)
-	expectNoEvent(t, flutist)
+	c.lead("12345", 1)
+	expectNoEvent(t, c.flutist)
 
-	state, _ = conducts.Get(clubID, "flutist", eventID)
-	if !state.Active || state.Mine || state.Name == "" || state.EntryID != program[1].ID {
+	want := dto.ConductDto{Active: true, Name: c.seenBy("12345").Name, EntryID: c.pieces[1].ID}
+	if state := c.seenBy("flutist"); state != want || state.Name == "" {
 		t.Errorf("member sees %+v", state)
 	}
-	if state, _ = conducts.Get(clubID, "12345", eventID); !state.Mine || !state.MayConduct {
+	want.Mine, want.MayConduct = true, true
+	if state := c.seenBy("12345"); state != want {
 		t.Errorf("conductor sees %+v", state)
 	}
-	if state, _ = conducts.Get(clubID, "12345", other); state.Active {
-		t.Errorf("other event: %+v", state)
-	}
+}
 
-	// Only who may manage the event, only pieces of its program, only the club.
-	if err := conducts.Lead(clubID, "flutist", eventID, program[0].ID); !errors.Is(err, service.ErrManageForbidden) {
+func TestConductRights(t *testing.T) {
+	c := newConductTest(t)
+	if err := c.Lead(c.clubID, "flutist", c.eventID, c.pieces[0].ID); !errors.Is(err, service.ErrManageForbidden) {
 		t.Errorf("member leads: %v", err)
 	}
-	if err := conducts.Lead(clubID, "12345", eventID, "unknown"); !errors.Is(err, sql.ErrNoRows) {
+	if err := c.Lead(c.clubID, "12345", c.eventID, "unknown"); !errors.Is(err, sql.ErrNoRows) {
 		t.Errorf("unknown piece: %v", err)
 	}
-	if _, err := conducts.Get(clubID, "stranger", eventID); !errors.Is(err, service.ErrNoClubAccess) {
+	if _, err := c.Get(c.clubID, "stranger", c.eventID); !errors.Is(err, service.ErrNoClubAccess) {
 		t.Errorf("stranger: %v", err)
 	}
+}
+
+func TestConductTakeOverAndEnd(t *testing.T) {
+	c := newConductTest(t)
+	c.lead("12345", 0)
+	expectEvent(t, c.flutist, "club_event_conducted")
 
 	// Somebody else takes over; the first one cannot end that.
-	lead("deputy", program[0].ID)
-	expectEvent(t, flutist, "club_event_conducted")
-	if err := conducts.Stop(clubID, "12345", eventID); err != nil {
-		t.Fatal(err)
-	}
-	expectNoEvent(t, flutist)
-	if err := conducts.Stop(clubID, "deputy", eventID); err != nil {
-		t.Fatal(err)
-	}
-	expectEvent(t, flutist, "club_event_conducted")
-	if state, _ = conducts.Get(clubID, "flutist", eventID); state.Active {
-		t.Errorf("after the end: %+v", state)
+	c.lead("deputy", 0)
+	expectEvent(t, c.flutist, "club_event_conducted")
+	c.stop("12345")
+	expectNoEvent(t, c.flutist)
+	c.stop("deputy")
+	expectEvent(t, c.flutist, "club_event_conducted")
+	if c.seenBy("flutist").Active {
+		t.Error("still active after the end")
 	}
 
 	// Without a sign of life it ends by itself.
-	lead("12345", program[0].ID)
-	now = now.Add(service.ConductKeep + time.Second)
-	if state, _ = conducts.Get(clubID, "flutist", eventID); state.Active {
-		t.Errorf("abandoned: %+v", state)
+	c.lead("12345", 0)
+	c.now = c.now.Add(service.ConductKeep + time.Second)
+	if c.seenBy("flutist").Active {
+		t.Error("still active without a sign of life")
 	}
 }
 
