@@ -29,7 +29,6 @@ func Setup(config config.AppConfigDatabase) (*Queries, *sql.DB) {
 		// to match the table collation avoids the mismatch.
 		Collation: "utf8mb4_general_ci",
 	}
-	println(configMysql.FormatDSN())
 	open, err := sql.Open("mysql", configMysql.FormatDSN())
 	if err != nil {
 		return nil, nil
