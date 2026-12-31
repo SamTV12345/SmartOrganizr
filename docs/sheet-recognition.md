@@ -21,6 +21,21 @@ schattige Fotos sind kein Problem. Alles läuft im eigenen Backend, es wird nich
 | `PUT …/score` | `{ musicXml }`: von Hand korrigierte Fassung → 204; 409, solange gelesen wird |
 | `DELETE …/score` | entfernt die gelesenen Noten |
 
+## Stimmen aus dem Notenarchiv
+
+Für Stimmen des Vereins gibt es dieselben vier Endpunkte unter
+`/v1/clubs/{club}/scores/{werk}/parts/{stimme}/notes`. Lesen lassen, korrigieren und entfernen dürfen
+Leitung und Co-Leitung, ansehen, transponieren, anhören und spielen jedes Mitglied.
+
+- **Alle Stimmen lesen** (`ui/src/components/club/PartNotes.tsx`) schickt die PDFs aller noch nicht
+  gelesenen Stimmen nacheinander an den Server. Der arbeitet sie der Reihe nach ab.
+- Jede Stimme hat eine eigene Seite (`ui/src/pages/PartNotesView.tsx`). Im Spielmodus schaltet derselbe
+  Knopf wie bei eigenen Stücken zwischen PDF und gelesenen Noten um, auch im Programm eines Termins.
+- Wofür die Noten geschrieben sind, kommt aus dem Namen der Stimme („Klarinette in B“). Bis jemand
+  etwas auswählt, bleibt alles wie gedruckt.
+- Im Browser steht der Schlüssel aus `ui/src/player/notePdf.ts` für ein Notenblatt, egal ob eigenes
+  Stück oder Stimme. Tempo, Anmerkungen, Transponieren und Offline-Kopien benutzen denselben.
+
 ## Spielen und Transponieren
 
 - **Spielmodus** (`ui/src/pages/PlayerView.tsx`, `ui/src/score/ScorePages.tsx`): Stücke ohne PDF
@@ -70,7 +85,7 @@ Pfeiltasten wählen und verschieben, Entf löscht, Strg+Z macht rückgängig.
 - Das Tempo ist das gespeicherte Tempo des Stücks und gilt auch fürs Metronom. Gezählt wird in
   Vierteln, bei 2/2 in Halben, bei 6/8 in punktierten Vierteln.
 
-Tabelle `note_score`, verschwindet mit dem Stück. Schlägt ein neuer Versuch fehl, bleibt das letzte
+Tabelle `note_score` mit der ID des Stücks oder der Stimme, verschwindet mit ihnen. Schlägt ein neuer Versuch fehl, bleibt das letzte
 gute Ergebnis stehen. Nach einem Neustart gelten laufende Aufträge als fehlgeschlagen.
 
 ## Erkennung (`api_go/omr`)

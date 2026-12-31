@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { dismissSyncError, useSyncStatus } from "@/src/offline/syncStore";
 import { useAppUpdateAvailable } from "@/src/offline/appUpdateStore";
-import { dismissEventReminder, useEventReminder } from "@/src/notifications/reminderStore";
+import { dismissEventReminder, type EventReminder, useEventReminder } from "@/src/notifications/reminderStore";
 import { Link } from "react-router-dom";
 
 const SYNC_ERROR_AUTOHIDE_MS = 8000;
@@ -46,17 +46,7 @@ export const AppStatusToasts = () => {
                     </button>
                 </div>
             )}
-            {reminder && (
-                <div role="status" className="flex items-center gap-3 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground shadow-lg" data-testid="reminder-toast">
-                    <span>{t("reminders.toast", { summary: reminder.summary })}</span>
-                    <Link to="/dashboard" onClick={dismissEventReminder} className="font-semibold underline">
-                        {t("reminders.answer")}
-                    </Link>
-                    <button type="button" onClick={dismissEventReminder} aria-label={String(t("offline.dismiss"))} className="cursor-pointer font-bold">
-                        ×
-                    </button>
-                </div>
-            )}
+            {reminder && <EventToast reminder={reminder} />}
             {updateAvailable && (
                 <div role="status" className="flex items-center gap-3 rounded-md bg-hero-deep px-4 py-2 text-sm text-white shadow-lg">
                     <span>{t("offline.updateAvailable")}</span>
@@ -65,6 +55,26 @@ export const AppStatusToasts = () => {
                     </Button>
                 </div>
             )}
+        </div>
+    );
+};
+
+const EventToast = ({ reminder }: { reminder: EventReminder }) => {
+    const { t } = useTranslation();
+    const conducting = reminder.kind === "conducting";
+    return (
+        <div role="status" className="flex items-center gap-3 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground shadow-lg" data-testid="reminder-toast">
+            <span>{t(conducting ? "conduct.toast" : "reminders.toast", { summary: reminder.summary })}</span>
+            <Link
+                to={conducting ? `/play/event/${reminder.clubId}/${reminder.eventId}` : "/dashboard"}
+                onClick={dismissEventReminder}
+                className="font-semibold underline"
+            >
+                {t(conducting ? "conduct.join" : "reminders.answer")}
+            </Link>
+            <button type="button" onClick={dismissEventReminder} aria-label={String(t("offline.dismiss"))} className="cursor-pointer font-bold">
+                ×
+            </button>
         </div>
     );
 };

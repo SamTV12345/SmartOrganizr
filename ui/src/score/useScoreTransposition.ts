@@ -1,32 +1,42 @@
 import { useCallback, useMemo, useState } from "react"
+import type { Transposition } from "@/src/player/practice/tuning"
+import { parsePartName } from "@/src/scoreSplit/partName"
 import { NO_TRANSPOSITION, type ScoreTransposition } from "./transpose"
 
-const storageKey = (noteId: string) => `smartorganizr.score.transposition.${noteId}`
+const storageKey = (sheetKey: string) => `smartorganizr.score.transposition.${sheetKey}`
 
-const read = (noteId: string | undefined): ScoreTransposition => {
+/** What was chosen on this device, otherwise the sheet as printed. */
+export const readTransposition = (sheetKey: string | undefined, written: Transposition): ScoreTransposition => {
+    const asPrinted = { ...NO_TRANSPOSITION, from: written, to: written }
     try {
-        const saved = noteId && window.localStorage.getItem(storageKey(noteId))
-        return saved ? { ...NO_TRANSPOSITION, ...JSON.parse(saved) } : NO_TRANSPOSITION
+        const saved = sheetKey && window.localStorage.getItem(storageKey(sheetKey))
+        return saved ? { ...asPrinted, ...JSON.parse(saved) } : asPrinted
     } catch {
-        return NO_TRANSPOSITION
+        return asPrinted
     }
 }
 
-/** The transposition of a piece, remembered on this device. */
-export const useScoreTransposition = (noteId: string | undefined) => {
-    const [state, setState] = useState(() => ({ noteId, value: read(noteId) }))
-    const current = useMemo(() => (state.noteId === noteId ? state.value : read(noteId)), [state, noteId])
+const WRITTEN_FOR: Record<string, Transposition> = { b: "bb", es: "eb", f: "f" }
+
+/** "2. Klarinette in B" is written for a B flat instrument. */
+export const writtenFor = (sheet: { partName?: string } | undefined): Transposition =>
+    WRITTEN_FOR[(sheet?.partName && parsePartName(sheet.partName)?.pitch) || ""] ?? "concert"
+
+/** The transposition of a sheet, remembered on this device. Until one is chosen it is shown as printed. */
+export const useScoreTransposition = (sheetKey: string | undefined, written: Transposition = "concert") => {
+    const [state, setState] = useState(() => ({ sheetKey, written, value: readTransposition(sheetKey, written) }))
+    const current = useMemo(() => (state.sheetKey === sheetKey && state.written === written ? state.value : readTransposition(sheetKey, written)), [state, sheetKey, written])
 
     const change = useCallback(
         (value: ScoreTransposition) => {
-            setState({ noteId, value })
+            setState({ sheetKey, written, value })
             try {
-                if (noteId) window.localStorage.setItem(storageKey(noteId), JSON.stringify(value))
+                if (sheetKey) window.localStorage.setItem(storageKey(sheetKey), JSON.stringify(value))
             } catch {
                 /* private mode: applies until the page is left */
             }
         },
-        [noteId],
+        [sheetKey, written],
     )
     return [current, change] as const
 }

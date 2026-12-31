@@ -184,7 +184,8 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	var clubSubstituteService = service.NewClubSubstituteService(queries, clubMemberService, &mailService, config.App.URL)
 
 	noteService.FolderService = &folderService
-	var noteScoreService = service.NewNoteScoreService(queries, service.NewSheetReader(config.OMR.Models))
+	var conductService = service.NewConductService(queries, &clubEventService)
+	var noteScoreService = service.NewNoteScoreService(queries, clubMemberService, service.NewSheetReader(config.OMR.Models))
 
 	var textService = service.NewTextService(service.NewPhotoReader(config.OMR.Models))
 
@@ -225,6 +226,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		SetLocal[service.ClubScoreService](c, constants.ClubScoreService, clubScoreService)
 		SetLocal[service.AnnotationService](c, constants.AnnotationService, annotationService)
 		SetLocal[service.NoteTempoService](c, constants.NoteTempoService, noteTempoService)
+		SetLocal[*service.ConductService](c, constants.ConductService, conductService)
 		SetLocal[*service.NoteScoreService](c, constants.NoteScoreService, noteScoreService)
 		SetLocal[*service.PushService](c, constants.PushService, pushService)
 		SetLocal[*service.TextService](c, constants.TextService, textService)
@@ -365,6 +367,9 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Get("/:clubId/events/:eventId/program", controllers.GetClubEventProgram)
 		r.Put("/:clubId/events/:eventId/program", controllers.ReplaceClubEventProgram)
 		r.Get("/:clubId/events/:eventId/program/playlist", controllers.GetClubEventPlaylist)
+		r.Get("/:clubId/events/:eventId/conduct", controllers.GetConduct)
+		r.Put("/:clubId/events/:eventId/conduct", controllers.PutConduct)
+		r.Delete("/:clubId/events/:eventId/conduct", controllers.DeleteConduct)
 		r.Get("/:clubId/events/:eventId/rehearsal-hints", controllers.ListRehearsalHints)
 		r.Post("/:clubId/events/:eventId/rehearsal-hints", controllers.CreateRehearsalHint)
 		// "/order" must be registered before the "/:hintId" param route
@@ -391,6 +396,10 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Patch("/:clubId/scores/:scoreId/parts/:partId", controllers.UpdateClubScorePart)
 		r.Delete("/:clubId/scores/:scoreId/parts/:partId", controllers.DeleteClubScorePart)
 		r.Get("/:clubId/scores/:scoreId/parts/:partId/pdf", controllers.GetClubScorePartPDF)
+		r.Get("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.GetPartScore)
+		r.Post("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.PostPartScore)
+		r.Put("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.PutPartScore)
+		r.Delete("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.DeletePartScore)
 		r.Put("/:clubId/scores/:scoreId/choice", controllers.ChooseClubScorePart)
 		// "/absences/overview" must be registered before the "/absences/:absenceId" param route
 		r.Get("/:clubId/absences/overview", controllers.ListClubAbsences)

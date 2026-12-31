@@ -2,6 +2,7 @@ package tests
 
 import (
 	"api_go/controllers/dto"
+	"api_go/db"
 	"api_go/omr"
 	"api_go/service"
 	"bytes"
@@ -11,6 +12,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -51,8 +53,12 @@ func createPiece(t *testing.T, app *fiber.App) string {
 	return note.Id
 }
 
-func scoreURL(noteID string) string {
-	return "http://localhost/api/v1/elements/notes/" + noteID + "/score"
+// scoreURL takes the id of a piece or the path to a club's part.
+func scoreURL(id string) string {
+	if strings.HasPrefix(id, "clubs/") {
+		return "http://localhost/api/v1/" + id + "/notes"
+	}
+	return "http://localhost/api/v1/elements/notes/" + id + "/score"
 }
 
 func postScore(t *testing.T, app *fiber.App, noteID string, files ...string) int {
@@ -200,7 +206,7 @@ func TestNoteScoreInterruptedByRestart(t *testing.T) {
 	if status := postScore(t, app, note, jpegPage); status != http.StatusServiceUnavailable {
 		t.Errorf("no networks: %d", status)
 	}
-	if _, err := testQueries.InsertRunningNoteScore(t.Context(), note); err != nil {
+	if _, err := testQueries.InsertRunningNoteScore(t.Context(), db.InsertRunningNoteScoreParams{ID: note, NoteID: db.NewSQLNullString(note)}); err != nil {
 		t.Fatal(err)
 	}
 	if score := getScore(t, SetupTest(t), note); score.Status != "FAILED" {
@@ -269,5 +275,77 @@ func TestNoteScoreCorrection(t *testing.T) {
 	}
 	if status := putScore(t, app, note, corrected); status != http.StatusNotFound {
 		t.Errorf("someone else's piece: %d", status)
+	}
+}
+
+func TestPartScore(t *testing.T) {
+	const corrected = `<score-partwise version="4.0"><part id="P1"/></score-partwise>`
+	useReader(t, func([][]byte) (string, error) { return xmlScore, nil })
+	app := SetupTest(t)
+	clubID := createClubForTest(t, app)
+	piece := createScore(t, app, clubID, "Alte Kameraden")
+	uploaded := decodeJSON[score](t, uploadPart(t, app, clubID, piece.ID, "1. Horn in F", "", []byte(testPartPDF)), http.StatusOK)
+	other := createScore(t, app, clubID, "Florentiner Marsch")
+	path := "clubs/" + clubID + "/scores/" + piece.ID + "/parts/" + uploaded.Parts[0].ID
+
+	type archive struct {
+		CanReadNotes bool
+		Parts        []struct {
+			HasNotes    bool
+			NotesStatus string
+		}
+	}
+	inArchive := func() archive {
+		return decodeJSON[archive](t, doRequest(t, app, "GET", "http://localhost/api/v1/clubs/"+clubID+"/scores/"+piece.ID), http.StatusOK)
+	}
+	if a := inArchive(); !a.CanReadNotes || a.Parts[0].HasNotes || a.Parts[0].NotesStatus != "" {
+		t.Errorf("before: %+v", a)
+	}
+	if status := postScore(t, app, path, jpegPage); status != http.StatusAccepted {
+		t.Fatalf("start: %d", status)
+	}
+	if got := waitForScore(t, app, path); got.MusicXML != xmlScore {
+		t.Fatalf("after: %+v", got)
+	}
+	if a := inArchive(); !a.Parts[0].HasNotes || a.Parts[0].NotesStatus != "DONE" {
+		t.Errorf("after: %+v", a)
+	}
+	if status := putScore(t, app, path, corrected); status != http.StatusNoContent {
+		t.Errorf("correct: %d", status)
+	}
+	wrong := "clubs/" + clubID + "/scores/" + other.ID + "/parts/" + uploaded.Parts[0].ID
+	if res := doRequest(t, app, "GET", scoreURL(wrong)); res.StatusCode != http.StatusNotFound {
+		t.Errorf("part of another piece: %d", res.StatusCode)
+	}
+
+	// Plain members see the notes, but do not change them for everybody.
+	if _, err := testDB.Exec("UPDATE club_participant SET role = 'MITGLIED' WHERE club_id = ?", clubID); err != nil {
+		t.Fatal(err)
+	}
+	if got := getScore(t, app, path); got.MusicXML != corrected {
+		t.Errorf("member: %+v", got)
+	}
+	if status := postScore(t, app, path, jpegPage); status != http.StatusForbidden {
+		t.Errorf("member reads: %d", status)
+	}
+	if status := putScore(t, app, path, corrected); status != http.StatusForbidden {
+		t.Errorf("member corrects: %d", status)
+	}
+	if res := doRequest(t, app, "DELETE", scoreURL(path)); res.StatusCode != http.StatusForbidden {
+		t.Errorf("member deletes: %d", res.StatusCode)
+	}
+	if _, err := testDB.Exec("DELETE FROM club_participant WHERE club_id = ?", clubID); err != nil {
+		t.Fatal(err)
+	}
+	if res := doRequest(t, app, "GET", scoreURL(path)); res.StatusCode != http.StatusForbidden {
+		t.Errorf("stranger: %d", res.StatusCode)
+	}
+
+	// The notes go with their part.
+	if _, err := testDB.Exec("DELETE FROM club_score_part"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := testQueries.GetNoteScore(t.Context(), uploaded.Parts[0].ID); err == nil {
+		t.Error("notes still there")
 	}
 }

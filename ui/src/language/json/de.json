@@ -940,6 +940,17 @@
     "timeout": "Das Lesen hat zu lange gedauert. Versuche es mit weniger Seiten.",
     "failed": "Die Noten konnten nicht gelesen werden. Versuche es mit einem schärferen Foto."
   },
+  "conduct": {
+    "start": "Dirigieren: Alle öffnen dasselbe Stück",
+    "stop": "Dirigieren beenden",
+    "takeOver": "Dirigieren übernehmen von {{name}}",
+    "conducting": "Du dirigierst",
+    "following": "Du folgst {{name}}",
+    "follow": "{{name}} folgen",
+    "somebody": "der Leitung",
+    "toast": "„{{summary}}“ wird gerade dirigiert.",
+    "join": "Mitspielen"
+  },
   "scoreView": {
     "export": "Exportieren",
     "exportHint": "Als MusicXML speichern, zum Beispiel für MuseScore",
@@ -1276,6 +1287,19 @@
     "cancel": "Abbrechen",
     "deleteScore": "Werk löschen",
     "deleteConfirm": "Werk mit allen Stimmen löschen?"
+  },
+  "partNotes": {
+    "show": "Noten",
+    "read": "Noten lesen",
+    "reading": "Wird gelesen",
+    "readAll": "Alle Stimmen lesen",
+    "readAllHint": "Einmal gelesen, kann jedes Mitglied die Noten für sein Instrument transponieren, anhören und spielen. Dauert etwa eine halbe Minute pro Seite.",
+    "sending": "Stimme {{current}} von {{total}} wird übertragen. Bitte bleib so lange hier.",
+    "sendFailed": "Nicht übertragen: {{names}}",
+    "none": "Diese Stimme wurde noch nicht gelesen. Das können die Leitungen des Vereins im Notenarchiv machen.",
+    "notFound": "Stimme nicht gefunden",
+    "back": "Zum Notenarchiv",
+    "original": "Im Spielmodus öffnen"
   },
   "scoreSplit": {
     "start": "Sammel-PDF aufteilen",

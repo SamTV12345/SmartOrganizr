@@ -133,8 +133,12 @@ test("the service worker shows a message and replaces the one before", async ({ 
         page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title} | ${n.body} | ${n.data.url}`));
 
     const event = { type: "club_event_created", language: "de", text: "Probe", club: "Musikverein", url: "/ui/clubs/1?section=termine&event=2", tag: "event-2" };
-    await deliver(event);
-    await expect.poll(shown).toEqual(["Neuer Termin: Probe | Musikverein | /ui/clubs/1?section=termine&event=2"]);
-    await deliver({ ...event, type: "club_event_cancelled" });
-    await expect.poll(shown).toEqual(["Abgesagt: Probe | Musikverein | /ui/clubs/1?section=termine&event=2"]);
+    // The browser drops a message while the worker is still starting, without telling.
+    const deliverUntil = (data: object, expected: string) =>
+        expect(async () => {
+            await deliver(data);
+            await expect.poll(shown, { timeout: 1500 }).toEqual([expected]);
+        }).toPass({ timeout: 15_000 });
+    await deliverUntil(event, "Neuer Termin: Probe | Musikverein | /ui/clubs/1?section=termine&event=2");
+    await deliverUntil({ ...event, type: "club_event_cancelled" }, "Abgesagt: Probe | Musikverein | /ui/clubs/1?section=termine&event=2");
 });

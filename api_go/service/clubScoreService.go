@@ -98,6 +98,7 @@ func (s *ClubScoreService) Get(clubID, userID, scoreID string) (dto.ClubScoreDto
 		parts = append(parts, dto.ClubScorePartDto{
 			ID: p.ID, ScoreID: p.ScoreID, Name: p.Name, SectionID: nullStringPtr(p.SectionFk),
 			SectionName: nullStringPtr(p.SectionName), Position: int(p.Position), SizeBytes: p.SizeBytes,
+			HasNotes: p.HasNotes, NotesStatus: p.NotesStatus,
 		})
 	}
 	return dto.ClubScoreDto{

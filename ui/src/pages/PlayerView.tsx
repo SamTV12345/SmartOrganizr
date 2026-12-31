@@ -41,13 +41,16 @@ import { emptyPage, PEN_COLORS, type PageAnnotations, type Tool } from "@/src/pl
 import { BeatIndicator } from "@/src/player/practice/BeatIndicator"
 import { PracticePanel, type PracticePrefs } from "@/src/player/practice/PracticePanel"
 import { DEFAULT_A4 } from "@/src/player/practice/tuning"
-import { useScores, scoreNoteId } from "@/src/player/useScores"
+import { ConductButton, ConductStatus } from "@/src/player/ConductStatus"
+import { ToolbarButton } from "@/src/player/ToolbarButton"
+import { useConduct } from "@/src/player/useConduct"
+import { useScores, itemSheetKey } from "@/src/player/useScores"
 import { DEFAULT_SCORE_ZOOM, ScorePanel } from "@/src/score/ScorePanel"
 import { ListenPanel } from "@/src/score/ListenPanel"
 import { ScorePages } from "@/src/score/ScorePages"
 import { transposeMusicXml } from "@/src/score/transpose"
 import { useScorePlayback } from "@/src/score/useScorePlayback"
-import { useScoreTransposition } from "@/src/score/useScoreTransposition"
+import { useScoreTransposition, writtenFor } from "@/src/score/useScoreTransposition"
 import { useMetronome } from "@/src/player/practice/useMetronome"
 import { formatBytes } from "@/src/utils/formatBytes"
 import { $api } from "@/src/api/client"
@@ -100,7 +103,8 @@ const PREFS_KEY = "smartorganizr.player.prefs"
 const positionKey = (source: PlaylistSource) => `smartorganizr.player.pos.${sourceKey(source)}`
 
 const useSource = (): PlaylistSource | undefined => {
-    const { kind, id, eventId } = useParams()
+    const { kind, id, eventId, clubId, scoreId, partId } = useParams()
+    if (clubId && scoreId && partId) return { kind: "part", clubId, scoreId, partId }
     if (kind === "note" && id) return { kind: "note", noteId: id }
     if (kind === "concert" && id) return { kind: "concert", concertId: id }
     if (kind === "event" && id && eventId) return { kind: "event", clubId: id, eventId }
@@ -233,8 +237,8 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     const [scorePageCounts, setScorePageCounts] = useState<Record<string, number>>({})
     const showsScore = useCallback(
         (item: PlayItem | undefined) => {
-            const noteId = scoreNoteId(item)
-            return !!noteId && !!scores[noteId] && (prefs.readNotes || !item?.pdfAvailable)
+            const key = itemSheetKey(item)
+            return !!key && !!scores[key] && (prefs.readNotes || !item?.pdfAvailable)
         },
         [scores, prefs.readNotes],
     )
@@ -255,10 +259,10 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     const current = items[position.piece]
     const currentDoc = current?.pdfKey ? docs[current.pdfKey] : undefined
 
-    const currentNoteId = scoreNoteId(current)
-    const currentScore = currentNoteId ? scores[currentNoteId] : null
+    const currentSheet = itemSheetKey(current)
+    const currentScore = currentSheet ? scores[currentSheet] : null
     const scoreShown = showsScore(current)
-    const [transposition, setTransposition] = useScoreTransposition(currentNoteId)
+    const [transposition, setTransposition] = useScoreTransposition(currentSheet, writtenFor(current))
     const musicXml = useMemo(
         () => (scoreShown && currentScore ? transposeMusicXml(currentScore, transposition) : undefined),
         [scoreShown, currentScore, transposition],
@@ -291,7 +295,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
     const [practiceOpen, setPracticeOpen] = useState(false)
 
     // The read notes can also be heard; the pages turn along.
-    const playback = useScorePlayback(currentNoteId, scoreShown && currentScore ? currentScore : undefined, transposition, metronome.tempo.bpm)
+    const playback = useScorePlayback(currentSheet, scoreShown && currentScore ? currentScore : undefined, transposition, metronome.tempo.bpm)
     const [listenOpen, setListenOpen] = useState(false)
 
     // Load the current piece and prefetch the next one so the turn into it is instant.
@@ -330,6 +334,17 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         setAtEnd(false)
         setSetlistOpen(false)
     }
+
+    // In the program of an event somebody can lead: the others open the same piece.
+    const openEntry = useCallback(
+        (entryId: string) => {
+            const piece = items.findIndex((item) => item.key === entryId)
+            if (piece >= 0 && piece !== position.piece) jumpTo(piece)
+            return piece >= 0
+        },
+        [items, position.piece],
+    )
+    const conduct = useConduct(source, current, openEntry)
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -381,7 +396,8 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         else void document.documentElement.requestFullscreen?.().catch(() => undefined)
     }
 
-    const close = () => {
+    const close = async () => {
+        await conduct.leave()
         if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
         if (window.history.length > 1) navigate(-1)
         else navigate("/dashboard")
@@ -461,7 +477,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                 </div>
             )
         }
-        if (!current.pdfAvailable && currentNoteId && currentScore === undefined) {
+        if (!current.pdfAvailable && currentSheet && currentScore === undefined) {
             return <CenteredMessage icon={<Loader2 className="h-8 w-8 animate-spin" />} text={current.title} />
         }
         if (!current.pdfAvailable || !current.pdfKey || currentDoc?.status === "error") {
@@ -611,6 +627,8 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                 </button>
             )}
 
+            <ConductStatus conduct={conduct} passive={annotating} />
+
             {/* Progress through the whole setlist — always visible, never in the way. */}
             <div className="h-1 w-full bg-black/10">
                 <div className="h-full bg-primary transition-[width]" style={{ width: `${progress(position, pageCounts) * 100}%` }} />
@@ -623,7 +641,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                     onPointerDown={(e) => e.stopPropagation()}
                     onPointerUp={(e) => e.stopPropagation()}
                 >
-                    <ToolbarButton label={t("player.close")} onClick={close}>
+                    <ToolbarButton label={t("player.close")} onClick={() => void close()}>
                         <ArrowLeft className="h-5 w-5" />
                     </ToolbarButton>
                     <div className="min-w-0 flex-1">
@@ -657,6 +675,7 @@ const Player = ({ source }: { source: PlaylistSource }) => {
                             <span className="truncate">{current.partName}</span>
                         </button>
                     )}
+                    <ConductButton conduct={conduct} />
                     {current && (
                         <ToolbarButton
                             label={t("practiceTools.title")}
@@ -868,18 +887,6 @@ const Player = ({ source }: { source: PlaylistSource }) => {
         </div>
     )
 }
-
-const ToolbarButton = ({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) => (
-    <button
-        type="button"
-        title={label}
-        aria-label={label}
-        onClick={onClick}
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-        {children}
-    </button>
-)
 
 const OfflineButton = ({
     state,
