@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { http as axios } from "@/src/api/client"
-import { apiURL } from "@/src/Keycloak"
+import { notesUrl } from "@/src/player/notePdf"
 
 const SAVE_DELAY_MS = 600
 
 export type DraftState = "unchanged" | "saving" | "saved" | "failed"
 
-/** Corrections of the notes of a piece: shown at once, saved shortly after, one after the other. */
-export const useScoreDraft = (noteId: string, saved: string) => {
+/** Corrections of the notes of a sheet (see notePdf.ts): shown at once, saved shortly after, one after the other. */
+export const useScoreDraft = (sheetKey: string, saved: string) => {
     const queryClient = useQueryClient()
     const [draft, setDraft] = useState<string>()
     const [history, setHistory] = useState<string[]>([])
@@ -25,20 +25,20 @@ export const useScoreDraft = (noteId: string, saved: string) => {
             const next = waiting.current
             if (next === undefined) return
             try {
-                await axios.put(`${apiURL}/v1/elements/notes/${noteId}/score`, { musicXml: next })
+                await axios.put(notesUrl(sheetKey), { musicXml: next })
             } catch {
                 setState("failed")
                 return
             }
-            queryClient.setQueryData(["note-score", noteId], (score: object | undefined) => score && { ...score, musicXml: next })
-            queryClient.setQueryData(["note-score-xml", noteId], next)
+            queryClient.setQueryData(["note-score", sheetKey], (score: object | undefined) => score && { ...score, musicXml: next })
+            queryClient.setQueryData(["note-score-xml", sheetKey], next)
             // Something newer may have come up in the meantime; it is saved next.
             if (waiting.current !== next) return
             waiting.current = undefined
             setDraft(undefined)
             setState("saved")
         })
-    }, [noteId, queryClient])
+    }, [sheetKey, queryClient])
 
     const show = (next: string) => {
         waiting.current = next

@@ -184,7 +184,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	var clubSubstituteService = service.NewClubSubstituteService(queries, clubMemberService, &mailService, config.App.URL)
 
 	noteService.FolderService = &folderService
-	var noteScoreService = service.NewNoteScoreService(queries, service.NewSheetReader(config.OMR.Models))
+	var noteScoreService = service.NewNoteScoreService(queries, clubMemberService, service.NewSheetReader(config.OMR.Models))
 
 	var textService = service.NewTextService(service.NewPhotoReader(config.OMR.Models))
 
@@ -391,6 +391,10 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Patch("/:clubId/scores/:scoreId/parts/:partId", controllers.UpdateClubScorePart)
 		r.Delete("/:clubId/scores/:scoreId/parts/:partId", controllers.DeleteClubScorePart)
 		r.Get("/:clubId/scores/:scoreId/parts/:partId/pdf", controllers.GetClubScorePartPDF)
+		r.Get("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.GetPartScore)
+		r.Post("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.PostPartScore)
+		r.Put("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.PutPartScore)
+		r.Delete("/:clubId/scores/:scoreId/parts/:partId/notes", controllers.DeletePartScore)
 		r.Put("/:clubId/scores/:scoreId/choice", controllers.ChooseClubScorePart)
 		// "/absences/overview" must be registered before the "/absences/:absenceId" param route
 		r.Get("/:clubId/absences/overview", controllers.ListClubAbsences)

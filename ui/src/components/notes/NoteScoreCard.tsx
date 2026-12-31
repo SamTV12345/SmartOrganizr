@@ -16,10 +16,9 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { http as axios } from "@/src/api/client"
-import { apiURL } from "@/src/Keycloak"
 import { ReadNotes } from "@/src/components/notes/ReadNotes"
 import { isCorrected } from "@/src/score/edit"
-import { fetchNotePdfBlob } from "@/src/player/notePdf"
+import { fetchPdfBlob, notesUrl } from "@/src/player/notePdf"
 import { TooManyPagesError, toPages } from "@/src/utils/sheetPages"
 
 type NoteScore = {
@@ -39,12 +38,22 @@ const problemOf = (score: NoteScore, startError: Error | null) => {
   return score.error === "TIMEOUT" ? "noteScore.timeout" : "noteScore.failed"
 }
 
-/** Reads the notes of a piece from photos or its PDF and shows them freshly drawn. */
-export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: boolean }) => {
+type Props = {
+  /** The piece or the club's part (see notePdf.ts). */
+  sheetKey: string
+  /** Name of the part; it tells which instrument the notes are written for. */
+  partName?: string
+  hasPdf: boolean
+  /** Whether the user may read, correct and remove the notes. */
+  mayEdit: boolean
+}
+
+/** Reads the notes of a sheet from photos or its PDF and shows them freshly drawn. */
+export const NoteScoreCard = ({ sheetKey, partName, hasPdf, mayEdit }: Props) => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const url = `${apiURL}/v1/elements/notes/${noteId}/score`
-  const queryKey = ["note-score", noteId]
+  const url = notesUrl(sheetKey)
+  const queryKey = ["note-score", sheetKey]
 
   const { data: score, isError } = useQuery({
     queryKey,
@@ -52,15 +61,15 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
     refetchInterval: (query) => (query.state.data?.status === "RUNNING" ? 3000 : false),
   })
   const reload = async () => {
-    void queryClient.invalidateQueries({ queryKey: ["note-score-xml", noteId] })
+    void queryClient.invalidateQueries({ queryKey: ["note-score-xml", sheetKey] })
     await queryClient.invalidateQueries({ queryKey })
   }
 
   const start = useMutation({
-    // Without files the PDF of the piece is read.
+    // Without files the PDF of the sheet is read.
     mutationFn: async (files: Blob[]) => {
       const form = new FormData()
-      for (const page of await toPages(files.length > 0 ? files : [await fetchNotePdfBlob(noteId)])) {
+      for (const page of await toPages(files.length > 0 ? files : [await fetchPdfBlob(sheetKey)])) {
         form.append("files", page, "page.jpg")
       }
       return axios.post(url, form)
@@ -72,6 +81,7 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
   if (isError) return <p role="alert" className="text-destructive text-sm">{t("noteScore.loadFailed")}</p>
   // Without the networks there is nothing to offer, but notes read earlier stay visible.
   if (!score || (!score.available && !score.musicXml)) return null
+  if (!mayEdit && !score.musicXml && score.status !== "RUNNING") return <p className="text-muted-foreground text-sm">{t("partNotes.none")}</p>
 
   const running = start.isPending || score.status === "RUNNING"
   return (
@@ -84,9 +94,9 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
         {!score.musicXml && <CardDescription>{t("noteScore.hint")}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-4">
-        {score.musicXml && <ReadNotes noteId={noteId} musicXml={score.musicXml} locked={running} />}
+        {score.musicXml && <ReadNotes sheetKey={sheetKey} partName={partName} musicXml={score.musicXml} locked={running} mayEdit={mayEdit} />}
         {running ? <Progress uploading={start.isPending} /> : <Problem text={problemOf(score, start.error)} />}
-        {score.available && (
+        {score.available && mayEdit && (
           <Actions
             hasPdf={hasPdf}
             hasNotes={!!score.musicXml}

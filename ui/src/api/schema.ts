@@ -3980,6 +3980,124 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recognized notes of a club part (any member) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Score ID */
+                    scoreId: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.NoteScoreDto"];
+                    };
+                };
+            };
+        };
+        /** Replace the recognized notes of a club part with a corrected version (managers) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Score ID */
+                    scoreId: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.NoteScorePutDto"];
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Start reading the notes of a club part (managers) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Score ID */
+                    scoreId: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["postV1Clubs_clubid_scores_scoreid_parts_partid_notes"];
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Remove the recognized notes of a club part (managers) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Club ID */
+                    clubId: string;
+                    /** @description Score ID */
+                    scoreId: string;
+                    /** @description Part ID */
+                    partId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clubs/{clubId}/scores/{scoreId}/parts/{partId}/pdf": {
         parameters: {
             query?: never;
@@ -4650,6 +4768,108 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/v1/elements/notes/{noteId}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recognized notes of a piece as MusicXML, with the status of the recognition */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Note ID */
+                    noteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.NoteScoreDto"];
+                    };
+                };
+            };
+        };
+        /** Replace the recognized notes of a piece with a corrected version */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Note ID */
+                    noteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.NoteScorePutDto"];
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Start reading the notes from photos */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Note ID */
+                    noteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["postV1Clubs_clubid_scores_scoreid_parts_partid_notes"];
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Remove the recognized notes of a piece */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Note ID */
+                    noteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/elements/parentDecks": {
@@ -5726,6 +5946,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/push/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public key for subscribing to push notifications */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.PushKeyDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Store this device for push notifications or change its choices */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Subscription */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.PushSubscriptionPutDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.PushSubscriptionDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/subscriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop push notifications on a device */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID from storing the device */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the printed text on a photo */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description Photo (JPEG or PNG)
+                         */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.TextDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/users": {
         parameters: {
             query?: never;
@@ -6788,6 +7168,8 @@ export interface components {
         };
         "dto.ClubScoreDto": {
             arranger?: string;
+            /** @description CanReadNotes tells whether this server can read notes from the PDFs. */
+            canReadNotes?: boolean;
             composer?: string;
             createdAt: string;
             id: string;
@@ -6799,8 +7181,12 @@ export interface components {
             partId: string;
         };
         "dto.ClubScorePartDto": {
+            /** @description HasNotes: the notes were read from the PDF and can be transposed and played. */
+            hasNotes?: boolean;
             id: string;
             name: string;
+            /** @description NotesStatus is empty (never read), RUNNING, DONE or FAILED. */
+            notesStatus?: string;
             position: number;
             scoreId: string;
             sectionId?: string;
@@ -7055,6 +7441,20 @@ export interface components {
             parentId: string;
             pdfContent?: string;
         };
+        "dto.NoteScoreDto": {
+            /** @description Available tells whether this server can recognize sheet music at all. */
+            available?: boolean;
+            /** @description Error is NO_STAVES, TIMEOUT or FAILED when Status is FAILED. */
+            error?: string;
+            /** @description MusicXML is the last good result, also while Status is RUNNING or FAILED. */
+            musicXml?: string;
+            /** @description Status is empty (never tried), RUNNING, DONE or FAILED. */
+            status?: string;
+            updatedAt?: string;
+        };
+        "dto.NoteScorePutDto": {
+            musicXml?: string;
+        };
         "dto.NoteTempoDto": {
             key: string;
             tempo?: components["schemas"]["dto.TempoDto"];
@@ -7109,6 +7509,21 @@ export interface components {
             body?: string;
             pinned?: boolean;
             title?: string;
+        };
+        "dto.PushKeyDto": {
+            publicKey?: string;
+        };
+        "dto.PushSubscriptionDto": {
+            id?: string;
+        };
+        "dto.PushSubscriptionPutDto": {
+            auth?: string;
+            endpoint?: string;
+            events?: boolean;
+            /** @description Language of the texts, "de" or "en". */
+            language?: string;
+            messages?: boolean;
+            p256dh?: string;
         };
         "dto.RehearsalHintDto": {
             barFrom?: number;
@@ -7229,6 +7644,17 @@ export interface components {
         "dto.TempoDto": {
             beatsPerBar: number;
             bpm: number;
+        };
+        "dto.TextDto": {
+            lines?: components["schemas"]["dto.TextLineDto"][];
+        };
+        "dto.TextLineDto": {
+            confidence?: number;
+            height?: number;
+            text?: string;
+            width?: number;
+            x?: number;
+            y?: number;
         };
         "dto.UnreadByClubDto": {
             clubId?: string;
@@ -7404,6 +7830,17 @@ export interface components {
                 "application/json": components["schemas"]["dto.ClubScorePostDto"];
             };
         };
+        postV1Clubs_clubid_scores_scoreid_parts_partid_notes: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Pages in order (JPEG or PNG)
+                     */
+                    files: string;
+                };
+            };
+        };
         /** @description Item */
         "dto.ClubEquipmentUpsertDto": {
             content: {
@@ -7426,6 +7863,12 @@ export interface components {
         "dto.PinboardPostUpsertDto": {
             content: {
                 "application/json": components["schemas"]["dto.PinboardPostUpsertDto"];
+            };
+        };
+        /** @description Corrected MusicXML */
+        "dto.NoteScorePutDto": {
+            content: {
+                "application/json": components["schemas"]["dto.NoteScorePutDto"];
             };
         };
         /** @description Section payload */

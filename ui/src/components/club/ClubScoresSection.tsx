@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChevronDown, ChevronRight, Eye, FileMusic, Library, Plus, Scissors, Trash2, Upload } from "lucide-react"
 import { downloadPdfBlob, pdfKey } from "@/src/player/notePdf"
 import { formatBytes } from "@/src/utils/formatBytes"
+import { isReading, PartNotesLink, ReadAllParts } from "@/src/components/club/PartNotes"
 import { SplitDialog } from "@/src/scoreSplit/SplitDialog"
 import { guessSectionId, partNameFromFile } from "@/src/utils/ScoreParts"
 
@@ -135,7 +136,12 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
     const [uploading, setUploading] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
 
-    const { data: score } = $api.useQuery("get", "/v1/clubs/{clubId}/scores/{scoreId}", { params: { path: { clubId, scoreId } } })
+    const { data: score } = $api.useQuery(
+        "get",
+        "/v1/clubs/{clubId}/scores/{scoreId}",
+        { params: { path: { clubId, scoreId } } },
+        { refetchInterval: (query) => (query.state.data?.parts?.some(isReading) ? 5000 : false) },
+    )
     const { data: sections } = $api.useQuery("get", "/v1/clubs/{clubId}/sections", { params: { path: { clubId } } })
 
     const refresh = () => {
@@ -248,6 +254,7 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
                                 <span className="text-sm text-muted-foreground">{part.sectionName ?? t("scores.noSection")}</span>
                             )}
                             <span className="w-16 text-right text-xs text-muted-foreground">{formatBytes(part.sizeBytes ?? 0)}</span>
+                            <PartNotesLink clubId={clubId} scoreId={scoreId} part={part} canRead={canEdit && !!score.canReadNotes} />
                             <Button variant="ghost" size="sm" title={t("scores.open")} aria-label={t("scores.open")} onClick={() => part.id && void openPart(part.id)}>
                                 <Eye className="size-4" />
                             </Button>
@@ -266,6 +273,8 @@ const ScoreDetail = ({ clubId, scoreId, canEdit }: { clubId: string; scoreId: st
                     ))}
                 </ul>
             )}
+
+            {canEdit && score?.canReadNotes && <ReadAllParts clubId={clubId} scoreId={scoreId} parts={score.parts ?? []} onSent={refresh} />}
 
             {canEdit && (
                 <div className="space-y-2 rounded-md border border-dashed p-3">
