@@ -11,6 +11,9 @@ import { loadAnnotations } from "@/src/offline/annotationStore"
 import { fetchAnnotationsRemote } from "./useAnnotations"
 import { loadTempo } from "@/src/offline/noteTempoStore"
 import { fetchTempoRemote } from "./practice/useMetronome"
+import { loadScore } from "@/src/offline/scoreStore"
+import { warmScoreDrawing } from "@/src/score/drawScore"
+import { fetchScoreRemote, scoreNoteId } from "./useScores"
 import type { Playlist } from "./usePlaylist"
 
 export type OfflineState =
@@ -49,6 +52,10 @@ export const useOfflineSetlist = (key: string, playlist: Playlist) => {
             // Cache the player's annotations and tempos too, so they show on stage without network.
             await Promise.all(noteIds.map((key) => loadAnnotations(key, fetchAnnotationsRemote).catch(() => undefined)))
             await Promise.all(noteIds.map((key) => loadTempo(key, fetchTempoRemote).catch(() => undefined)))
+            // Notes read from photos, and what is needed to draw them.
+            const own = playlist.items.map(scoreNoteId).filter((id) => id !== undefined)
+            const scores = await Promise.all(own.map((id) => loadScore(id, fetchScoreRemote).catch(() => undefined)))
+            if (scores.some(Boolean)) await warmScoreDrawing()
             setState({ status: "saved", setlist })
         } catch {
             setState({ status: "error" })

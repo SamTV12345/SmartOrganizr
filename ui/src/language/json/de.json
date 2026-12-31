@@ -928,6 +928,21 @@
     "timeout": "Das Lesen hat zu lange gedauert. Versuche es mit weniger Seiten.",
     "failed": "Die Noten konnten nicht gelesen werden. Versuche es mit einem schärferen Foto."
   },
+  "scoreView": {
+    "settings": "Transponieren und Größe",
+    "writtenFor": "Noten geschrieben für",
+    "playedOn": "Du spielst",
+    "octave": "Oktave",
+    "octaveDown": "Eine Oktave tiefer",
+    "octaveUp": "Eine Oktave höher",
+    "size": "Notengröße",
+    "smaller": "Kleiner",
+    "larger": "Größer",
+    "showRead": "Gelesene Noten zeigen",
+    "showPdf": "Original (PDF) zeigen",
+    "transpose": "Transponieren",
+    "transposed": "Transponiert für dein Instrument. Vergleiche die Noten vor dem Spielen mit dem Original."
+  },
   "noteDetail": {
     "notFound": "Stück nicht gefunden",
     "notFoundHint": "Das Stück gibt es nicht oder du hast keinen Zugriff darauf.",

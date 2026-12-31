@@ -20,6 +20,18 @@ schattige Fotos sind kein Problem. Alles läuft im eigenen Backend, es wird nich
 | `POST …/score` | Formular mit `files` (JPEG/PNG, in Reihenfolge) → 202 |
 | `DELETE …/score` | entfernt die gelesenen Noten |
 
+## Spielen und Transponieren
+
+- **Spielmodus** (`ui/src/pages/PlayerView.tsx`, `ui/src/score/ScorePages.tsx`): Stücke ohne PDF
+  zeigen gleich die gelesenen Noten, bei Stücken mit PDF schaltet ein Knopf um. Die Noten werden auf
+  die Bildschirmgröße umbrochen, die Notengröße ist einstellbar. Anmerkungen gibt es nur auf dem
+  PDF, weil sie an einer festen Stelle der Seite hängen.
+- **Transponieren** (`ui/src/score/transpose.ts`): „Noten geschrieben für“ und „Du spielst“
+  (klingend, B, Es, F) ergeben das Intervall, dazu ganze Oktaven. Gerechnet wird im Quintenzirkel,
+  damit aus Fis nicht Ges wird; Tonarten mit mehr als sechs Vorzeichen werden umgedeutet. Die
+  Auswahl gilt je Stück und bleibt im Browser. Die gespeicherten Noten ändern sich nicht.
+- **Offline** (`ui/src/offline/scoreStore.ts`): „Für offline speichern“ nimmt die gelesenen Noten mit.
+
 Tabelle `note_score`, verschwindet mit dem Stück. Schlägt ein neuer Versuch fehl, bleibt das letzte
 gute Ergebnis stehen. Nach einem Neustart gelten laufende Aufträge als fehlgeschlagen.
 
@@ -67,5 +79,6 @@ werden.
 
 `go test ./omr/...` prüft Rechenkern, Zeilensuche und Notensatz; mit gesetztem
 `SMARTORGANIZR_OMR_MODELS` auch ein ganzes Foto (`testdata/trumpet.jpg`), bei dem jede Note stimmen
-muss. `ui/e2e-full/score.spec.ts` geht den ganzen Weg im Browser. Beides läuft in der CI, der
+muss. `ui/e2e-full/score.spec.ts` geht den ganzen Weg im Browser. `ui/e2e/read-notes.spec.ts` prüft
+Spielmodus, Transponieren und Offline. Alles läuft in der CI, der
 Rechenkern zusätzlich auf ARM.
