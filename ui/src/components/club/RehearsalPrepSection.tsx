@@ -129,7 +129,7 @@ const RehearsalPrepSection = ({ clubId, eventId, canManage = false }: Props) => 
                       </span>
                     )}
                   </p>
-                  {hint.text && <p className="whitespace-pre-wrap break-words text-sm">{hint.text}</p>}
+                  {hint.text && <p className="whitespace-pre-wrap wrap-anywhere text-sm">{hint.text}</p>}
                   <div className="flex flex-wrap items-center gap-1">
                     <OpenSheetMusic clubId={clubId} eventId={eventId} hint={hint} />
                     {canManage && (

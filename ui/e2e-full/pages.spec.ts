@@ -47,6 +47,17 @@ const expectCleanText = async (page: Page) => {
     expect(text).not.toMatch(/\b(clubEvents|club|home|sheets|folderPage|messages|inventory)\.[a-z]\w+/);
 };
 
+/** Texts that stick out of their card on the right. */
+const textOutsideOfCards = (page: Page) =>
+    page.locator("main [data-slot=card]").evaluateAll((cards) =>
+        cards.flatMap((card) => {
+            const edge = card.getBoundingClientRect().right + 1;
+            return [...card.querySelectorAll("p, span, h2, h3, a, button")]
+                .filter((el) => el.getBoundingClientRect().right > edge && !el.closest("[class*=overflow-]"))
+                .map((el) => el.textContent?.slice(0, 80));
+        }),
+    );
+
 for (const { name, path, shows } of PAGES) {
     test(`${name}: shows the stored data on desktop and phone`, async ({ page, data }) => {
         await page.goto(`/ui${path(data)}`);
@@ -54,7 +65,10 @@ for (const { name, path, shows } of PAGES) {
         await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
         await expectCleanText(page);
 
+        expect(await textOutsideOfCards(page)).toEqual([]);
+
         await page.setViewportSize({ width: 375, height: 780 });
+        expect(await textOutsideOfCards(page)).toEqual([]);
         const overflow = await page.evaluate(() =>
             Math.max(...[...document.querySelectorAll("main")].map((el) => el.scrollWidth - el.clientWidth)),
         );

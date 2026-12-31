@@ -190,7 +190,7 @@ export const ClubPinboardSection: FC<Props> = ({ clubId, canWrite }) => {
                                 </div>
                             </CardHeader>
                             <CardContent>
-                                <p className="whitespace-pre-wrap text-sm">{post.body}</p>
+                                <p className="whitespace-pre-wrap wrap-anywhere text-sm">{post.body}</p>
                             </CardContent>
                         </Card>
                     ))}

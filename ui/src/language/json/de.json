@@ -987,15 +987,13 @@
     "start": "Start",
     "end": "Ende",
     "time": "Zeit",
-    "geo": "Koordinaten",
     "statusOk": "Zugesagt",
     "statusDeny": "Abgesagt",
     "statusMaybe": "Vielleicht",
     "statusOpen": "Offen",
     "noDescription": "Keine Beschreibung vorhanden.",
     "openLink": "Link zum Termin öffnen",
-    "openInOsm": "In OpenStreetMap öffnen",
-    "noCoordinates": "Keine Koordinaten für Kartenansicht verfügbar."
+    "openInOsm": "In OpenStreetMap öffnen"
   },
   "profilePage": {
     "title": "Profil",

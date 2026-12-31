@@ -8,6 +8,7 @@ import {
 import { EventModel, StatusModel, convertStatusModelToIcon } from "@/src/models/EventModel";
 import { Button } from "@/components/ui/button";
 import { useDateFormat } from "@/src/hooks/useDateFormat";
+import { splitLink } from "@/src/utils/splitLink";
 import { useTranslation } from "react-i18next";
 
 type EventDetailDialogProps = {
@@ -40,39 +41,43 @@ export const EventDetailDialog = ({ event, open, onOpenChange }: EventDetailDial
     const { formatDateTime } = useDateFormat();
     const lat = event?.geoDateX;
     const lon = event?.geoDateY;
+    const { text, link } = splitLink(event?.description);
+    const url = event?.url || link;
     const hasCoordinates = typeof lat === "number" && typeof lon === "number";
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-3xl">
+            <DialogContent className={hasCoordinates ? "sm:max-w-3xl" : undefined}>
                 {!event ? null : (
                     <>
                         <DialogHeader>
-                            <DialogTitle className="grid grid-cols-[1fr_auto] items-start gap-3">
-                                <span className="break-words">{event.summary}</span>
-                                {convertStatusModelToIcon(event.status)}
-                            </DialogTitle>
-                            <DialogDescription>{event.description || t("events.noDescription")}</DialogDescription>
+                            <DialogTitle className="pr-8">{event.summary}</DialogTitle>
+                            <DialogDescription>{text || t("events.noDescription")}</DialogDescription>
                         </DialogHeader>
 
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className={hasCoordinates ? "grid grid-cols-1 gap-4 md:grid-cols-2" : undefined}>
                             <div className="space-y-2 rounded-lg border p-4 text-sm">
                                 <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
                                     <span className="text-muted-foreground">{t("events.status")}</span>
-                                    <span>{t(STATUS_KEYS[event.status])}</span>
-                                    <span className="text-muted-foreground">{t("events.location")}</span>
-                                    <span>{event.location || "-"}</span>
+                                    <span className="flex items-center gap-2 [&>svg]:size-4">
+                                        {convertStatusModelToIcon(event.status)}
+                                        {t(STATUS_KEYS[event.status])}
+                                    </span>
+                                    {event.location && (
+                                        <>
+                                            <span className="text-muted-foreground">{t("events.location")}</span>
+                                            <span className="wrap-anywhere">{event.location}</span>
+                                        </>
+                                    )}
                                     <span className="text-muted-foreground">{t("events.start")}</span>
                                     <span>{event.startDate ? formatDateTime(event.startDate) : "-"}</span>
                                     <span className="text-muted-foreground">{t("events.end")}</span>
                                     <span>{event.endDate ? formatDateTime(event.endDate) : "-"}</span>
-                                    <span className="text-muted-foreground">{t("events.geo")}</span>
-                                    <span>{hasCoordinates ? `${lat}, ${lon}` : "-"}</span>
                                 </div>
 
-                                {event.url ? (
+                                {url ? (
                                     <Button
-                                        render={<a href={event.url} target="_blank" rel="noreferrer" />}
+                                        render={<a href={url} target="_blank" rel="noreferrer" />}
                                         variant="outline"
                                         className="mt-2 w-full"
                                     >
@@ -81,29 +86,23 @@ export const EventDetailDialog = ({ event, open, onOpenChange }: EventDetailDial
                                 ) : null}
                             </div>
 
-                            <div className="space-y-2 rounded-lg border p-2">
-                                {hasCoordinates ? (
-                                    <>
-                                        <iframe
-                                            title="OpenStreetMap"
-                                            src={createOsmEmbedUrl(lat, lon)}
-                                            className="h-72 w-full rounded-md border"
-                                            loading="lazy"
-                                        />
-                                        <Button
-                                            render={<a href={createOsmLink(lat, lon)} target="_blank" rel="noreferrer" />}
-                                            variant="secondary"
-                                            className="w-full"
-                                        >
-                                            {t("events.openInOsm")}
-                                        </Button>
-                                    </>
-                                ) : (
-                                    <div className="text-muted-foreground flex h-72 items-center justify-center text-sm">
-                                        {t("events.noCoordinates")}
-                                    </div>
-                                )}
-                            </div>
+                            {hasCoordinates && (
+                                <div className="space-y-2 rounded-lg border p-2">
+                                    <iframe
+                                        title="OpenStreetMap"
+                                        src={createOsmEmbedUrl(lat, lon)}
+                                        className="h-72 w-full rounded-md border"
+                                        loading="lazy"
+                                    />
+                                    <Button
+                                        render={<a href={createOsmLink(lat, lon)} target="_blank" rel="noreferrer" />}
+                                        variant="secondary"
+                                        className="w-full"
+                                    >
+                                        {t("events.openInOsm")}
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                     </>
                 )}
