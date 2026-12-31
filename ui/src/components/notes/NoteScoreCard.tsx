@@ -30,11 +30,18 @@ type NoteScore = {
 
 const byName = (a: File, b: File) => a.name.localeCompare(b.name, undefined, { numeric: true })
 
+/** What went wrong, as a key of the translations. */
+const problemOf = (score: NoteScore, startError: Error | null) => {
+  if (startError) return startError instanceof TooManyPagesError ? "noteScore.tooMany" : "noteScore.startFailed"
+  if (score.status !== "FAILED") return undefined
+  if (score.error === "NO_STAVES") return "noteScore.noStaves"
+  return score.error === "TIMEOUT" ? "noteScore.timeout" : "noteScore.failed"
+}
+
 /** Reads the notes of a piece from photos or its PDF and shows them freshly drawn. */
 export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: boolean }) => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const input = useRef<HTMLInputElement>(null)
   const url = `${apiURL}/v1/elements/notes/${noteId}/score`
   const queryKey = ["note-score", noteId]
 
@@ -58,28 +65,11 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
   })
   const remove = useMutation({ mutationFn: () => axios.delete(url), onSettled: reload })
 
-  const onPhotos = (e: ChangeEvent<HTMLInputElement>) => {
-    const photos = Array.from(e.target.files ?? []).sort(byName)
-    e.target.value = "" // so the same photo can be chosen again
-    if (photos.length > 0) start.mutate(photos)
-  }
-
   if (isError) return <p role="alert" className="text-destructive text-sm">{t("noteScore.loadFailed")}</p>
-  // Without the recognition service there is nothing to offer, but notes read earlier stay visible.
+  // Without the networks there is nothing to offer, but notes read earlier stay visible.
   if (!score || (!score.available && !score.musicXml)) return null
 
-  // Only what has arrived at the server goes on when the page is left.
-  const uploading = start.isPending
-  const running = uploading || score.status === "RUNNING"
-  const failure = () => {
-    if (start.error instanceof TooManyPagesError) return t("noteScore.tooMany")
-    if (start.isError) return t("noteScore.startFailed")
-    if (score.status !== "FAILED") return undefined
-    if (score.error === "NO_STAVES") return t("noteScore.noStaves")
-    return score.error === "TIMEOUT" ? t("noteScore.timeout") : t("noteScore.failed")
-  }
-  const problem = running ? undefined : failure()
-
+  const running = start.isPending || score.status === "RUNNING"
   return (
     <Card>
       <CardHeader>
@@ -91,59 +81,98 @@ export const NoteScoreCard = ({ noteId, hasPdf }: { noteId: string; hasPdf: bool
       </CardHeader>
       <CardContent className="space-y-4">
         {score.musicXml && <MusicXmlView musicXml={score.musicXml} label={t("noteScore.title")} />}
-        {running && (
-          <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="size-4 shrink-0 animate-spin" />
-            {uploading ? t("noteScore.uploading") : t("noteScore.running")}
-          </p>
-        )}
-        {problem && <p role="alert" className="text-destructive text-sm">{problem}</p>}
+        {running ? <Progress uploading={start.isPending} /> : <Problem text={problemOf(score, start.error)} />}
         {score.available && (
-          <>
-            <div className="flex flex-wrap gap-3">
-              <Button variant={score.musicXml ? "outline" : "default"} disabled={running} onClick={() => input.current?.click()}>
-                <ImageUp className="mr-2 size-4" />
-                {t("noteScore.fromPhotos")}
-              </Button>
-              {hasPdf && (
-                <Button variant="outline" disabled={running} onClick={() => start.mutate([])}>
-                  <FileText className="mr-2 size-4" />
-                  {t("noteScore.fromPdf")}
-                </Button>
-              )}
-              {score.musicXml && (
-                <AlertDialog>
-                  <AlertDialogTrigger render={<Button variant="ghost" disabled={running} />}>
-                    <Trash2 className="mr-2 size-4" />
-                    {t("noteScore.remove")}
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>{t("noteScore.removeConfirm")}</AlertDialogTitle>
-                      <AlertDialogDescription>{t("noteScore.removeHint")}</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => remove.mutate()}>{t("noteScore.remove")}</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              )}
-            </div>
-            <p className="text-muted-foreground text-xs">{t("noteScore.photosHint")}</p>
-            {/* No image/*: with explicit types iPhones convert their HEIC photos to JPEG. */}
-            <input
-              ref={input}
-              type="file"
-              multiple
-              hidden
-              accept="image/jpeg,image/png,application/pdf"
-              aria-label={t("noteScore.fromPhotos")}
-              onChange={onPhotos}
-            />
-          </>
+          <Actions
+            hasPdf={hasPdf}
+            hasNotes={!!score.musicXml}
+            disabled={running}
+            onRead={start.mutate}
+            onRemove={() => remove.mutate()}
+          />
         )}
       </CardContent>
     </Card>
+  )
+}
+
+const Progress = ({ uploading }: { uploading: boolean }) => {
+  const { t } = useTranslation()
+  return (
+    <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+      <Loader2 className="size-4 shrink-0 animate-spin" />
+      {/* Only what has arrived at the server goes on when the page is left. */}
+      {uploading ? t("noteScore.uploading") : t("noteScore.running")}
+    </p>
+  )
+}
+
+const Problem = ({ text }: { text?: string }) => {
+  const { t } = useTranslation()
+  return text ? <p role="alert" className="text-destructive text-sm">{t(text)}</p> : null
+}
+
+type ActionsProps = {
+  hasPdf: boolean
+  hasNotes: boolean
+  disabled: boolean
+  onRead: (files: Blob[]) => void
+  onRemove: () => void
+}
+
+const Actions = ({ hasPdf, hasNotes, disabled, onRead, onRemove }: ActionsProps) => {
+  const { t } = useTranslation()
+  const input = useRef<HTMLInputElement>(null)
+
+  const onPhotos = (e: ChangeEvent<HTMLInputElement>) => {
+    const photos = Array.from(e.target.files ?? []).sort(byName)
+    e.target.value = "" // so the same photo can be chosen again
+    if (photos.length > 0) onRead(photos)
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-3">
+        <Button variant={hasNotes ? "outline" : "default"} disabled={disabled} onClick={() => input.current?.click()}>
+          <ImageUp className="mr-2 size-4" />
+          {t("noteScore.fromPhotos")}
+        </Button>
+        {hasPdf && (
+          <Button variant="outline" disabled={disabled} onClick={() => onRead([])}>
+            <FileText className="mr-2 size-4" />
+            {t("noteScore.fromPdf")}
+          </Button>
+        )}
+        {hasNotes && (
+          <AlertDialog>
+            <AlertDialogTrigger render={<Button variant="ghost" disabled={disabled} />}>
+              <Trash2 className="mr-2 size-4" />
+              {t("noteScore.remove")}
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t("noteScore.removeConfirm")}</AlertDialogTitle>
+                <AlertDialogDescription>{t("noteScore.removeHint")}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                <AlertDialogAction onClick={onRemove}>{t("noteScore.remove")}</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+      </div>
+      <p className="text-muted-foreground text-xs">{t("noteScore.photosHint")}</p>
+      {/* No image/*: with explicit types iPhones convert their HEIC photos to JPEG. */}
+      <input
+        ref={input}
+        type="file"
+        multiple
+        hidden
+        accept="image/jpeg,image/png,application/pdf"
+        aria-label={t("noteScore.fromPhotos")}
+        onChange={onPhotos}
+      />
+    </>
   )
 }
