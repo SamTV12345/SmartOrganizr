@@ -49,6 +49,23 @@ describe("title page of a piece", () => {
         expect(page).toEqual({ title: "Der König der Löwen", composer: "", arranger: "", notes: ["Grande Marcia Italiana", "Alto Saxophone"] })
     })
 
+    it("does not take what stands between the notes for the title", () => {
+        const page = readTitlePage([
+            line("FLUTE 1, 2", 0.05, 0.014, 0.06), line("MAN IN THE ICE", 0.06, 0.02, 0.33, 0.34), line("OTTO M. SCHWARZ", 0.085, 0.012), line("Dramatically", 0.12, 0.013, 0.08),
+            line("pPp Play only if no synthesizer", 0.2, 0.014, 0.12), line("12 Play Solo", 0.27, 0.03, 0.4),
+        ])
+        expect(page).toEqual({ title: "MAN IN THE ICE", composer: "OTTO M. SCHWARZ", arranger: "", notes: ["FLUTE 1, 2", "Dramatically"] })
+    })
+
+    it("does not take a large line further down for the title", () => {
+        const page = readTitlePage([line("MAN IN THE ICE", 0.06, 0.02, 0.33, 0.34), line("Mysterious Theme", 0.3, 0.03, 0.3, 0.3)])
+        expect(page).toMatchObject({ title: "MAN IN THE ICE", notes: [] })
+    })
+
+    it.each(["Tutti Frutti", "Solo für Anna", "Play That Funky Music", "Coda di Volpe", "Fine Time"])("keeps %s as a title", (title) => {
+        expect(readTitlePage([line(title, 0.1, 0.03, 0.3, 0.4), line("Hans Müller", 0.15)]).title).toBe(title)
+    })
+
     it("copes with nothing", () => {
         expect(readTitlePage([])).toEqual({ title: "", composer: "", arranger: "", notes: [] })
     })
