@@ -184,6 +184,8 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 	noteService.FolderService = &folderService
 	var noteScoreService = service.NewNoteScoreService(queries, service.NewSheetReader(config.OMR.Models))
 
+	var textService = service.NewTextService(service.NewPhotoReader(config.OMR.Models))
+
 	var concertService = service.ConcertService{
 		Queries:     queries,
 		Ctx:         context.Background(),
@@ -222,6 +224,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		SetLocal[service.AnnotationService](c, constants.AnnotationService, annotationService)
 		SetLocal[service.NoteTempoService](c, constants.NoteTempoService, noteTempoService)
 		SetLocal[*service.NoteScoreService](c, constants.NoteScoreService, noteScoreService)
+		SetLocal[*service.TextService](c, constants.TextService, textService)
 		SetLocal[service.ReminderService](c, constants.ReminderService, reminderService)
 		SetLocal[service.ClubStatsService](c, constants.ClubStatsService, clubStatsService)
 		SetLocal[service.ClubSubstituteService](c, constants.ClubSubstituteService, clubSubstituteService)
@@ -432,6 +435,7 @@ func SetupRouter(queries *db.Queries, config config.AppConfig, logger *zap.Sugar
 		r.Get("/", controllers.GetSheetAnnotations)
 		r.Put("/page", controllers.PutSheetAnnotationPage)
 	})
+	profile.Post("v1/text", controllers.PostText)
 	profile.Route("v1/note-tempo", func(r fiber.Router) {
 		r.Get("/", controllers.GetNoteTempo)
 		r.Put("/", controllers.PutNoteTempo)

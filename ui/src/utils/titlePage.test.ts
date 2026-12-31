@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest"
+import type { TextLine } from "./readText"
+import { readTitlePage } from "./titlePage"
+
+const line = (text: string, y: number, height = 0.017, x = 0.7, width = 0.2): TextLine => ({ text, confidence: 0.98, x, y, width, height })
+
+describe("title page of a piece", () => {
+    it("tells title, composer and arranger apart", () => {
+        const page = readTitlePage([
+            line("2. Klarinette in B", 0.08, 0.018, 0.07), line("Böhmischer Traum", 0.1, 0.03, 0.25, 0.5), line("Polka", 0.14, 0.021, 0.45, 0.1),
+            line("Norbert Gälle", 0.15), line("arr. Siegfried Rundel", 0.17),
+        ])
+        expect(page).toEqual({ title: "Böhmischer Traum", composer: "Norbert Gälle", arranger: "Siegfried Rundel", notes: ["2. Klarinette in B", "Polka"] })
+    })
+
+    it.each([
+        ["Bearb.: Hans Müller", "Hans Müller"], ["Arr.: Siegfried Rundel", "Siegfried Rundel"], ["arranged by John Higgins", "John Higgins"],
+        ["Satz: Friedrich Deisenroth", "Friedrich Deisenroth"], ["Bearbeitung: Ernst Mosch", "Ernst Mosch"], ["Arrangement von Franz Watz", "Franz Watz"],
+    ])("reads the arranger from %s", (text, arranger) => {
+        expect(readTitlePage([line("Titel des Stücks", 0.1, 0.03), line(text, 0.2)])).toMatchObject({ arranger, composer: "", notes: [] })
+    })
+
+    it.each([
+        ["Musik: Peter Schad", "Peter Schad"], ["Music by Elton John", "Elton John"], ["Carl Teike (1864–1922)", "Carl Teike"],
+        ["Cuno Graf von Moltke", "Cuno Graf von Moltke"], ["Antonín Žváček", "Antonín Žváček"], ["J. Fučík", "J. Fučík"],
+    ])("reads the composer from %s", (text, composer) => {
+        expect(readTitlePage([line("Titel des Stücks", 0.1, 0.03), line(text, 0.2)]).composer).toBe(composer)
+    })
+
+    it("splits a line with both names", () => {
+        expect(readTitlePage([line("Alte Kameraden", 0.1, 0.03), line("Carl Teike / arr. Hans Müller", 0.2)])).toMatchObject({ title: "Alte Kameraden", composer: "Carl Teike", arranger: "Hans Müller" })
+    })
+
+    it("joins a title of two lines", () => {
+        expect(readTitlePage([line("Des Großen Kurfürsten", 0.1, 0.03), line("Reitermarsch", 0.14, 0.029), line("AM II, 72", 0.19)]).title).toBe("Des Großen Kurfürsten Reitermarsch")
+    })
+
+    it("does not make a composer of a subtitle, an imprint or a part", () => {
+        const page = readTitlePage([line("Der König der Löwen", 0.1, 0.03), line("Grande Marcia Italiana", 0.15, 0.02, 0.3, 0.3), line("Alto Saxophone", 0.05), line("© Musikverlag Rundel GmbH", 0.4), line("Tempo di Marcia", 0.6)])
+        expect(page).toEqual({ title: "Der König der Löwen", composer: "", arranger: "", notes: ["Grande Marcia Italiana", "Alto Saxophone"] })
+    })
+
+    it("copes with nothing", () => {
+        expect(readTitlePage([])).toEqual({ title: "", composer: "", arranger: "", notes: [] })
+    })
+})

@@ -88,7 +88,7 @@ der Bildnetze höchstens um 0,0002 ab, der Decoder nennt dieselben Zeichen.
 
 ## Betrieb
 
-- `go run ./omr/getmodels <Ordner>` lädt die Netze (160 MB, mit Prüfsumme). Im Docker-Image liegen
+- `go run ./omr/getmodels <Ordner>` lädt die Netze (175 MB mit denen für Text, mit Prüfsumme). Im Docker-Image liegen
   sie unter `/models`.
 - `SMARTORGANIZR_OMR_MODELS` (`omr.models`) nennt den Ordner. Fehlt er, ist die Karte ausgeblendet.
 - Speicher: während des Lesens bis etwa 900 MB, danach wird er freigegeben. Ein Limit am Pod muss

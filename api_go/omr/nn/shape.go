@@ -22,34 +22,43 @@ func opShape(_ *Model, n *node, in []*Tensor) []*Tensor {
 func opReshape(_ *Model, n *node, in []*Tensor) []*Tensor {
 	shape := append([]int{}, in[1].I...)
 	allowZero := len(n.ints["allowzero"]) > 0 && n.ints["allowzero"][0] == 1
+	size := len(in[0].F) + len(in[0].I)
 	open, known := -1, 1
-	for i, size := range shape {
-		if size == 0 && !allowZero {
+	for i, n := range shape {
+		if n == 0 && !allowZero {
 			shape[i] = in[0].Shape[i]
 		}
-		if size == -1 {
+		if n == -1 {
 			open = i
 		} else {
 			known *= shape[i]
 		}
 	}
 	if open >= 0 {
-		shape[open] = len(in[0].F) / known
+		shape[open] = size / known
 	}
-	if product(shape) != len(in[0].F) {
+	if product(shape) != size {
 		panic("sizes do not match")
 	}
-	return one(New(in[0].F, shape...))
+	return one(&Tensor{Shape: shape, F: in[0].F, I: in[0].I})
 }
 
-func opSqueeze(_ *Model, _ *node, in []*Tensor) []*Tensor {
-	axis := in[1].I[0]
+// option returns a setting that older files give as an attribute and newer ones as input.
+func option(n *node, name string, in []*Tensor, i int) []int {
+	if i < len(in) && in[i] != nil {
+		return in[i].I
+	}
+	return n.ints[name]
+}
+
+func opSqueeze(_ *Model, n *node, in []*Tensor) []*Tensor {
+	axis := option(n, "axes", in, 1)[0]
 	shape := append(append([]int{}, in[0].Shape[:axis]...), in[0].Shape[axis+1:]...)
 	return one(&Tensor{Shape: shape, F: in[0].F, I: in[0].I})
 }
 
-func opUnsqueeze(_ *Model, _ *node, in []*Tensor) []*Tensor {
-	axis := in[1].I[0]
+func opUnsqueeze(_ *Model, n *node, in []*Tensor) []*Tensor {
+	axis := option(n, "axes", in, 1)[0]
 	if axis < 0 {
 		axis += len(in[0].Shape) + 1
 	}
@@ -120,8 +129,8 @@ func opSplit(_ *Model, n *node, in []*Tensor) []*Tensor {
 	return out
 }
 
-func opSlice(_ *Model, _ *node, in []*Tensor) []*Tensor {
-	axis := in[3].I[0]
+func opSlice(_ *Model, n *node, in []*Tensor) []*Tensor {
+	axis := option(n, "axes", in, 3)[0]
 	if axis < 0 {
 		axis += len(in[0].Shape)
 	}
@@ -135,7 +144,7 @@ func opSlice(_ *Model, _ *node, in []*Tensor) []*Tensor {
 	if len(in) > 4 && in[4] != nil && in[4].I[0] != 1 {
 		panic("only step 1")
 	}
-	return one(cut(in[0], axis, bound(in[1].I[0]), bound(in[2].I[0])))
+	return one(cut(in[0], axis, bound(option(n, "starts", in, 1)[0]), bound(option(n, "ends", in, 2)[0])))
 }
 
 func opGather(_ *Model, n *node, in []*Tensor) []*Tensor {

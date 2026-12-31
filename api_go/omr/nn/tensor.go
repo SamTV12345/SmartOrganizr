@@ -85,6 +85,9 @@ func elementwise(a, b *Tensor, f func(x, y float32) float32) *Tensor {
 		})
 		return out
 	}
+	if len(a.Shape) == 4 && len(a.F) > 0 && slices.Equal(b.Shape, []int{1, a.Shape[1], 1, 1}) {
+		return perChannel(a, b, f)
+	}
 	rank := max(len(a.Shape), len(b.Shape), 1)
 	shape := make([]int, rank)
 	var steps [2][]int
@@ -113,6 +116,21 @@ func elementwise(a, b *Tensor, f func(x, y float32) float32) *Tensor {
 			out.F[from+i] = f(a.F[x], b.F[y])
 			x += stepA
 			y += stepB
+		}
+	})
+	return out
+}
+
+// perChannel applies f to pictures (a) and one value for each of their channels (b).
+func perChannel(a, b *Tensor, f func(x, y float32) float32) *Tensor {
+	out := &Tensor{Shape: a.Shape, F: make([]float32, len(a.F))}
+	size := a.Shape[2] * a.Shape[3]
+	parallel(len(a.F)/size, 1, func(from, to int) {
+		for i := from; i < to; i++ {
+			y, target := b.F[i%len(b.F)], out.F[i*size:(i+1)*size]
+			for k, x := range a.F[i*size : (i+1)*size] {
+				target[k] = f(x, y)
+			}
 		}
 	})
 	return out

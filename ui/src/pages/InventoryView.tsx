@@ -28,6 +28,7 @@ import {
 import { printQrCode, renderQrDataUrl } from "@/src/utils/QrCode";
 import { dismissEntry, type SweepReportSection } from "@/src/utils/SweepReport";
 import { useDebounce } from "@/src/utils/DebounceHook";
+import { readTextLines } from "@/src/utils/readText";
 import { compressImageForAI } from "@/src/utils/ImageUtils";
 import { useDateFormat } from "@/src/hooks/useDateFormat";
 import { useOnlineStatus } from "@/src/offline/useOnlineStatus";
@@ -69,19 +70,6 @@ type SweepState =
     | { phase: "localReport"; folderName: string; entries: SightedEntry[] };
 
 type SightedEntry = { noteId: string; name: string; inventoryNo: number; incomplete: boolean };
-
-async function ocrImage(file: File): Promise<string> {
-    const tesseractModule = await import("tesseract.js");
-    const createWorker = tesseractModule.createWorker ?? tesseractModule.default?.createWorker;
-    if (!createWorker) throw new Error("OCR worker is not available.");
-    const worker = await createWorker("deu+eng");
-    try {
-        const result = await worker.recognize(file, {}, { text: true });
-        return (result?.data?.text ?? "").trim();
-    } finally {
-        await worker.terminate();
-    }
-}
 
 export const InventoryView = () => {
     const { t } = useTranslation();
@@ -209,7 +197,7 @@ export const InventoryView = () => {
         setScanning(true);
         setScanError(null);
         try {
-            const ocrText = await ocrImage(file);
+            const ocrText = (await readTextLines(file)).map((line) => line.text).join("\n");
             let found: IdentifyCandidate[];
             if (state.offline) {
                 // Local matching against the cached library — no AI fallback offline.
