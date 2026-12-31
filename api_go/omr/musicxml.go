@@ -45,6 +45,7 @@ type partWriter struct {
 	pendingKey string
 	divide     int     // what all lengths can be divided by, to keep the numbers short
 	last       []*note // of the measure before, for ties
+	next       []*note // of the measure behind, for the same
 }
 
 func newPart(symbols []symbol) *partWriter {
@@ -96,11 +97,22 @@ func (p *partWriter) write(w *xmlWriter) {
 			p.keep(attributes)
 			continue
 		}
+		p.next = nil
+		if i+1 < len(p.measures) {
+			p.next = p.firstNotes(p.measures[i+1])
+		}
 		p.measure(w, measure, attributes, signs[i])
 	}
 	if p.number == 0 { // a part needs at least one measure
 		w.add(`<measure number="1"><note><rest measure="yes"/><duration>4</duration></note></measure>`)
 	}
+}
+
+// firstNotes returns what the voices of a measure begin with. It is read ahead, because a
+// slur over the barline turns out to be a tie only there.
+func (p *partWriter) firstNotes(measure []group) []*note {
+	setTimes(measure)
+	return slices.DeleteFunc(notesOf(measure, p.octaves+p.shift), func(n *note) bool { return n.start > 0 || n.grace })
 }
 
 func hasNotes(measure []group) bool {
@@ -321,7 +333,8 @@ func (p *partWriter) voices(w *xmlWriter, measure []group, notes []*note, length
 	}
 	numbers := slices.Sorted(maps.Keys(byVoice))
 	for _, v := range numbers {
-		complete(byVoice[v], slices.DeleteFunc(slices.Clone(p.last), func(n *note) bool { return n.voice != v }))
+		ofOther := func(n *note) bool { return n.voice != v }
+		complete(byVoice[v], slices.DeleteFunc(slices.Clone(p.last), ofOther), slices.DeleteFunc(p.next, ofOther))
 	}
 	addAccidentals(notes, p.key)
 

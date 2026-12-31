@@ -137,6 +137,62 @@ func TestTiesAndSlurs(t *testing.T) {
 	}
 }
 
+// The measure before a barline is written before the one behind it.
+func TestTiesOverBarlines(t *testing.T) {
+	m := write(t, start+"note_1:E5::slurStart barline note_1:E5::slurStart_slurStop barline note_2:E5::slurStop note_2:F5::slurStart barline note_1:G5::slurStop barline")
+	var got []string
+	for _, measure := range m {
+		for _, n := range measure.Notes {
+			var ties []string
+			for _, tie := range n.Ties {
+				ties = append(ties, tie.Type)
+			}
+			got = append(got, strings.Join(ties, "+"))
+		}
+	}
+	if strings.Join(got, ",") != "start,stop+start,stop,," {
+		t.Error(got)
+	}
+}
+
+func TestRestSign(t *testing.T) {
+	const unit = 16
+	draw := func(blocks ...[4]float64) *stripe {
+		s := &stripe{image: newGray(stripeW, stripeH), top: 96, unit: unit, left: 0, right: 600}
+		for i := range s.image.pix {
+			s.image.pix[i] = 230
+		}
+		fill := func(x0, y0, x1, y1 float64) {
+			for y := s.top + y0*unit; y < s.top+y1*unit; y++ {
+				for x := x0 * unit; x < x1*unit; x++ {
+					s.image.pix[int(y)*stripeW+int(x)] = 20
+				}
+			}
+		}
+		for line := range 5 {
+			fill(0, float64(line)-0.06, 37, float64(line)+0.06)
+		}
+		for _, b := range blocks {
+			fill(b[0], b[1], b[2], b[3])
+		}
+		return s
+	}
+	for name, c := range map[string]struct {
+		s    *stripe
+		want restSign
+	}{
+		"empty":        {draw(), noRest},
+		"whole rest":   {draw([4]float64{9, 1, 10.2, 1.5}), singleRest},
+		"bar":          {draw([4]float64{3, 1.6, 17, 2.4}), longRest},
+		"two measures": {draw([4]float64{9, 1, 9.6, 2}), longRest},
+		"seven":        {draw([4]float64{7, 1, 7.6, 3}, [4]float64{8.6, 1, 9.2, 2}, [4]float64{10.2, 1, 11.4, 1.5}), longRest},
+	} {
+		if got := c.s.restSign([2]float64{0, 20 * unit}); got != c.want {
+			t.Errorf("%s: %d, want %d", name, got, c.want)
+		}
+	}
+}
+
 func TestBeams(t *testing.T) {
 	m := write(t, start+"note_8.:F5::beamStart note_16:F5::beamStop note_16:F5::beamStart note_16:F5::beamContinue note_8:F5::beamStop note_2:F5 barline")
 	var got []string
