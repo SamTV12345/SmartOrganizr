@@ -250,30 +250,26 @@ func (n NoteService) LoadNoteByParent(noteId string, userId string) (searchedNot
 	return &foundNote, previousNote, nextNote, index, nil
 }
 
+// findPreviousAndNextNote looks for the notes around one; subfolders in between are skipped.
 func findPreviousAndNextNote(noteId string, elements []models.Element) (previous *models.Note, next *models.Note, index int, err error) {
-	for indexInIter, element := range elements {
-		if element.Type() == "FOLDER" {
+	index = -1
+	for i, element := range elements {
+		note, ok := element.(models.Note)
+		switch {
+		case !ok:
 			continue
-		}
-
-		var note = element.(models.Note)
-		if note.Id == noteId {
-			var previousNote *models.Note
-			var nextNote *models.Note
-			if indexInIter > 0 {
-				previousNoteMod := elements[indexInIter-1].(models.Note)
-				previousNote = &previousNoteMod
-			}
-
-			if indexInIter < len(elements)-1 {
-				nextNoteMod := elements[indexInIter+1].(models.Note)
-				nextNote = &nextNoteMod
-			}
-
-			return previousNote, nextNote, indexInIter, nil
+		case note.Id == noteId:
+			index = i
+		case index < 0:
+			previous = &note
+		default:
+			return previous, &note, index, nil
 		}
 	}
-	return nil, nil, -1, errors.New("note not found")
+	if index < 0 {
+		return nil, nil, -1, errors.New("note not found")
+	}
+	return previous, nil, index, nil
 }
 
 func (n NoteService) DeleteNote(userId string, noteId string) error {

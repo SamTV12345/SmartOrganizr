@@ -46,6 +46,10 @@ type AppConfigAI struct {
 	Model   string
 }
 
+type AppConfigOMR struct {
+	Models string
+}
+
 type AppConfig struct {
 	Database AppConfigDatabase
 	Port     int
@@ -53,6 +57,7 @@ type AppConfig struct {
 	App      AppParameters
 	SMTP     AppConfigSMTP
 	AI       AppConfigAI
+	OMR      AppConfigOMR
 }
 
 func ReadConfig() (AppConfig, error) {
@@ -98,6 +103,7 @@ func ReadConfig() (AppConfig, error) {
 	viper.SetDefault(SMTPUsername, "")
 	viper.SetDefault(SMTPPassword, "")
 	viper.SetDefault(SMTPFromAddress, "noreply@smartorganizr.local")
+	viper.SetDefault(OMRModels, "")
 	viper.SetDefault(AIBaseURL, "https://api.mistral.ai/v1")
 	viper.SetDefault(AIToken, "")
 	viper.SetDefault(AIModel, "pixtral-12b-2409")
@@ -141,6 +147,7 @@ func ReadConfig() (AppConfig, error) {
 			Token:   viper.GetString(AIToken),
 			Model:   viper.GetString(AIModel),
 		},
+		OMR: AppConfigOMR{Models: viper.GetString(OMRModels)},
 	}
 
 	return config, nil

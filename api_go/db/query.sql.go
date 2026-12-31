@@ -1543,6 +1543,18 @@ func (q *Queries) DeleteNoteInConcert(ctx context.Context, arg DeleteNoteInConce
 	return err
 }
 
+const deleteNoteScore = `-- name: DeleteNoteScore :execrows
+DELETE FROM note_score WHERE note_id = ? AND status <> 'RUNNING'
+`
+
+func (q *Queries) DeleteNoteScore(ctx context.Context, noteID string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteNoteScore, noteID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteNotesInConcert = `-- name: DeleteNotesInConcert :exec
 DELETE FROM note_in_concert WHERE concert_id_fk = ?
 `
@@ -1645,6 +1657,29 @@ type DeleteUserClubPollVotesParams struct {
 
 func (q *Queries) DeleteUserClubPollVotes(ctx context.Context, arg DeleteUserClubPollVotesParams) error {
 	_, err := q.db.ExecContext(ctx, deleteUserClubPollVotes, arg.PollID, arg.UserID)
+	return err
+}
+
+const failInterruptedNoteScores = `-- name: FailInterruptedNoteScores :exec
+UPDATE note_score SET status = 'FAILED', error_code = 'FAILED' WHERE status = 'RUNNING'
+`
+
+func (q *Queries) FailInterruptedNoteScores(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, failInterruptedNoteScores)
+	return err
+}
+
+const failNoteScore = `-- name: FailNoteScore :exec
+UPDATE note_score SET status = 'FAILED', error_code = ? WHERE note_id = ?
+`
+
+type FailNoteScoreParams struct {
+	ErrorCode string
+	NoteID    string
+}
+
+func (q *Queries) FailNoteScore(ctx context.Context, arg FailNoteScoreParams) error {
+	_, err := q.db.ExecContext(ctx, failNoteScore, arg.ErrorCode, arg.NoteID)
 	return err
 }
 
@@ -3603,6 +3638,20 @@ func (q *Queries) FindUserById(ctx context.Context, id string) (User, error) {
 	return i, err
 }
 
+const finishNoteScore = `-- name: FinishNoteScore :exec
+UPDATE note_score SET status = 'DONE', music_xml = ? WHERE note_id = ?
+`
+
+type FinishNoteScoreParams struct {
+	MusicXml sql.NullString
+	NoteID   string
+}
+
+func (q *Queries) FinishNoteScore(ctx context.Context, arg FinishNoteScoreParams) error {
+	_, err := q.db.ExecContext(ctx, finishNoteScore, arg.MusicXml, arg.NoteID)
+	return err
+}
+
 const getClubAbsenceByID = `-- name: GetClubAbsenceByID :one
 SELECT id, club_id, user_id, start_date, end_date, reason, created_at FROM club_absence WHERE id = ? AND club_id = ?
 `
@@ -4039,6 +4088,23 @@ func (q *Queries) GetIndexAuthorsOnPage(ctx context.Context, name sql.NullString
 	return items, nil
 }
 
+const getNoteScore = `-- name: GetNoteScore :one
+SELECT note_id, status, error_code, music_xml, updated_at FROM note_score WHERE note_id = ?
+`
+
+func (q *Queries) GetNoteScore(ctx context.Context, noteID string) (NoteScore, error) {
+	row := q.db.QueryRowContext(ctx, getNoteScore, noteID)
+	var i NoteScore
+	err := row.Scan(
+		&i.NoteID,
+		&i.Status,
+		&i.ErrorCode,
+		&i.MusicXml,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getNoteTempo = `-- name: GetNoteTempo :one
 
 SELECT bpm, beats_per_bar FROM note_tempo WHERE user_id = ? AND pdf_key = ?
@@ -4246,6 +4312,18 @@ type InsertClubPollVoteParams struct {
 func (q *Queries) InsertClubPollVote(ctx context.Context, arg InsertClubPollVoteParams) error {
 	_, err := q.db.ExecContext(ctx, insertClubPollVote, arg.PollID, arg.OptionID, arg.UserID)
 	return err
+}
+
+const insertRunningNoteScore = `-- name: InsertRunningNoteScore :execrows
+INSERT IGNORE INTO note_score (note_id, status) VALUES (?, 'RUNNING')
+`
+
+func (q *Queries) InsertRunningNoteScore(ctx context.Context, noteID string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, insertRunningNoteScore, noteID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const listClubAbsences = `-- name: ListClubAbsences :many
@@ -6763,6 +6841,24 @@ func (q *Queries) NextRehearsalHintPosition(ctx context.Context, eventID string)
 	return next_position, err
 }
 
+const ownsNote = `-- name: OwnsNote :one
+
+SELECT EXISTS(SELECT 1 FROM elements WHERE id = ? AND user_id_fk = ? AND type = 'note')
+`
+
+type OwnsNoteParams struct {
+	ID       string
+	UserIDFk sql.NullString
+}
+
+// ==== recognized notes (MusicXML) of a piece ====
+func (q *Queries) OwnsNote(ctx context.Context, arg OwnsNoteParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, ownsNote, arg.ID, arg.UserIDFk)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const reinstateClubEvent = `-- name: ReinstateClubEvent :exec
 UPDATE club_events SET cancelled = 0, updated_at = CURRENT_TIMESTAMP
 WHERE id = ? AND club_id = ?
@@ -6808,6 +6904,18 @@ type ReplaceSubstituteTokenParams struct {
 
 func (q *Queries) ReplaceSubstituteToken(ctx context.Context, arg ReplaceSubstituteTokenParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, replaceSubstituteToken, arg.TokenHash, arg.ID, arg.EventID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const restartNoteScore = `-- name: RestartNoteScore :execrows
+UPDATE note_score SET status = 'RUNNING', error_code = '' WHERE note_id = ? AND status <> 'RUNNING'
+`
+
+func (q *Queries) RestartNoteScore(ctx context.Context, noteID string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, restartNoteScore, noteID)
 	if err != nil {
 		return 0, err
 	}

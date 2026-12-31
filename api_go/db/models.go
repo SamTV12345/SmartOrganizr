@@ -472,6 +472,14 @@ type NoteInConcert struct {
 	PlaceInConcert sql.NullInt32
 }
 
+type NoteScore struct {
+	NoteID    string
+	Status    string
+	ErrorCode string
+	MusicXml  sql.NullString
+	UpdatedAt time.Time
+}
+
 type NoteTempo struct {
 	UserID      string
 	PdfKey      string

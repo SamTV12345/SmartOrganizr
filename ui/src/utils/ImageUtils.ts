@@ -7,9 +7,14 @@ const MAX_EDGE = 1600;
 const JPEG_QUALITY = 0.85;
 
 export async function compressImageForAI(file: File): Promise<{ base64: string; mimeType: string }> {
+    return { base64: await blobToBase64(await resizeToJpeg(file, MAX_EDGE, JPEG_QUALITY)), mimeType: "image/jpeg" };
+}
+
+/** Scales down to the given longest edge. Also applies the rotation phones only note in the file. */
+export async function resizeToJpeg(file: Blob, maxEdge: number, quality: number): Promise<Blob> {
     const bitmap = await createImageBitmap(file);
     try {
-        const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+        const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
         const w = Math.round(bitmap.width * scale);
         const h = Math.round(bitmap.height * scale);
 
@@ -20,15 +25,13 @@ export async function compressImageForAI(file: File): Promise<{ base64: string; 
         if (!ctx) throw new Error("2d context unavailable");
         ctx.drawImage(bitmap, 0, 0, w, h);
 
-        const blob: Blob = await new Promise((resolve, reject) =>
+        return await new Promise<Blob>((resolve, reject) =>
             canvas.toBlob(
                 (b) => (b ? resolve(b) : reject(new Error("toBlob failed"))),
                 "image/jpeg",
-                JPEG_QUALITY,
+                quality,
             ),
         );
-        const base64 = await blobToBase64(blob);
-        return { base64, mimeType: "image/jpeg" };
     } finally {
         bitmap.close?.();
     }

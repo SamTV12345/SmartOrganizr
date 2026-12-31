@@ -34,11 +34,16 @@ COPY --from=frontend /app/dist ./ui/dist
 
 RUN go build -o app .
 
+# The neural networks for reading sheet music
+RUN go run ./omr/getmodels /models
+
 FROM scratch as runtime
 
 EXPOSE 8080
 
 COPY --from=backend /app/app /app
+COPY --from=backend /models /models
+ENV SMARTORGANIZR_OMR_MODELS=/models
 COPY --from=cache /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 
 ENTRYPOINT ["/app"]

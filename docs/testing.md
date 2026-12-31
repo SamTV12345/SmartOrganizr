@@ -19,6 +19,7 @@ docker run -d --name so-e2e-db -p 3307:3306 \
 ```
 
 Playwright baut und startet das Backend selbst (`e2e-full/backend/start.sh`), ohne SSO und mit einem festen Testnutzer.
+Beim ersten Mal lädt es dabei die Netze der Notenerkennung (160 MB, siehe `sheet-recognition.md`).
 `e2e-full/seed.ts` legt die Testdaten über die API an. So haben sie genau die Form, die auch im Betrieb ankommt.
 
 Jeder Test schlägt außerdem fehl, wenn auf der Seite eine Ausnahme, ein Konsolenfehler oder eine fehlgeschlagene Anfrage auftritt.
