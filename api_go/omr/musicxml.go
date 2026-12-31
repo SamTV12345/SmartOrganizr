@@ -1,7 +1,9 @@
 package omr
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -117,53 +119,55 @@ type barSign struct {
 func (p *partWriter) barSigns() []barSign {
 	signs := make([]barSign, len(p.measures))
 	var next barSign // for the next measure with notes
-	last, number, open := -1, 0, false
+	ended := &barSign{}
+	number, open := 0, false
 	for i, measure := range p.measures {
-		notes := false
+		started := &next
 		for _, g := range measure {
-			if g.first().isTimed() && !notes {
-				notes, last = true, i
+			if g.first().isTimed() && started == &next {
 				signs[i], next = next, barSign{}
-			}
-			// Without notes yet, a sign at the start of a line repeats or ends the line before.
-			ended := &barSign{}
-			if last >= 0 {
-				ended = &signs[last]
+				started, ended = &signs[i], &signs[i]
 			}
 			switch g.first().rhythm {
-			case "repeatStart":
-				next.repeatForward, number = true, 0
-			case "repeatEndStart":
-				ended.repeatBack, next.repeatForward, number = true, true, 0
-			case "repeatEnd":
-				ended.repeatBack = true
-			case "bolddoublebarline":
-				ended.style = "light-heavy"
-			case "doublebarline":
-				ended.style = "light-light"
 			case "voltaStart":
 				number++
 				open = true
-				if notes {
-					signs[i].endingStart = number
-				} else {
-					next.endingStart = number
-				}
+				started.endingStart = number
 			case "voltaStop", "voltaDiscontinue":
 				if open {
 					ended.endingStop = number
 				}
 				open = false
+			case "repeatStart", "repeatEndStart":
+				next.repeatForward, number = true, 0
 			}
+			ended.finish(g.first().rhythm)
 		}
 	}
-	// The line above a second ending often stays open: then it covers one measure.
-	for i := range signs {
-		if signs[i].endingStart > 0 && !slices.ContainsFunc(signs[i:], func(s barSign) bool { return s.endingStop == signs[i].endingStart }) {
-			signs[i].endingStop = signs[i].endingStart
-		}
-	}
+	closeEndings(signs)
 	return signs
+}
+
+// finish adds a sign that ends a measure.
+func (s *barSign) finish(rhythm string) {
+	switch rhythm {
+	case "repeatEnd", "repeatEndStart":
+		s.repeatBack = true
+	case "bolddoublebarline":
+		s.style = "light-heavy"
+	case "doublebarline":
+		s.style = "light-light"
+	}
+}
+
+// closeEndings: the line above a second ending often stays open; then it covers one measure.
+func closeEndings(signs []barSign) {
+	for i := range signs {
+		number := signs[i].endingStart
+		if number > 0 && !slices.ContainsFunc(signs[i:], func(s barSign) bool { return s.endingStop == number }) {
+			signs[i].endingStop = number
+		}
+	}
 }
 
 func (s barSign) left() string {
@@ -241,59 +245,36 @@ func (p *partWriter) clefXML(rhythm string) string {
 }
 
 func (p *partWriter) measure(w *xmlWriter, measure []group, a attributes, signs barSign) {
-	// Clefs in front of the notes; others stand where they are.
-	multi := 0
-	for _, g := range measure {
-		if g.first().isMultiRest() {
-			value := strings.TrimSuffix(strings.TrimPrefix(g.first().rhythm, "rest_"), "m")
-			multi, _ = strconv.Atoi(value)
-		}
-	}
-	clef := ""
-	for _, g := range measure {
-		if g.first().isTimed() {
-			break
-		}
-		if strings.HasPrefix(g.first().rhythm, "clef") {
-			clef += p.clefXML(g.first().rhythm)
-		}
-	}
+	multi, clef := p.beginning(measure)
 	notes := notesOf(measure, p.octaves+p.shift)
 	length := 0
 	for _, n := range notes {
 		length = max(length, n.end())
 	}
-
-	implicit := ""
-	if p.number == 0 && multi == 0 && length < p.length() {
-		implicit = ` implicit="yes"`
+	divisions, implicit := "", ""
+	if p.number == 0 {
+		divisions = fmt.Sprintf("<divisions>%d</divisions>", whole/4/p.divide)
+		if multi == 0 && length < p.length() {
+			implicit = ` implicit="yes"` // a pickup
+		}
 	}
-	first := p.number == 0
 	p.number++
 	w.add("\n"+`<measure number="%d"%s>`, p.number, implicit)
 	if left := signs.left(); left != "" {
 		w.add(`<barline location="left">%s</barline>`, left)
 	}
-	if a.key == "" {
-		a.key = p.pendingKey
-	}
+	key, style := cmp.Or(a.key, p.pendingKey), ""
 	p.pendingKey = ""
-	style := ""
 	if multi > 1 {
 		style = fmt.Sprintf("<measure-style><multiple-rest>%d</multiple-rest></measure-style>", multi)
 	}
-	divisions := ""
-	if first {
-		divisions = fmt.Sprintf("<divisions>%d</divisions>", whole/4/p.divide)
-	}
-	if all := divisions + a.key + a.time + clef + style; all != "" {
+	if all := divisions + key + a.time + clef + style; all != "" {
 		w.add("<attributes>%s</attributes>", all)
 	}
-	switch {
-	case multi > 0 || onlyRests(notes) && length >= p.length():
+	if multi > 0 || onlyRests(notes) && length >= p.length() {
 		p.wholeRest(w)
 		p.last = nil
-	default:
+	} else {
 		p.voices(w, measure, notes, length)
 	}
 	for k := 1; k < multi; k++ {
@@ -305,6 +286,24 @@ func (p *partWriter) measure(w *xmlWriter, measure []group, a attributes, signs 
 		w.add(`<barline location="right">%s</barline>`, right)
 	}
 	w.add("</measure>")
+}
+
+// beginning returns over how many measures a rest goes (0: no such rest) and the clef in
+// front of the notes; clefs between them stand where they are, see directions.
+func (p *partWriter) beginning(measure []group) (multi int, clef string) {
+	for _, g := range measure {
+		rhythm := g.first().rhythm
+		if g.first().isMultiRest() {
+			multi, _ = strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(rhythm, "rest_"), "m"))
+		}
+		if g.first().isTimed() {
+			break
+		}
+		if strings.HasPrefix(rhythm, "clef") {
+			clef += p.clefXML(rhythm)
+		}
+	}
+	return multi, clef
 }
 
 func onlyRests(notes []*note) bool {
@@ -320,11 +319,9 @@ func (p *partWriter) voices(w *xmlWriter, measure []group, notes []*note, length
 	for _, n := range notes {
 		byVoice[n.voice] = append(byVoice[n.voice], n)
 	}
-	numbers := []int{1, 2, 3, 4}
-	numbers = slices.DeleteFunc(numbers, func(v int) bool { return byVoice[v] == nil })
+	numbers := slices.Sorted(maps.Keys(byVoice))
 	for _, v := range numbers {
-		last := p.last
-		complete(byVoice[v], slices.DeleteFunc(slices.Clone(last), func(n *note) bool { return n.voice != v }))
+		complete(byVoice[v], slices.DeleteFunc(slices.Clone(p.last), func(n *note) bool { return n.voice != v }))
 	}
 	addAccidentals(notes, p.key)
 
@@ -333,29 +330,35 @@ func (p *partWriter) voices(w *xmlWriter, measure []group, notes []*note, length
 	for i, v := range numbers {
 		if i > 0 && time > 0 {
 			w.add("<backup><duration>%d</duration></backup>", time/p.divide)
-			time = 0
 		}
-		for _, n := range byVoice[v] {
-			if !n.chord && n.start > time {
-				w.add("<forward><duration>%d</duration></forward>", (n.start-time)/p.divide)
-				time = n.start
-			}
-			for i == 0 && len(directions) > 0 && directions[0].time <= n.start && !n.chord {
-				w.add("%s", directions[0].xml)
-				directions = directions[1:]
-			}
-			n.write(w, p.divide, len(numbers) > 1)
-			if !n.chord {
-				time += n.length
-			}
-		}
-		if i == 0 {
-			for _, d := range directions {
-				w.add("%s", d.xml)
-			}
-		}
+		time = p.voice(w, byVoice[v], directions, len(numbers) > 1)
+		directions = nil // they are written with the first voice
 	}
 	p.last = slices.DeleteFunc(notes, func(n *note) bool { return n.end() != length })
+}
+
+// voice writes the notes of a voice and what stands between them; it returns where it ends.
+func (p *partWriter) voice(w *xmlWriter, notes []*note, directions []direction, severalVoices bool) (time int) {
+	for _, n := range notes {
+		if n.chord {
+			n.write(w, p.divide, severalVoices)
+			continue
+		}
+		if n.start > time {
+			w.add("<forward><duration>%d</duration></forward>", (n.start-time)/p.divide)
+			time = n.start
+		}
+		for len(directions) > 0 && directions[0].time <= n.start {
+			w.add("%s", directions[0].xml)
+			directions = directions[1:]
+		}
+		n.write(w, p.divide, severalVoices)
+		time += n.length
+	}
+	for _, d := range directions {
+		w.add("%s", d.xml)
+	}
+	return time
 }
 
 type direction struct {

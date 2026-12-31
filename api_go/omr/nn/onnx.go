@@ -95,73 +95,84 @@ func varints(list []int, value uint64, data []byte) ([]int, error) {
 	return list, nil
 }
 
+// rawTensor is a tensor as it stands in the file: the numbers are in one of three fields.
+type rawTensor struct {
+	name    string
+	shape   []int
+	kind    int
+	floats  []float32
+	numbers []int
+	bytes   []byte
+}
+
+func (t *rawTensor) field(field int, value uint64, data []byte) (err error) {
+	switch field {
+	case 1:
+		t.shape, err = varints(t.shape, value, data)
+	case 2:
+		t.kind = int(value)
+	case 4: // float_data
+		if data == nil {
+			t.floats = append(t.floats, math.Float32frombits(uint32(value)))
+		}
+		t.floats = append(t.floats, floats(data)...)
+	case 5, 7: // int32_data, int64_data
+		t.numbers, err = varints(t.numbers, value, data)
+	case 8:
+		t.name = string(data)
+	case 9:
+		t.bytes = data
+	}
+	return err
+}
+
+func floats(data []byte) []float32 {
+	result := make([]float32, len(data)/4)
+	for i := range result {
+		result[i] = math.Float32frombits(binary.LittleEndian.Uint32(data[4*i:]))
+	}
+	return result
+}
+
 func parseTensor(b []byte) (name string, t *Tensor, err error) {
-	t = &Tensor{Shape: []int{}}
-	kind := 0
-	var raw []byte
-	var numbers []int
-	err = message(b, func(field int, value uint64, data []byte) (err error) {
-		switch field {
-		case 1:
-			t.Shape, err = varints(t.Shape, value, data)
-		case 2:
-			kind = int(value)
-		case 4: // float_data
-			if data == nil {
-				t.F = append(t.F, math.Float32frombits(uint32(value)))
-			}
-			for ; len(data) >= 4; data = data[4:] {
-				t.F = append(t.F, math.Float32frombits(binary.LittleEndian.Uint32(data)))
-			}
-		case 5, 7: // int32_data, int64_data
-			numbers, err = varints(numbers, value, data)
-		case 8:
-			name = string(data)
-		case 9:
-			raw = data
-		}
-		return err
-	})
-	if err != nil {
-		return name, nil, err
+	raw := rawTensor{shape: []int{}}
+	if err := message(b, raw.field); err != nil {
+		return raw.name, nil, err
 	}
-	size := product(t.Shape)
-	switch kind {
+	t = &Tensor{Shape: raw.shape}
+	switch raw.kind {
 	case typeInt64:
-		t.I = numbers
-		for ; len(raw) >= 8; raw = raw[8:] {
-			t.I = append(t.I, int(int64(binary.LittleEndian.Uint64(raw))))
+		t.I = raw.numbers
+		for i := 0; i+8 <= len(raw.bytes); i += 8 {
+			t.I = append(t.I, int(int64(binary.LittleEndian.Uint64(raw.bytes[i:]))))
 		}
-		if len(t.I) != size {
-			return name, nil, fmt.Errorf("%w: size of %s", errProto, name)
-		}
-		return name, t, nil
 	case typeFloat:
-		if len(raw) > 0 {
-			t.F = make([]float32, len(raw)/4)
-			for i := range t.F {
-				t.F[i] = math.Float32frombits(binary.LittleEndian.Uint32(raw[4*i:]))
-			}
-		}
-	case typeUint8, typeInt8: // quantized weights; float32 holds them exactly
-		t.F = make([]float32, 0, size)
-		for _, v := range raw {
-			if kind == typeInt8 {
-				t.F = append(t.F, float32(int8(v)))
-			} else {
-				t.F = append(t.F, float32(v))
-			}
-		}
-		for _, v := range numbers {
-			t.F = append(t.F, float32(v))
-		}
+		t.F = append(raw.floats, floats(raw.bytes)...)
+	case typeUint8, typeInt8:
+		t.F = raw.quantized()
 	default:
-		return name, nil, fmt.Errorf("%w: data type %d of %s", errProto, kind, name)
+		return raw.name, nil, fmt.Errorf("%w: data type %d of %s", errProto, raw.kind, raw.name)
 	}
-	if len(t.F) != size {
-		return name, nil, fmt.Errorf("%w: size of %s", errProto, name)
+	if len(t.F)+len(t.I) != product(t.Shape) {
+		return raw.name, nil, fmt.Errorf("%w: size of %s", errProto, raw.name)
 	}
-	return name, t, nil
+	return raw.name, t, nil
+}
+
+// quantized returns weights stored as bytes; float32 holds them exactly.
+func (t *rawTensor) quantized() []float32 {
+	result := make([]float32, 0, len(t.bytes)+len(t.numbers))
+	for _, v := range t.bytes {
+		if t.kind == typeInt8 {
+			result = append(result, float32(int8(v)))
+		} else {
+			result = append(result, float32(v))
+		}
+	}
+	for _, v := range t.numbers {
+		result = append(result, float32(v))
+	}
+	return result
 }
 
 func (n *node) parseAttribute(b []byte) error {

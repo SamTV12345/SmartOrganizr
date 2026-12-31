@@ -88,19 +88,9 @@ func (s symbol) isMultiRest() bool {
 // readNumbers completes time signatures ("timeSignature/4" becomes "timeSignature3/4")
 // and rests over several measures ("rest_2m" becomes "rest_14m").
 func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
-	for i, sym := range symbols {
-		if !strings.HasPrefix(sym.rhythm, "timeSignature/") {
-			continue
-		}
-		r, err := n.readNumber(s, sym.x)
-		if err != nil {
-			return nil, err
-		}
-		if r.numerator > 0 && r.denominator >= 2 && r.timeConfidence >= minConfidence {
-			symbols[i].rhythm = fmt.Sprintf("timeSignature%d/%d", r.numerator, r.denominator)
-		}
+	if err := n.readTimeSignatures(s, symbols); err != nil {
+		return nil, err
 	}
-
 	measures := measuresOf(symbols)
 	intervals := s.intervals(symbols)
 	drop := map[int]bool{}
@@ -109,29 +99,12 @@ func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
 		if rest < 0 {
 			continue
 		}
-		from, to := -1.0, -1.0
-		if len(intervals) == len(measures) {
-			from, to = intervals[number][0], intervals[number][1]
-		} else {
-			for _, interval := range intervals {
-				if interval[0] <= symbols[rest].x && symbols[rest].x <= interval[1] {
-					from, to = interval[0], interval[1]
-				}
-			}
-		}
+		place, known := intervalOf(intervals, number, len(measures), symbols[rest].x)
 		count := 0
-		if from >= 0 {
-			for _, i := range measure { // the number is centered behind clef, key and time
-				if !symbols[i].isTimed() && !strings.HasPrefix(symbols[i].rhythm, "dynamic") && symbols[i].x > from && symbols[i].x < to {
-					from = max(from, symbols[i].x+1.5*s.unit)
-				}
-			}
-			r, err := n.readNumber(s, (from+to)/2)
-			if err != nil {
+		if known {
+			var err error
+			if count, err = n.readCount(s, symbols, measure, place); err != nil {
 				return nil, err
-			}
-			if r.countConfidence >= minConfidence {
-				count = r.count
 			}
 		}
 		if count == 0 && !symbols[rest].isMultiRest() {
@@ -139,9 +112,7 @@ func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
 		}
 		symbols[rest].rhythm = fmt.Sprintf("rest_%dm", max(count, 1))
 		for _, i := range measure { // the bar of such a rest is sometimes read as several rests
-			if i != rest && (strings.HasPrefix(symbols[i].rhythm, "rest") || symbols[i].rhythm == "chord") {
-				drop[i] = true
-			}
+			drop[i] = i != rest && (strings.HasPrefix(symbols[i].rhythm, "rest") || symbols[i].rhythm == "chord")
 		}
 	}
 	var result []symbol
@@ -151,6 +122,52 @@ func (n networks) readNumbers(s *stripe, symbols []symbol) ([]symbol, error) {
 		}
 	}
 	return result, nil
+}
+
+func (n networks) readTimeSignatures(s *stripe, symbols []symbol) error {
+	for i, sym := range symbols {
+		if !strings.HasPrefix(sym.rhythm, "timeSignature/") {
+			continue
+		}
+		r, err := n.readNumber(s, sym.x)
+		if err != nil {
+			return err
+		}
+		if r.numerator > 0 && r.denominator >= 2 && r.timeConfidence >= minConfidence {
+			symbols[i].rhythm = fmt.Sprintf("timeSignature%d/%d", r.numerator, r.denominator)
+		}
+	}
+	return nil
+}
+
+// intervalOf returns where a measure is: by its number if all barlines were found,
+// otherwise by the position of its rest.
+func intervalOf(intervals [][2]float64, number, measures int, x float64) (place [2]float64, known bool) {
+	if len(intervals) == measures {
+		return intervals[number], true
+	}
+	for _, interval := range intervals {
+		if interval[0] <= x && x <= interval[1] {
+			return interval, true
+		}
+	}
+	return place, false
+}
+
+// readCount reads the number above the middle of a measure, 0 if there is none.
+func (n networks) readCount(s *stripe, symbols []symbol, measure []int, place [2]float64) (int, error) {
+	from, to := place[0], place[1]
+	for _, i := range measure { // the middle is measured behind clef, key and time
+		sign := symbols[i]
+		if !sign.isTimed() && !strings.HasPrefix(sign.rhythm, "dynamic") && sign.x > from && sign.x < to {
+			from = max(from, sign.x+1.5*s.unit)
+		}
+	}
+	r, err := n.readNumber(s, (from+to)/2)
+	if err != nil || r.countConfidence < minConfidence {
+		return 0, err
+	}
+	return r.count, nil
 }
 
 // measuresOf returns the indices of the symbols of each measure with notes or rests.

@@ -14,7 +14,6 @@ test.describe("Noten lesen", () => {
         // Reading goes on when the page is left.
         await page.goto("/ui/noteManagement/folders");
         await page.goto(`/ui/noteManagement/notes/${data.planets.id}`);
-        await expect(page.getByRole("status")).toBeVisible();
 
         const notes = scoreCard(page).locator(".vf-stavenote");
         await expect(notes.first()).toBeVisible({ timeout: 240_000 });

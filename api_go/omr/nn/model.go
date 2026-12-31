@@ -89,31 +89,45 @@ func (g *graph) joinGelu() {
 			uses[name]++
 		}
 	}
-	constant := func(n *node, value float32) bool {
-		return slices.ContainsFunc(n.inputs, func(name string) bool {
-			t := g.initializers[name]
-			return t != nil && len(t.F) == 1 && math.Abs(float64(t.F[0]-value)) < 1e-5
-		})
-	}
 	var result []*node
 	for i := 0; i < len(g.nodes); i++ {
-		if i+4 < len(g.nodes) && g.nodes[i].op == "Div" {
-			s := g.nodes[i : i+5]
-			x := s[0].inputs[0]
-			matches := constant(s[0], math.Sqrt2) && constant(s[2], 1) && // the order of the last two varies
-				(slices.Contains(s[3].inputs, x) && constant(s[4], 0.5) || slices.Contains(s[4].inputs, x) && constant(s[3], 0.5))
-			for k, op := range []string{"Div", "Erf", "Add", "Mul", "Mul"} {
-				matches = matches && s[k].op == op && (k == 0 || uses[s[k-1].outputs[0]] == 1 && slices.Contains(s[k].inputs, s[k-1].outputs[0]))
-			}
-			if matches {
-				result = append(result, &node{op: "Gelu", inputs: s[0].inputs[:1], outputs: s[4].outputs})
-				i += 4
-				continue
-			}
+		if i+4 < len(g.nodes) && g.isGelu(g.nodes[i:i+5], uses) {
+			result = append(result, &node{op: "Gelu", inputs: g.nodes[i].inputs[:1], outputs: g.nodes[i+4].outputs})
+			i += 4
+			continue
 		}
 		result = append(result, g.nodes[i])
 	}
 	g.nodes = result
+}
+
+func (g *graph) isGelu(steps []*node, uses map[string]int) bool {
+	for k, op := range []string{"Div", "Erf", "Add", "Mul", "Mul"} {
+		if steps[k].op != op {
+			return false
+		}
+		if k == 0 {
+			continue
+		}
+		before := steps[k-1].outputs[0]
+		if uses[before] != 1 || !slices.Contains(steps[k].inputs, before) {
+			return false
+		}
+	}
+	// The order of the last two varies.
+	x, scale := steps[3], steps[4]
+	if !slices.Contains(x.inputs, steps[0].inputs[0]) {
+		x, scale = scale, x
+	}
+	return slices.Contains(x.inputs, steps[0].inputs[0]) &&
+		g.hasConstant(steps[0], math.Sqrt2) && g.hasConstant(steps[2], 1) && g.hasConstant(scale, 0.5)
+}
+
+func (g *graph) hasConstant(n *node, value float32) bool {
+	return slices.ContainsFunc(n.inputs, func(name string) bool {
+		t := g.initializers[name]
+		return t != nil && len(t.F) == 1 && math.Abs(float64(t.F[0]-value)) < 1e-5
+	})
 }
 
 type operator func(m *Model, n *node, in []*Tensor) []*Tensor

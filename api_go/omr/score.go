@@ -425,30 +425,6 @@ func beamLevels(n *note) int {
 // follow from the note values.
 func addBeams(chords [][]*note) {
 	var beamed []*note
-	finish := func() {
-		for i, n := range beamed {
-			if len(beamed) < 2 {
-				break
-			}
-			for level := 1; level <= beamLevels(n); level++ {
-				before := i > 0 && beamLevels(beamed[i-1]) >= level
-				after := i < len(beamed)-1 && beamLevels(beamed[i+1]) >= level
-				value := "backward hook"
-				switch {
-				case before && after:
-					value = "continue"
-				case before:
-					value = "end"
-				case after:
-					value = "begin"
-				case i == 0:
-					value = "forward hook"
-				}
-				n.beams = append(n.beams, value)
-			}
-		}
-		beamed = nil
-	}
 	for _, chord := range chords {
 		n := chord[0]
 		state := ""
@@ -458,17 +434,48 @@ func addBeams(chords [][]*note) {
 		if n.isRest() && len(beamed) > 0 {
 			continue // beams can reach over a rest
 		}
-		if state == "" || beamLevels(n) == 0 || state == "begin" || len(beamed) > 0 && beamed[0].grace != n.grace {
-			finish()
+		canContinue := state != "" && beamLevels(n) > 0
+		if !canContinue || state == "begin" || len(beamed) > 0 && beamed[0].grace != n.grace {
+			joinBeams(beamed)
+			beamed = nil
 		}
-		if state != "" && beamLevels(n) > 0 {
+		if canContinue {
 			beamed = append(beamed, n)
-			if state == "end" {
-				finish()
-			}
+		}
+		if state == "end" {
+			joinBeams(beamed)
+			beamed = nil
 		}
 	}
-	finish()
+	joinBeams(beamed)
+}
+
+// joinBeams connects notes under one main beam on all levels.
+func joinBeams(notes []*note) {
+	if len(notes) < 2 {
+		return
+	}
+	for i, n := range notes {
+		for level := 1; level <= beamLevels(n); level++ {
+			before := i > 0 && beamLevels(notes[i-1]) >= level
+			after := i < len(notes)-1 && beamLevels(notes[i+1]) >= level
+			n.beams = append(n.beams, beamValue(before, after, i == 0))
+		}
+	}
+}
+
+func beamValue(before, after, first bool) string {
+	switch {
+	case before && after:
+		return "continue"
+	case before:
+		return "end"
+	case after:
+		return "begin"
+	case first:
+		return "forward hook"
+	}
+	return "backward hook"
 }
 
 // addTuplets marks where tuplets begin and end: when their notes add up to a plain note value.
