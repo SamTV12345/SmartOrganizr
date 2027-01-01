@@ -146,13 +146,15 @@ werden.
   Textnetz nicht, sie wird an Kopf, Hals, Fähnchen und Punkt erkannt.
 - **Übungszeichen**: Rahmen über der Zeile mit Buchstaben, Zahlen oder „Trio“.
 - **Triller**: meldet das Lesenetz selbst; steht ein „tr“ im Text und fehlt der Triller, wird er ergänzt.
+  Klebt er am Text daneben („trpoco rit.“), werden beide getrennt.
+- **Fermaten** hält das Lesenetz nach Trillern gern für einen weiteren. `fermata.go` sieht deshalb im Bild
+  nach: Ein kleiner Bogen mit einem Punkt darin ist eine Fermate.
 - **Wörter**: alles ab drei Buchstaben, dazu „a 2“, „D.C.“. Über der ersten Zeile eines Blatts zählen Titel
   und Namen nicht dazu.
 
 Gemessen an zwei selbst gesetzten Blättern in zwei Notenschriften, je drei „Fotos“ und das saubere Bild: Alle
-Tonhöhen, Notenwerte und Tempoangaben stimmten. Bekannte Fehler: Eine Fermate direkt unter einer Tempoangabe
-wurde auf allen sechs Fotos zum Triller, einmal wurde ein Mordent zum Triller. Auf zwei Fotos verschmolz ein Triller mit
-dem Text daneben („trpoco rit.“). Ein eingerahmtes „Trio“ stand auf Fotos ohne Rahmen da. Mit echten Noten
+Tonhöhen, Notenwerte und Tempoangaben stimmten. Bekannte Fehler: Auf einem Foto wurde
+ein Mordent zum Triller, und ein eingerahmtes „Trio“ stand auf Fotos ohne Rahmen da. Mit echten Noten
 ist noch nicht gemessen.
 
 ## Tests

@@ -169,6 +169,7 @@ func (n networks) readStaves(ctx context.Context, page *gray, staves []*staff, m
 			if result[i], problems[i] = n.read(ctx, stripe); problems[i] == nil {
 				result[i], problems[i] = n.readNumbers(stripe, result[i])
 				result[i] = stripe.withMarks(result[i], marks[i])
+				stripe.correctFermatas(result[i])
 			}
 		})
 	}
