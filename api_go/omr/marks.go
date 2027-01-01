@@ -78,9 +78,10 @@ func (n textNetworks) readMarks(ctx context.Context, page *gray, staves []*staff
 		}
 		found, used := page.marksIn(text, staves[i], below, i == 0)
 		marks[i] = append(marks[i], found...)
-		for _, box := range used {
+		for _, box := range used.letters {
 			clean.erase(box, staves[i].unit)
 		}
+		clean.wipe(used.note)
 	}
 	return marks, clean, nil
 }
@@ -126,7 +127,7 @@ func staffOf(staves []*staff, text textBox) (index int, below bool) {
 
 var (
 	rehearsalText = regexp.MustCompile(`^[\p{L}\d][\p{L}\d .]{0,11}$`)
-	trillText     = regexp.MustCompile(`^[tfF]r[.~*^\-—]*$`)
+	trillText     = regexp.MustCompile(`^[tfF]r[am.~*^\-—]*$`)
 	trillBehind   = regexp.MustCompile(`^(.+)\s[tf]r[~^mnwv]*$`)
 	tempoText     = regexp.MustCompile(`^(.*?)=\s*(?:ca?\.?|circa)?\s*(\d{2,3})\b`)
 	dynamicsText  = regexp.MustCompile(`^(?:[mpf]{1,4}|s?f{1,2}[zp]?|r?fz)\.?$`)
@@ -136,16 +137,28 @@ var (
 	shortWords = regexp.MustCompile(`^(?:a ?[23]\.?|D\. ?[CS]\.?|[A-Z]\p{Ll}{1,2}\.)$`)
 )
 
-// marksIn tells what a text next to a staff means and which boxes of the page it fills.
-func (g *gray) marksIn(text printed, s *staff, below, first bool) (found []mark, used []textBox) {
+// inkOf is what the marks of a text fill on the page.
+type inkOf struct {
+	letters []textBox
+	note    textBox // of a metronome mark, without size if there is none
+}
+
+// marksIn tells what a text next to a staff means and what of the page it fills.
+func (g *gray) marksIn(text printed, s *staff, below, first bool) (found []mark, used inkOf) {
 	unit := s.unit
 	if trillText.MatchString(text.text) {
-		return []mark{{kind: trillMark, x: text.x, below: below}}, nil
+		return []mark{{kind: trillMark, x: text.x, below: below}}, used
+	}
+	trills, text := trillsBefore(text)
+	for _, x := range trills {
+		found = append(found, mark{kind: trillMark, x: x, below: below})
 	}
 	words := text.text
 	if parts := trillBehind.FindStringSubmatch(words); parts != nil { // the text ends right above a trill
-		x, _ := text.place(text.places[utf8.RuneCountInString(parts[1])+1], 0.5)
-		found, words = append(found, mark{kind: trillMark, x: x, below: below}), parts[1]
+		end := utf8.RuneCountInString(parts[1])
+		x, _ := text.place(text.places[end+1], 0.5)
+		found, text = append(found, mark{kind: trillMark, x: x, below: below}), text.part(0, end)
+		words = text.text
 	}
 	if parts := tempoText.FindStringSubmatch(text.text); parts != nil && !below {
 		if perMinute, _ := strconv.Atoi(parts[2]); perMinute >= 20 && perMinute <= 300 {
@@ -153,15 +166,59 @@ func (g *gray) marksIn(text printed, s *staff, below, first bool) (found []mark,
 			t, sign := g.noteBefore(text.textBox, equals, unit)
 			t.perMinute = perMinute
 			x, _ := text.place(0, 0.5)
-			found, used = append(found, mark{kind: tempoMark, tempo: t, x: x}), append(used, text.letters(unit), sign)
+			found, used.letters = append(found, mark{kind: tempoMark, tempo: t, x: x}), text.lettersAround(sign, equals, unit)
+			used.note = sign
 			words = withoutNote(parts[1])
 		}
 	}
 	words = strings.TrimSpace(words)
 	if text.certainty >= markCertainty && isMark(words) && !(first && !below && isHeading(text, words, s)) {
-		found, used = append(found, mark{kind: wordsMark, text: words, x: text.left() + 0.1*text.h, below: below}), append(used, text.letters(unit))
+		found = append(found, mark{kind: wordsMark, text: words, x: text.left() + 0.1*text.h, below: below})
+		if used.letters == nil {
+			used.letters = []textBox{text.letters(unit)}
+		}
 	}
 	return found, used
+}
+
+// trillsBefore separates trills that were read together with the words behind them, as in
+// "trpoco rit.", and returns where they stand.
+func trillsBefore(text printed) (trills []float64, rest printed) {
+	letters := []rune(text.text)
+	startsKnown := func(from int) bool {
+		rest := string(letters[from:])
+		first, _, _ := strings.Cut(rest, " ")
+		return isKnown(first) || strings.HasPrefix(rest, "a tempo")
+	}
+	from := 0
+	for !startsKnown(from) {
+		switch {
+		case len(letters) > from+2 && strings.ContainsRune("tf", letters[from]) && letters[from+1] == 'r':
+			x, _ := text.place((text.places[from]+text.places[from+1])/2, 0.5)
+			trills, from = append(trills, x), from+2
+		case from > 0 && len(letters) > from+1 && strings.ContainsRune(" am~^", letters[from]): // the line of the trill
+			from++
+		default:
+			return nil, text
+		}
+	}
+	return trills, text.part(from, len(letters))
+}
+
+// part returns some of the letters with their part of the box.
+func (p printed) part(from, to int) printed {
+	left, right := 0.0, 1.0
+	if from > 0 {
+		left = (p.places[from-1] + p.places[from]) / 2
+	}
+	if to < len(p.places) {
+		right = (p.places[to-1] + p.places[to]) / 2
+	}
+	result := printed{textBox: p.between(left, right), text: string([]rune(p.text)[from:to]), certainty: p.certainty}
+	for _, place := range p.places[from:to] {
+		result.places = append(result.places, (place-left)/(right-left))
+	}
+	return result
 }
 
 // letters is the box without what may stand behind the last letter, such as a fermata.
@@ -176,6 +233,30 @@ func (p printed) letters(unit float64) textBox {
 		}
 	}
 	return box
+}
+
+// lettersAround returns the letters before and behind the note of a metronome mark. What
+// is below the note, often a fermata, is none of them.
+func (p printed) lettersAround(note textBox, equals, unit float64) []textBox {
+	letters := p.letters(unit)
+	if note.w <= 0 {
+		return []textBox{letters}
+	}
+	end := letters.w / p.w
+	boxes := []textBox{p.between(equals-0.6*unit/p.w, end)}
+	middle, _ := p.within(note.x, note.y)
+	if before := 0.5 + (middle-note.w/2)/p.w; before > 0 {
+		boxes = append(boxes, p.between(0, before))
+	}
+	return boxes
+}
+
+// between returns a part of the box, from 0 to 1 along the text.
+func (b textBox) between(left, right float64) textBox {
+	result := b
+	result.x, result.y = b.place((left+right)/2, 0.5)
+	result.w = b.w * (right - left)
+	return result
 }
 
 // withoutNote removes what the note of a metronome mark was taken for.
@@ -260,6 +341,9 @@ func (g *gray) noteBefore(text textBox, equals, unit float64) (tempo, textBox) {
 	if result.dotted {
 		sign.w += 2 * (dot.right - note.right) / scale * unit
 	}
+	// The blurred edge belongs to it as well, but a fermata can be right below.
+	sign.w += 0.4 * unit
+	sign.h += 0.2 * unit
 	return result, sign
 }
 
@@ -432,6 +516,28 @@ func (b textBox) grownBy(by float64) textBox {
 
 func (g *gray) clone() *gray { return &gray{w: g.w, h: g.h, pix: slices.Clone(g.pix)} }
 
+// wipe paints over everything in a box, even if it touches something else.
+func (g *gray) wipe(box textBox) {
+	if box.w <= 0 || box.h <= 0 {
+		return
+	}
+	corners := boundsOf(box.corners())
+	left, top, right, bottom := max(int(corners.left), 0), max(int(corners.top), 0), min(int(corners.right)+1, g.w), min(int(corners.bottom)+1, g.h)
+	if left >= right || top >= bottom {
+		return
+	}
+	around := g.crop(left, top, right, bottom).pix
+	slices.Sort(around)
+	paper := around[len(around)*9/10]
+	for y := top; y < bottom; y++ {
+		for x := left; x < right; x++ {
+			if box.holds(float64(x), float64(y)) {
+				g.pix[y*g.w+x] = paper
+			}
+		}
+	}
+}
+
 const eraseMargin = 0.2 // spaces around a box in which its letters may end
 
 // erase paints over what is completely in a box: letters, but not a note that reaches into it.
@@ -481,7 +587,7 @@ func (s *stripe) withMarks(symbols []symbol, marks []mark) []symbol {
 	for _, m := range marks {
 		x := s.across(m.x)
 		if m.kind == trillMark {
-			if i := s.noteAt(symbols, x); i >= 0 && !strings.Contains(symbols[i].articulation, "trill") {
+			if i := s.noteAt(symbols, x, 1.8); i >= 0 && !strings.Contains(symbols[i].articulation, "trill") {
 				symbols[i].articulation += "_trill"
 			}
 			continue
@@ -515,15 +621,39 @@ func (s *stripe) startsAt(symbols []symbol, x float64) int {
 	return last
 }
 
-// noteAt returns the note above or below which something stands, or -1.
-func (s *stripe) noteAt(symbols []symbol, x float64) int {
-	nearest, distance := -1, 1.8*s.unit
-	for i, sym := range symbols {
-		if away := math.Abs(sym.x - x); strings.HasPrefix(sym.rhythm, "note") && away < distance {
+// noteAt returns the note above or below which something stands, or -1 if there is none
+// within some spaces.
+func (s *stripe) noteAt(symbols []symbol, x, reach float64) int {
+	nearest, distance := -1, reach*s.unit
+	for i, place := range s.places(symbols) {
+		if away := math.Abs(place - x); strings.HasPrefix(symbols[i].rhythm, "note") && away < distance {
 			nearest, distance = i, away
 		}
 	}
 	return nearest
+}
+
+// places returns where the symbols stand. The network is vague about that, above all for
+// a note that fills a measure, and can name a place on the other side of a barline.
+func (s *stripe) places(symbols []symbol) []float64 {
+	places := make([]float64, len(symbols))
+	barline := math.Inf(-1)
+	for i, sym := range symbols {
+		if places[i] = sym.x; sym.isBarline() {
+			barline = sym.x
+		} else if sym.isTimed() {
+			places[i] = max(sym.x, barline+1.5*s.unit)
+		}
+	}
+	barline = math.Inf(1)
+	for i, sym := range slices.Backward(symbols) {
+		if sym.isBarline() {
+			barline = sym.x
+		} else if sym.isTimed() {
+			places[i] = min(places[i], barline-0.5*s.unit)
+		}
+	}
+	return places
 }
 
 func escaped(text string) string {

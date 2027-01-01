@@ -107,6 +107,13 @@ func TestMarksInText(t *testing.T) {
 		"Tutti tr":                  "trill Tutti",
 		"Tutti trm":                 "trill Tutti",
 		"tr~":                       "trill",
+		"tram":                      "trill",
+		"trpoco rit.":               "trill poco rit.",
+		"frfrpoco rit.":             "trill trill poco rit.",
+		"tra tempo":                 "trill a tempo",
+		"tranquillo":                "tranquillo",
+		"frei":                      "frei",
+		"from the beginning":        "from the beginning",
 		"a 2":                       "a 2",
 		"mf":                        "",
 		"ff":                        "",
@@ -186,5 +193,20 @@ func TestDirectionsAtRests(t *testing.T) {
 	score := string(writeScore([][]symbol{{above("One"), note, bar, above("Two"), {rhythm: "rest_1"}, bar, above("Three"), {rhythm: "rest_8m"}, bar}}))
 	if got := marksOf(score); got != "1 | One\n2 | Two\n3 | Three" {
 		t.Errorf("%s\n%s", got, score)
+	}
+}
+
+// A fermata can be right below the note, in the same box as the text.
+func TestFermataBelowMetronomeMarkIsNotErased(t *testing.T) {
+	text := printed{textBox: textBox{x: 100, y: 50, w: 100, h: 40}, text: "J.=58", places: []float64{0.1, 0.3, 0.5, 0.7, 0.9}}
+	for _, box := range text.lettersAround(textBox{x: 62, y: 45, w: 25, h: 35}, 0.5, 10) {
+		if box.left() < 90 {
+			t.Errorf("erases from %v on", box.left())
+		}
+	}
+	text.text = "Lento J.=58"
+	text.textBox = textBox{x: 100, y: 50, w: 200, h: 40}
+	if boxes := text.lettersAround(textBox{x: 80, y: 45, w: 25, h: 35}, 0.5, 10); len(boxes) != 2 || boxes[1].right() > 70 {
+		t.Errorf("got %v", boxes)
 	}
 }
